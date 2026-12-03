@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CPCR 기록지</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --red: #ef4444;
+      --red-dark: #991b1b;
+      --amber: #f59e0b;
+      --amber-dark: #92400e;
+      --green: #22c55e;
+      --green-dark: #166534;
+      --blue: #3b82f6;
+      --blue-dark: #1d4ed8;
+      --purple: #a855f7;
+      --purple-dark: #6b21a8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding: 12px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* 상단 헤더 */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .header h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .header-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      font-family: inherit;
+      transition: transform 0.05s, opacity 0.15s;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active { transform: scale(0.97); }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-start { background: var(--red); color: #fff; padding: 10px 18px; font-size: 0.95rem; }
+    .btn-rosc { background: var(--green); color: #052e16; padding: 10px 18px; font-size: 0.95rem; }
+    .btn-reset { background: #475569; color: #fff; }
+
+    /* 타이머 패널 */
+    .timers {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 680px) {
+      .timers { grid-template-columns: 1fr; }
+    }
+
+    .timer-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .timer-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .timer-value {
+      font-size: 2.2rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      margin: 4px 0;
+    }
+    .timer-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .alert-warn {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.15);
+    }
+    .alert-danger {
+      border-color: var(--red);
+      background: rgba(239, 68, 68, 0.22);
+      animation: blink 1s infinite;
+    }
+    @keyframes blink {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+      50% { box-shadow: 0 0 18px 2px rgba(239, 68, 68, 0.9); }
+    }
+
+    /* 메인 2단 레이아웃 */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .panel-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 8px;
+    }
+    .action-btn {
+      padding: 14px 10px;
+      font-size: 0.92rem;
+      color: #fff;
+      text-align: center;
+      border-radius: 10px;
+      min-height: 54px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 2px;
+    }
+    .action-btn small {
+      font-size: 0.72rem;
+      opacity: 0.85;
+      font-weight: 500;
+    }
+
+    .c-rhythm { background: #334155; border: 1px solid #475569; }
+    .c-shock { background: var(--amber-dark); border: 1px solid var(--amber); color: #fef3c7; }
+    .c-epi { background: var(--red-dark); border: 1px solid var(--red); }
+    .c-drug { background: var(--blue-dark); border: 1px solid var(--blue); }
+    .c-proc { background: var(--purple-dark); border: 1px solid var(--purple); }
+
+    /* 직접 입력 */
+    .memo-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .memo-row input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    .memo-row button {
+      padding: 10px 16px;
+      background: var(--blue);
+      color: #fff;
+    }
+
+    /* 우측 타임라인 */
+    .summary-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      background: var(--bg);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+    }
+    .summary-bar span strong { color: var(--amber); }
+
+    .log-list {
+      max-height: 460px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .log-empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 36px 10px;
+      font-size: 0.9rem;
+    }
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+    }
+    .log-left {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex: 1;
+      word-break: break-word;
+    }
+    .log-time {
+      font-family: monospace;
+      color: #38bdf8;
+      font-weight: 700;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+    .log-actions {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .log-actions button {
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .log-actions button:hover { color: #fff; }
+
+    .btn-copy {
+      width: 100%;
+      padding: 14px;
+      font-size: 1rem;
+      background: var(--green);
+      color: #052e16;
+      border-radius: 10px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #22c55e;
+      color: #052e16;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>CPCR 기록지</h1>
+    <div class="header-controls">
+      <button class="btn-sm" id="soundToggle" onclick="toggleSound()">🔔 알람음 ON</button>
+      <button class="btn-start" id="startBtn" onclick="toggleCPCR()">▶ CPCR 시작</button>
+      <button class="btn-rosc" onclick="recordROSC()">♥ ROSC / 종료</button>
+      <button class="btn-sm btn-reset" onclick="resetAll()">초기화</button>
+    </div>
+  </div>
+
+  <!-- 상단 타이머 3종 -->
+  <div class="timers">
+    <div class="timer-card" id="totalCard">
+      <div class="timer-label">
+        <span>총 경과 시간</span>
+        <span id="statusBadge">대기중</span>
+      </div>
+      <div class="timer-value" id="totalTimer">00:00</div>
+      <div class="timer-sub" id="startTimeText">시작 시각: -</div>
+    </div>
+
+    <div class="timer-card" id="cycleCard">
+      <div class="timer-label">
+        <span>2분 리듬체크 / 교대</span>
+        <button class="btn-sm" style="padding:3px 8px;font-size:0.75rem;" onclick="resetCycleTimer()">2분 리셋</button>
+      </div>
+      <div class="timer-value" id="cycleTimer">02:00</div>
+      <div class="timer-sub">0초 도달 시 알람 발생</div>
+    </div>
+
+    <div class="timer-card" id="epiCard">
+      <div class="timer-label">
+        <span>마지막 Epinephrine 경과</span>
+        <span id="epiCountBadge">0회</span>
+      </div>
+      <div class="timer-value" id="epiTimer">--:--</div>
+      <div class="timer-sub">3분 주의(노랑) / 5분 경과(빨강)</div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <!-- 좌측: 원터치 버튼 -->
+    <div>
+      <div class="panel">
+        <div class="panel-title">리듬 체크 & 제세동 (Defibrillation)</div>
+        <div class="btn-grid">
+          <button class="action-btn c-rhythm" onclick="logEvent('Rhythm: VF / pVT', 'rhythm')">VF / pVT<small>Shockable</small></button>
+          <button class="action-btn c-rhythm" onclick="logEvent('Rhythm: PEA', 'rhythm')">PEA<small>Non-shockable</small></button>
+          <button class="action-btn c-rhythm" onclick="logEvent('Rhythm: Asystole', 'rhythm')">Asystole<small>Non-shockable</small></button>
+          <button class="action-btn c-shock" onclick="logEvent('Defibrillation 150J', 'shock')">⚡ Shock 150J</button>
+          <button class="action-btn c-shock" onclick="logEvent('Defibrillation 200J', 'shock')">⚡ Shock 200J</button>
+          <button class="action-btn c-rhythm" onclick="logEvent('CPR 교대 / Pulse check', 'cycle')">CPR 교대<small>2분 리셋</small></button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">응급 약물 (Medications)</div>
+        <div class="btn-grid">
+          <button class="action-btn c-epi" onclick="logEvent('Epinephrine 1mg IV', 'epi')">Epinephrine 1mg<small>타이머 자동 리셋</small></button>
+          <button class="action-btn c-drug" onclick="logEvent('Amiodarone 300mg IV', 'drug')">Amiodarone<small>300mg IV</small></button>
+          <button class="action-btn c-drug" onclick="logEvent('Amiodarone 150mg IV', 'drug')">Amiodarone<small>150mg IV</small></button>
+          <button class="action-btn c-drug" onclick="logEvent('Bivon (NaHCO3) 40mEq IV', 'drug')">Bivon (NaHCO3)<small>40mEq IV</small></button>
+          <button class="action-btn c-drug" onclick="logEvent('Calcium Gluconate / Chloride IV', 'drug')">Calcium IV</button>
+          <button class="action-btn c-drug" onclick="logEvent('Atropine 1mg IV', 'drug')">Atropine 1mg</button>
+          <button class="action-btn c-drug" onclick="logEvent('Lidocaine IV', 'drug')">Lidocaine IV</button>
+          <button class="action-btn c-drug" onclick="logEvent('50% DW 50mL IV', 'drug')">50% DW</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">주요 처치 & 메모 (Interventions)</div>
+        <div class="btn-grid">
+          <button class="action-btn c-proc" onclick="logEvent('Intubation 완료', 'proc')">Intubation</button>
+          <button class="action-btn c-proc" onclick="logEvent('IV / Central Line 확보', 'proc')">IV / C-Line</button>
+          <button class="action-btn c-proc" onclick="logEvent('ABGA 시행', 'proc')">ABGA</button>
+          <button class="action-btn c-proc" onclick="logEvent('ECPR (ECMO) Call', 'proc')">ECPR (ECMO) Call</button>
+          <button class="action-btn c-proc" onclick="logEvent('기계식 가슴압박기(LUCAS) 적용', 'proc')">LUCAS 적용</button>
+          <button class="action-btn c-proc" onclick="logEvent('주치의 / 보호자 연락', 'proc')">주치의/보호자 연락</button>
+        </div>
+
+        <div class="memo-row">
+          <input type="text" id="customMemo" placeholder="직접 입력 (예: K+ 6.8, Insulin 10U, 흉관삽관 등)" onkeydown="if(event.key==='Enter') addCustomMemo()" />
+          <button onclick="addCustomMemo()">기록</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 우측: 타임라인 및 EMR 복사 -->
+    <div class="panel">
+      <div class="panel-title">실시간 타임라인 (최신순 표시 / 복사 시 시간순 정렬)</div>
+
+      <div class="summary-bar">
+        <span>Epi: <strong id="sumEpi">0</strong>회</span>
+        <span>Shock: <strong id="sumShock">0</strong>회</span>
+        <span>총 기록: <strong id="sumLogs">0</strong>건</span>
+      </div>
+
+      <div class="log-list" id="logList">
+        <div class="log-empty">CPCR 시작 또는 처치 버튼을 누르면<br/>시간과 함께 자동으로 기록됩니다.</div>
+      </div>
+
+      <button class="btn-copy" onclick="copyForEMR()">📋 EMR 복사용 텍스트 복사</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">클립보드에 복사되었습니다!</div>
+
+  <script>
+    let isRunning = false;
+    let totalSeconds = 0;
+    let cycleSeconds = 120;
+    let epiSeconds = null;
+    let timerInterval = null;
+    let soundEnabled = true;
+    let startTimeStr = '';
+    let logs = [];
+    let epiCount = 0;
+    let shockCount = 0;
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function getCurrentClock() {
+      const now = new Date();
+      return now.toTimeString().slice(0, 8);
+    }
+
+    function playBeep(freq = 880, duration = 0.25) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundToggle').textContent = soundEnabled ? '🔔 알람음 ON' : '🔕 알람음 OFF';
+    }
+
+    function startTimerEngine() {
+      if (timerInterval) return;
+      isRunning = true;
+      if (!startTimeStr) {
+        startTimeStr = getCurrentClock();
+        document.getElementById('startTimeText').textContent = `시작 시각: ${startTimeStr}`;
+      }
+      document.getElementById('startBtn').textContent = '⏸ 일시정지';
+      document.getElementById('statusBadge').textContent = '진행중';
+      document.getElementById('statusBadge').style.color = '#ef4444';
+
+      timerInterval = setInterval(() => {
+        totalSeconds++;
+        document.getElementById('totalTimer').textContent = formatTime(totalSeconds);
+
+        // 2분 리듬체크 카운트다운
+        if (cycleSeconds > 0) {
+          cycleSeconds--;
+        }
+        const cycleCard = document.getElementById('cycleCard');
+        document.getElementById('cycleTimer').textContent = formatTime(cycleSeconds);
+        if (cycleSeconds === 0) {
+          cycleCard.classList.add('alert-danger');
+          if (totalSeconds % 2 === 0) playBeep(980, 0.2);
+        } else {
+          cycleCard.classList.remove('alert-danger');
+        }
+
+        // 에피네프린 경과 타이머
+        if (epiSeconds !== null) {
+          epiSeconds++;
+          document.getElementById('epiTimer').textContent = formatTime(epiSeconds);
+          const epiCard = document.getElementById('epiCard');
+          epiCard.classList.remove('alert-warn', 'alert-danger');
+          if (epiSeconds >= 300) {
+            epiCard.classList.add('alert-danger');
+            if (epiSeconds === 300) playBeep(660, 0.4);
+          } else if (epiSeconds >= 180) {
+            epiCard.classList.add('alert-warn');
+            if (epiSeconds === 180) playBeep(740, 0.25);
+          }
+        }
+      }, 1000);
+    }
+
+    function toggleCPCR() {
+      if (!isRunning) {
+        const isFirst = logs.length === 0;
+        startTimerEngine();
+        if (isFirst) addLogEntry('CPCR 시작');
+      } else {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        isRunning = false;
+        document.getElementById('startBtn').textContent = '▶ 재개';
+        document.getElementById('statusBadge').textContent = '일시정지';
+        document.getElementById('statusBadge').style.color = '#f59e0b';
+      }
+    }
+
+    function resetCycleTimer() {
+      cycleSeconds = 120;
+      document.getElementById('cycleTimer').textContent = '02:00';
+      document.getElementById('cycleCard').classList.remove('alert-danger');
+    }
+
+    function logEvent(text, type) {
+      if (!isRunning) {
+        const isFirst = logs.length === 0;
+        startTimerEngine();
+        if (isFirst) addLogEntry('CPCR 시작');
+      }
+      if (type === 'epi') {
+        epiCount++;
+        epiSeconds = 0;
+        document.getElementById('epiTimer').textContent = '00:00';
+        document.getElementById('epiCard').classList.remove('alert-warn', 'alert-danger');
+        document.getElementById('epiCountBadge').textContent = `${epiCount}회`;
+      }
+      if (type === 'shock') {
+        shockCount++;
+      }
+      if (type === 'rhythm' || type === 'cycle') {
+        resetCycleTimer();
+      }
+      addLogEntry(text);
+    }
+
+    function addCustomMemo() {
+      const input = document.getElementById('customMemo');
+      const val = input.value.trim();
+      if (!val) return;
+      logEvent(val, 'memo');
+      input.value = '';
+    }
+
+    function recordROSC() {
+      if (logs.length === 0) return;
+      addLogEntry('ROSC / CPCR 종료');
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      isRunning = false;
+      document.getElementById('startBtn').textContent = '▶ 재개';
+      document.getElementById('statusBadge').textContent = '종료됨';
+      document.getElementById('statusBadge').style.color = '#22c55e';
+      document.getElementById('cycleCard').classList.remove('alert-danger');
+      document.getElementById('epiCard').classList.remove('alert-warn', 'alert-danger');
+    }
+
+    function addLogEntry(text) {
+      logs.push({
+        id: Date.now() + Math.random(),
+        time: getCurrentClock(),
+        text: text
+      });
+      renderLogs();
+    }
+
+    function editLog(id) {
+      const item = logs.find(l => l.id === id);
+      if (!item) return;
+      const newTime = prompt('시간 수정 (HH:MM:SS):', item.time);
+      if (newTime === null) return;
+      const newText = prompt('내용 수정:', item.text);
+      if (newText === null) return;
+      item.time = newTime.trim() || item.time;
+      item.text = newText.trim() || item.text;
+      renderLogs();
+    }
+
+    function deleteLog(id) {
+      logs = logs.filter(l => l.id !== id);
+      recalcCounts();
+      renderLogs();
+    }
+
+    function recalcCounts() {
+      epiCount = logs.filter(l => l.text.toLowerCase().includes('epinephrine')).length;
+      shockCount = logs.filter(l => l.text.toLowerCase().includes('defibrillation') || l.text.toLowerCase().includes('shock')).length;
+      document.getElementById('epiCountBadge').textContent = `${epiCount}회`;
+    }
+
+    function renderLogs() {
+      document.getElementById('sumEpi').textContent = epiCount;
+      document.getElementById('sumShock').textContent = shockCount;
+      document.getElementById('sumLogs').textContent = logs.length;
+
+      const list = document.getElementById('logList');
+      if (logs.length === 0) {
+        list.innerHTML = '<div class="log-empty">CPCR 시작 또는 처치 버튼을 누르면<br/>시간과 함께 자동으로 기록됩니다.</div>';
+        return;
+      }
+
+      // 화면에는 최신 기록이 맨 위에 오도록 표시
+      list.innerHTML = [...logs].reverse().map(l => `
+        <div class="log-item">
+          <div class="log-left">
+            <span class="log-time">${l.time}</span>
+            <span>${escapeHtml(l.text)}</span>
+          </div>
+          <div class="log-actions">
+            <button onclick="editLog(${l.id})">수정</button>
+            <button onclick="deleteLog(${l.id})">삭제</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function copyForEMR() {
+      if (logs.length === 0) {
+        showToast('복사할 기록이 없습니다.');
+        return;
+      }
+      const header = `[CPCR 기록 요약]\n총 소요시간: ${formatTime(totalSeconds)} | Epinephrine: ${epiCount}회 | Defibrillation: ${shockCount}회\n----------------------------------------\n`;
+      const body = logs.map(l => `${l.time} - ${l.text}`).join('\n');
+      const fullText = header + body;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(fullText).then(() => showToast('EMR 복사용 텍스트가 복사되었습니다!'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = fullText;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('EMR 복사용 텍스트가 복사되었습니다!');
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function resetAll() {
+      if (logs.length > 0 && !confirm('현재 기록을 모두 삭제하고 초기화할까요?')) return;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      isRunning = false;
+      totalSeconds = 0;
+      cycleSeconds = 120;
+      epiSeconds = null;
+      startTimeStr = '';
+      logs = [];
+      epiCount = 0;
+      shockCount = 0;
+
+      document.getElementById('totalTimer').textContent = '00:00';
+      document.getElementById('cycleTimer').textContent = '02:00';
+      document.getElementById('epiTimer').textContent = '--:--';
+      document.getElementById('startTimeText').textContent = '시작 시각: -';
+      document.getElementById('startBtn').textContent = '▶ CPCR 시작';
+      document.getElementById('statusBadge').textContent = '대기중';
+      document.getElementById('statusBadge').style.color = '#94a3b8';
+      document.getElementById('epiCountBadge').textContent = '0회';
+      document.getElementById('cycleCard').classList.remove('alert-danger');
+      document.getElementById('epiCard').classList.remove('alert-warn', 'alert-danger');
+      renderLogs();
+    }
+  </script>
+</body>
+</html>
