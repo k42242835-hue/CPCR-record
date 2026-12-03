@@ -349,14 +349,20 @@
     <!-- 좌측: 원터치 버튼 -->
     <div>
       <div class="panel">
-        <div class="panel-title">리듬 체크 & 제세동 (Defibrillation)</div>
+        <div class="panel-title">리듬 확인 (Rhythm Check)</div>
         <div class="btn-grid">
           <button class="action-btn c-rhythm" onclick="logEvent('Rhythm: VF / pVT', 'rhythm')">VF / pVT<small>Shockable</small></button>
           <button class="action-btn c-rhythm" onclick="logEvent('Rhythm: PEA', 'rhythm')">PEA<small>Non-shockable</small></button>
           <button class="action-btn c-rhythm" onclick="logEvent('Rhythm: Asystole', 'rhythm')">Asystole<small>Non-shockable</small></button>
+          <button class="action-btn c-rhythm" onclick="logEvent('CPR 교대 / Pulse check', 'cycle')">CPR 교대<small>2분 리셋</small></button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">제세동 (Shock)</div>
+        <div class="btn-grid">
           <button class="action-btn c-shock" onclick="logEvent('Defibrillation 150J', 'shock')">⚡ Shock 150J</button>
           <button class="action-btn c-shock" onclick="logEvent('Defibrillation 200J', 'shock')">⚡ Shock 200J</button>
-          <button class="action-btn c-rhythm" onclick="logEvent('CPR 교대 / Pulse check', 'cycle')">CPR 교대<small>2분 리셋</small></button>
         </div>
       </div>
 
@@ -366,7 +372,7 @@
           <button class="action-btn c-epi" onclick="logEvent('Epinephrine 1mg IV', 'epi')">Epinephrine 1mg<small>타이머 자동 리셋</small></button>
           <button class="action-btn c-drug" onclick="logEvent('Amiodarone 300mg IV', 'drug')">Amiodarone<small>300mg IV</small></button>
           <button class="action-btn c-drug" onclick="logEvent('Amiodarone 150mg IV', 'drug')">Amiodarone<small>150mg IV</small></button>
-          <button class="action-btn c-drug" onclick="logEvent('Bivon (NaHCO3) 40mEq IV', 'drug')">Bivon (NaHCO3)<small>40mEq IV</small></button>
+          <button class="action-btn c-drug" onclick="logEvent('Bivon (NaHCO3) 60mEq IV', 'drug')">Bivon (NaHCO3)<small>60mEq IV</small></button>
           <button class="action-btn c-drug" onclick="logEvent('Calcium Gluconate / Chloride IV', 'drug')">Calcium IV</button>
           <button class="action-btn c-drug" onclick="logEvent('Atropine 1mg IV', 'drug')">Atropine 1mg</button>
           <button class="action-btn c-drug" onclick="logEvent('Lidocaine IV', 'drug')">Lidocaine IV</button>
