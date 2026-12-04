@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#0b1120" />
+<title>MICU 지속주입</title>
+<style>
+  :root{
+    --bg:#0b1120; --card:#161f31; --card2:#0e1626; --bd:#28354d;
+    --tx:#eef2f8; --mut:#8b9bb4;
+    --green:#22c55e; --red:#ef4444; --amber:#f59e0b; --blue:#3b82f6;
+    --pressor:#ef4444; --sed:#3b82f6; --nmb:#a855f7; --etc:#14b8a6;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--tx); font-size:15px; line-height:1.25;
+    font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+    padding-bottom:26px;
+  }
+  .wrap{max-width:1280px; margin:0 auto; padding:0 12px}
+
+  /* ── 상단 고정 바 ── */
+  .top{position:sticky; top:0; z-index:30; background:rgba(11,17,32,.97);
+       -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border-bottom:1px solid var(--bd)}
+  .top .wrap{padding-top:8px; padding-bottom:8px}
+  .r1{display:flex; align-items:center; justify-content:space-between; gap:8px}
+  h1{margin:0; font-size:1.08rem; font-weight:900; letter-spacing:-.5px; display:flex; align-items:baseline; gap:7px}
+  h1 span{font-size:.68rem; font-weight:800; color:var(--mut); letter-spacing:.6px}
+  a.cpr{
+    display:flex; align-items:center; gap:4px; text-decoration:none;
+    background:#0e2a1c; border:1px solid #1f7a45; color:#4ade80;
+    font-size:.8rem; font-weight:800; padding:7px 11px; border-radius:9px; white-space:nowrap;
+  }
+  a.cpr:active{transform:scale(.97)}
+  .r2{display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-top:8px}
+  .seg{display:flex; border:1px solid var(--bd); border-radius:9px; overflow:hidden; flex:none}
+  .seg button{
+    background:transparent; color:var(--mut); border:0; padding:6px 13px;
+    font-size:.95rem; font-weight:900; font-family:inherit; cursor:pointer;
+  }
+  .seg button.on{background:#334155; color:#fff}
+  .fld{
+    display:flex; align-items:center; gap:5px; background:var(--card2);
+    border:1px solid var(--bd); border-radius:9px; padding:3px 8px; flex:none;
+  }
+  .fld .lb{font-size:.72rem; color:var(--mut); font-weight:800}
+  .fld input{
+    width:4.1em; background:transparent; border:0; color:var(--tx); text-align:right;
+    font-size:1.15rem; font-weight:900; font-family:inherit; padding:2px 0; outline:none;
+    font-variant-numeric:tabular-nums;
+  }
+  .fld i{font-style:normal; font-size:.7rem; color:var(--mut); font-weight:800}
+  .calc{display:flex; gap:5px; flex-wrap:wrap; margin-left:auto}
+  .calc span{
+    display:flex; align-items:baseline; gap:4px; background:#12203a; border:1px solid #24395c;
+    color:var(--mut); font-size:.72rem; font-weight:800; padding:4px 8px; border-radius:7px;
+  }
+  .calc b{font-size:.95rem; color:#bfdbfe; font-weight:900; font-variant-numeric:tabular-nums}
+
+  /* ── 검색·필터 ── */
+  .tools{display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding-top:10px; padding-bottom:9px}
+  #q{
+    flex:1 1 200px; min-width:150px; background:var(--card2); border:1px solid var(--bd);
+    border-radius:9px; padding:9px 12px; color:var(--tx); font-size:.95rem;
+    font-family:inherit; font-weight:700; outline:none;
+  }
+  #q::placeholder{color:#5b6b83; font-weight:700}
+  #q:focus{border-color:#3b82f6}
+  @media (max-width:640px){ #q{font-size:16px} }
+  .filters{display:flex; gap:5px; flex-wrap:wrap}
+  .filters button{
+    background:var(--card2); border:1px solid var(--bd); color:var(--mut);
+    padding:7px 11px; border-radius:8px; font-size:.82rem; font-weight:800;
+    font-family:inherit; cursor:pointer; white-space:nowrap;
+  }
+  .filters button.on{background:#1d4ed8; border-color:#2563eb; color:#fff}
+
+  /* ── 카드 ── */
+  #grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:10px}
+  .card{
+    --c:#64748b;
+    background:var(--card); border:1px solid var(--bd); border-left:4px solid var(--c);
+    border-radius:12px; padding:10px 11px 9px; display:flex; flex-direction:column; gap:7px;
+  }
+  .cat-pressor{--c:var(--pressor)} .cat-sed{--c:var(--sed)} .cat-nmb{--c:var(--nmb)} .cat-etc{--c:var(--etc)}
+  .chead{display:flex; align-items:baseline; gap:6px; flex-wrap:wrap}
+  .no{font-size:.62rem; font-weight:900; color:#64748b; background:#0e1626; border:1px solid var(--bd); border-radius:5px; padding:0 4px; line-height:1.6}
+  .en{font-size:1.05rem; font-weight:900; letter-spacing:-.4px}
+  .ko{font-size:.72rem; font-weight:800; color:var(--mut)}
+
+  .chips{display:flex; gap:4px; flex-wrap:wrap}
+  .chip{
+    display:flex; align-items:baseline; gap:4px; background:#0e1626; border:1px solid var(--bd);
+    color:#c3cfdf; font-size:.73rem; font-weight:900; padding:4px 7px; border-radius:7px;
+    font-family:inherit; cursor:pointer; font-variant-numeric:tabular-nums;
+  }
+  .chip i{font-style:normal; font-size:.6rem; font-weight:800; color:#7f90a8}
+  .chip.on{background:#1e3a8a; border-color:#2563eb; color:#fff}
+  .chip.on i{color:#bfdbfe}
+
+  .rng{border-top:1px dashed #23324a; padding-top:7px}
+  .rlabel{font-size:.73rem; font-weight:800; color:var(--mut); font-variant-numeric:tabular-nums}
+  .rlabel i{font-style:normal; color:#64748b}
+  .rml{
+    display:flex; align-items:baseline; gap:5px; margin-top:1px;
+    font-size:1.5rem; font-weight:900; letter-spacing:-.6px; color:#4ade80;
+    font-variant-numeric:tabular-nums;
+  }
+  .rml b{font-weight:900}
+  .rml.hep{color:#93c5fd}
+  .rml i{font-style:normal; font-size:.68rem; font-weight:800; color:var(--mut); letter-spacing:0}
+
+  .row{display:flex; align-items:center; gap:6px}
+  .rate{
+    width:5.2em; flex:none; background:#0a1220; border:2px solid #334155; border-radius:9px;
+    color:#fff; font-size:1.25rem; font-weight:900; text-align:center; padding:5px 2px;
+    font-family:inherit; font-variant-numeric:tabular-nums; outline:none;
+  }
+  .rate::placeholder{color:#3f4d63}
+  .rate:focus{border-color:#64748b}
+  .u{font-size:.68rem; font-weight:800; color:var(--mut); flex:none}
+  .dose{
+    margin-left:auto; text-align:right; white-space:nowrap;
+    font-size:1rem; font-weight:900; color:#64748b; font-variant-numeric:tabular-nums;
+  }
+  .card.ok .rate{border-color:#15803d}
+  .card.ok .dose{color:#4ade80}
+  .card.over .rate{border-color:#dc2626; background:#2a0d11}
+  .card.over .dose{color:#f87171}
+  .card.under .rate{border-color:#b45309; background:#251704}
+  .card.under .dose{color:#fbbf24}
+
+  .foot{display:flex; align-items:center; gap:8px; border-top:1px solid #1f2b40; padding-top:6px}
+  .chk{display:flex; align-items:center; gap:5px; flex:none; cursor:pointer; font-size:.72rem; font-weight:900; color:#9fb0c6}
+  .chk input{width:16px; height:16px; margin:0; accent-color:#22c55e; cursor:pointer}
+  .note{margin-left:auto; text-align:right; font-size:.68rem; font-weight:800; color:#7f90a8; line-height:1.35}
+  .card.checked{background:#14251c}
+  .card.checked .chk{color:#4ade80}
+  .card.checked .chk span::after{content:" ✓"}
+
+  .empty{grid-column:1/-1; color:var(--mut); font-weight:800; text-align:center; padding:26px 0; font-size:.9rem}
+  footer{padding-top:14px; font-size:.66rem; color:#5b6b83; font-weight:700; line-height:1.5; text-align:center}
+
+  @media (max-width:640px){
+    body{font-size:14px}
+    .wrap{padding:0 9px}
+    .top .wrap{padding-top:6px; padding-bottom:6px}
+    .r2{gap:5px; margin-top:6px}
+    .seg button{padding:5px 11px; font-size:.9rem}
+    .fld{padding:2px 7px}
+    .fld input{font-size:1.05rem; width:3.8em}
+    .calc{margin-left:0; width:100%; gap:4px}
+    .calc span{flex:1 1 0; justify-content:center; padding:3px 4px; font-size:.64rem; gap:3px}
+    .calc b{font-size:.85rem}
+    #grid{grid-template-columns:1fr; gap:8px}
+    .rml{font-size:1.4rem}
+    .en{font-size:1rem}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="r1">
+      <h1>MICU <span>지속주입</span></h1>
+      <a class="cpr" href="https://k42242835-hue.github.io/CPCR-record/" target="_blank" rel="noopener">CPCR 기록지 ↗</a>
+    </div>
+    <div class="r2">
+      <div class="seg" id="sex">
+        <button data-sex="M" class="on">남</button><button data-sex="F">여</button>
+      </div>
+      <label class="fld"><span class="lb">키</span><input id="ht" type="text" inputmode="numeric" value="170" autocomplete="off"><i>cm</i></label>
+      <label class="fld"><span class="lb">체중</span><input id="wt" type="text" inputmode="decimal" value="65" autocomplete="off"><i>kg</i></label>
+      <div class="calc">
+        <span>PBW <b id="pbw">–</b> kg</span>
+        <span>Vt 6mL/kg <b id="vt">–</b> mL</span>
+        <span>BSA <b id="bsa">–</b> ㎡</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap tools">
+  <input id="q" type="search" placeholder="약물 검색 (norepi / 노르핀 / 케타민)" autocomplete="off" />
+  <div class="filters" id="filters">
+    <button data-cat="all" class="on">전체 18</button>
+    <button data-cat="pressor">승압·심혈관</button>
+    <button data-cat="sed">진정·진통</button>
+    <button data-cat="other">근이완·기타</button>
+  </div>
+</div>
+
+<main class="wrap" id="grid"></main>
+
+<footer class="wrap">
+  출처 · 아산의료원 지속주입 고위험의약품 표준처방 (2026.12) · 계산은 입력 체중 기준 · 화면 값은 참고용, 처방·병원 프로토콜 우선
+</footer>
+
+<script>
+/* ─────────── 데이터 : 지속주입 표준처방 18종 ───────────
+   규칙: 주사제 혼합 후 최종 volume = 수액 volume → 농도 = 약물량 / 수액량
+   bu = 계산 기준 단위(mcg/mg/iu) · concs[].a = 표기 약물량(au)
+   rng.kg = 체중당 · rng.per = 'min'|'hr' · concs[].rng = 농도별 범위 예외 */
+const DRUGS = [
+  {no:1, id:'amio', en:'amiodarone', ko:'아미오다론(코다론)', cat:'pressor',
+   key:'amiodarone 아미오다론 코다론',
+   bu:'mg', concs:[{l:'900mg/480ml', a:900, au:'mg', v:480, t:'D5W'}],
+   rng:{min:0.5, max:1, du:'mg/min', kg:false, per:'min'},
+   note:'D5W 전용 · 1mg/min 6h → 0.5mg/min 18h'},
+
+  {no:2, id:'cis', en:'cisatracurium', ko:'시스아트라큐리움', cat:'nmb',
+   key:'cisatracurium 시스아트라큐리움 시스아트',
+   bu:'mcg', concs:[{l:'100mg/100ml', a:100, au:'mg', v:100, t:'1mg/ml'},
+                    {l:'100mg/50ml', a:100, au:'mg', v:50, t:'2mg/ml 원액'}],
+   rng:{min:0.5, max:10, du:'mcg/kg/min', kg:true, per:'min'},
+   note:'NS 가능 · TOF로 근이완 확인'},
+
+  {no:3, id:'dobu', en:'DOBUTamine', ko:'도부타민', cat:'pressor',
+   key:'dobutamine 도부타민 이노맥',
+   bu:'mcg', concs:[{l:'500mg/250ml', a:500, au:'mg', v:250, t:'2mg/ml premix'}],
+   rng:{min:3, max:20, du:'mcg/kg/min', kg:true, per:'min'},
+   note:'이노맥 premix 250ml 1 bag'},
+
+  {no:4, id:'dopa', en:'DoPAmine', ko:'도파민(이노판)', cat:'pressor',
+   key:'dopamine 도파민 이노판',
+   bu:'mcg', concs:[{l:'400mg/200ml', a:400, au:'mg', v:200, t:'2mg/ml premix'}],
+   rng:{min:2, max:30, du:'mcg/kg/min', kg:true, per:'min'},
+   note:'이노판 premix 200ml 1 bag'},
+
+  {no:5, id:'epi', en:'EpiNEPhrine', ko:'에피네프린', cat:'pressor',
+   key:'epinephrine epi 에피네프린 에피',
+   bu:'mcg', concs:[
+     {l:'4mg/200ml', a:4, au:'mg', v:200, t:'표준 20mcg/ml'},
+     {l:'10mg/200ml', a:10, au:'mg', v:200, t:'농축 50mcg/ml'},
+     {l:'1mg/500ml', a:1, au:'mg', v:500, t:'아나필락시스 2mcg/ml',
+      rng:{min:0.05, max:0.2, du:'mcg/kg/min', kg:true, per:'min'}}],
+   rng:{min:0.02, max:0.3, du:'mcg/kg/min', kg:true, per:'min'},
+   note:'중심정맥 선호(농축) · 아나필락시스는 1mg/500ml'},
+
+  {no:6, id:'esmo', en:'esmolol', ko:'에스몰롤(브레비블록)', cat:'pressor',
+   key:'esmolol 에스몰롤 브레비블록',
+   bu:'mcg', concs:[{l:'5g/250ml', a:5000, au:'mg', v:250, t:'20mg/ml'}],
+   rng:{min:50, max:200, du:'mcg/kg/min', kg:true, per:'min'},
+   note:'loading 시 저혈압 주의'},
+
+  {no:7, id:'fent', en:'Fentanyl', ko:'펜타닐', cat:'sed',
+   key:'fentanyl 펜타닐 펜타',
+   bu:'mcg', concs:[{l:'2000mcg/50ml', a:2000, au:'mcg', v:50, t:'저용량 40mcg/ml'},
+                    {l:'4000mcg/100ml', a:4000, au:'mcg', v:100, t:'고용량 40mcg/ml'}],
+   rng:{min:1, max:10, du:'mcg/kg/hr', kg:true, per:'hr'},
+   note:'저·고용량 모두 40mcg/ml'},
+
+  {no:8, id:'hep', en:'HEPARIN', ko:'헤파린', cat:'etc', special:'heparin',
+   key:'heparin 헤파린',
+   bu:'iu', concs:[{l:'20000iu/500ml', a:20000, au:'iu', v:500, t:'40iu/ml NS'}],
+   rng:{min:0, max:0, du:'iu/hr', kg:false, per:'hr'},
+   note:'aPTT 50–75 · 1400 iu/hr↑ 의사 노티'},
+
+  {no:9, id:'hydro', en:'hydromorphone', ko:'히드로몰폰(달리드)', cat:'sed',
+   key:'hydromorphone 히드로몰폰 달리드 딜라우디드',
+   bu:'mg', concs:[{l:'5mg/100ml', a:5, au:'mg', v:100, t:'50mcg/ml'}],
+   rng:{min:0.2, max:2, du:'mg/hr', kg:false, per:'hr'},
+   note:'eGFR 30–60 0.25mg · <30 0.125mg(1회)'},
+
+  {no:10, id:'ket', en:'ketAMINE', ko:'케타민', cat:'sed',
+   key:'ketamine 케타민 케타',
+   bu:'mcg', concs:[{l:'500mg/200ml', a:500, au:'mg', v:200, t:'표준 2.5mg/ml'},
+                    {l:'500mg/100ml', a:500, au:'mg', v:100, t:'농축 5mg/ml'}],
+   rng:{min:5, max:20, du:'mcg/kg/min', kg:true, per:'min'},
+   note:'농축은 중심정맥 사용'},
+
+  {no:11, id:'mor', en:'Morphine sulfate', ko:'모르핀', cat:'sed',
+   key:'morphine 모르핀 몰핀',
+   bu:'mg', concs:[{l:'100mg/100ml', a:100, au:'mg', v:100, t:'기본 1mg/ml'},
+                   {l:'200mg/200ml', a:200, au:'mg', v:200, t:'고용량 1mg/ml'}],
+   rng:{min:0.8, max:35, du:'mg/hr', kg:false, per:'hr'},
+   note:'6mg/hr↑ → 200mg/200ml'},
+
+  {no:12, id:'norepi', en:'norepinephrine', ko:'노르핀', cat:'pressor',
+   key:'norepinephrine norepi 레보펠 노르핀 노르에피네프린',
+   bu:'mcg', concs:[{l:'20mg/200ml', a:20, au:'mg', v:200, t:'농축 100mcg/ml'},
+                    {l:'4mg/200ml', a:4, au:'mg', v:200, t:'표준 20mcg/ml'}],
+   rng:{min:0.02, max:0.5, du:'mcg/kg/min', kg:true, per:'min'},
+   note:'중심정맥 선호(농축)'},
+
+  {no:13, id:'phenyl', en:'phenylephrine', ko:'페닐레프린', cat:'pressor',
+   key:'phenylephrine 페닐레프린 페닐',
+   bu:'mcg', concs:[{l:'50mg/250ml', a:50, au:'mg', v:250, t:'200mcg/ml'}],
+   rng:{min:0.05, max:1.5, du:'mcg/kg/min', kg:true, per:'min'},
+   note:'반사성 서맥 주의'},
+
+  {no:14, id:'prop', en:'propofol', ko:'프로포폴(프레조폴)', cat:'sed',
+   key:'propofol 프로포폴 프레조폴',
+   bu:'mg', concs:[{l:'1000mg/50ml', a:1000, au:'mg', v:50, t:'2% 원액 20mg/ml'}],
+   rng:{min:0.3, max:5, du:'mg/kg/hr', kg:true, per:'hr'},
+   note:'12시간 교체 · lipid base'},
+
+  {no:15, id:'ins', en:'regular INsulin', ko:'레귤러 인슐린(휴물린알)', cat:'etc',
+   key:'insulin 인슐린 휴물린',
+   bu:'iu', concs:[{l:'50iu/500ml', a:50, au:'iu', v:500, t:'표준 0.1iu/ml'},
+                   {l:'50iu/50ml', a:50, au:'iu', v:50, t:'농축 1iu/ml'}],
+   rng:{min:1, max:15, du:'iu/hr', kg:false, per:'hr'},
+   note:'AMC insulin 프로토콜 · 혈당 따라 조절'},
+
+  {no:16, id:'remi', en:'REMIfentanil', ko:'레미펜타닐(울티안)', cat:'sed',
+   key:'remifentanil 레미펜타닐 울티안 레미바',
+   bu:'mcg', concs:[{l:'5mg/50ml', a:5, au:'mg', v:50, t:'100mcg/ml'}],
+   rng:{min:0.1, max:0.2, du:'mcg/kg/min', kg:true, per:'min'},
+   note:'0.025씩 증량 · 호흡억제 시 0.02부터'},
+
+  {no:17, id:'rocu', en:'ROCUronium', ko:'로쿠로늄(로쿠메론)', cat:'nmb',
+   key:'rocuronium 로쿠로늄 로쿠메론',
+   bu:'mcg', concs:[{l:'250mg/50ml', a:250, au:'mg', v:50, t:'5mg/ml'}],
+   rng:{min:8, max:12, du:'mcg/kg/min', kg:true, per:'min'},
+   note:'TOF로 근이완 확인'},
+
+  {no:18, id:'vecu', en:'vecuronium', ko:'베쿠로늄(베카론)', cat:'nmb',
+   key:'vecuronium 베쿠로늄 베카론',
+   bu:'mcg', concs:[{l:'50mg/50ml', a:50, au:'mg', v:50, t:'1mg/ml'}],
+   rng:{min:0.8, max:1.2, du:'mcg/kg/min', kg:true, per:'min'},
+   note:'TOF로 근이완 확인'}
+];
+
+/* ─────────── 상태 ─────────── */
+const state = {sex:'M', ht:170, wt:65, cat:'all', q:''};
+const st = {};           // 약물별 {ci, rate}
+const refs = {};         // 약물별 DOM 참조
+
+const $  = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+const num = v => {
+  const n = parseFloat(String(v).replace(',', '.'));
+  return isFinite(n) ? n : null;
+};
+// 3유효숫자 표기
+const n3 = v => (v === null || !isFinite(v)) ? '–' : String(+v.toPrecision(3));
+
+// 농도 (bu/ml)
+function concML(d, i){
+  const c = d.concs[i];
+  let a = c.a;
+  if (c.au === 'mg' && d.bu === 'mcg') a *= 1000;
+  return a / c.v;
+}
+// 표준 용량 → 펌프 속도(mL/hr)
+function rateFor(dose, rng, cm, wt){
+  if (rng.kg && !(wt > 0)) return null;
+  let v = dose;
+  if (rng.kg) v *= wt;
+  if (rng.per === 'min') v *= 60;
+  return v / cm;
+}
+// 펌프 속도 → 실제 용량
+function doseFor(rate, rng, cm, wt){
+  if (rng.kg && !(wt > 0)) return null;
+  let v = rate * cm;
+  if (rng.per === 'min') v /= 60;
+  if (rng.kg) v /= wt;
+  return v;
+}
+
+/* ─────────── 카드 생성 ─────────── */
+function build(){
+  const g = $('#grid');
+  g.innerHTML = '';
+  DRUGS.forEach(d => {
+    st[d.id] = {ci:0, rate:''};
+    const el = document.createElement('article');
+    el.className = 'card cat-' + d.cat;
+    el.dataset.id = d.id;
+    el.dataset.cat = d.cat;
+    el.dataset.key = (d.en + ' ' + d.ko + ' ' + d.key).toLowerCase();
+    el.innerHTML =
+      '<div class="chead"><span class="no">' + d.no + '</span>' +
+      '<span class="en">' + d.en + '</span><span class="ko">' + d.ko + '</span></div>' +
+      '<div class="chips" data-role="concs"></div>' +
+      '<div class="rng"><div class="rlabel"></div><div class="rml"></div></div>' +
+      '<div class="row"><input class="rate" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="—">' +
+      '<span class="u">mL/hr</span><span class="dose">–</span></div>' +
+      '<div class="foot"><label class="chk"><input type="checkbox"><span>혼합·교체</span></label>' +
+      '<span class="note">' + d.note + '</span></div>';
+
+    const box = el.querySelector('[data-role=concs]');
+    d.concs.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (i === 0 ? ' on' : '');
+      b.innerHTML = c.l + (c.t ? '<i>' + c.t + '</i>' : '');
+      b.addEventListener('click', () => {
+        st[d.id].ci = i;
+        [...box.children].forEach((x, j) => x.classList.toggle('on', j === i));
+        render(d);
+      });
+      box.appendChild(b);
+    });
+
+    const rate = el.querySelector('.rate');
+    rate.addEventListener('input', () => { st[d.id].rate = rate.value; render(d); });
+    rate.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); rate.blur(); } });
+    el.querySelector('input[type=checkbox]').addEventListener('change', e => {
+      el.classList.toggle('checked', e.target.checked);
+    });
+
+    refs[d.id] = {el, rlabel: el.querySelector('.rlabel'), rml: el.querySelector('.rml'),
+                  rate, dose: el.querySelector('.dose')};
+    g.appendChild(el);
+  });
+}
+
+/* ─────────── 카드 갱신 ─────────── */
+function render(d){
+  const s = st[d.id], R = refs[d.id], wt = state.wt;
+  const cm = concML(d, s.ci);
+  const conc = d.concs[s.ci];
+  const rng = conc.rng || d.rng;
+
+  R.rml.classList.toggle('hep', d.special === 'heparin');
+  if (d.special === 'heparin'){
+    R.rlabel.innerHTML = 'aPTT 50–75 · 프로토콜 조절';
+    R.rml.innerHTML = '<b>800</b> iu/hr = <b>' + n3(800 / cm) + '</b> <i>mL/hr 초기</i>';
+  } else {
+    const a = rateFor(rng.min, rng, cm, wt);
+    const b = rateFor(rng.max, rng, cm, wt);
+    R.rlabel.innerHTML = n3(rng.min) + '–' + n3(rng.max) + ' ' + rng.du +
+      (rng.kg ? ' <i>@' + wt + 'kg</i>' : '');
+    R.rml.innerHTML = '<b>' + n3(a) + '</b> – <b>' + n3(b) + '</b> <i>mL/hr</i>';
+  }
+
+  R.el.classList.remove('ok', 'over', 'under');
+  const v = num(s.rate);
+  if (v === null || v <= 0){ R.dose.textContent = '–'; return; }
+
+  if (d.special === 'heparin'){
+    const dose = v * cm;                       // iu/hr
+    R.dose.textContent = n3(dose) + ' iu/hr';
+    if (dose > 1400){ R.el.classList.add('over'); R.dose.textContent = '▲ ' + n3(dose) + ' 노티'; }
+    else R.el.classList.add('ok');
+    return;
+  }
+
+  const dose = doseFor(v, rng, cm, wt);
+  if (dose === null){ R.dose.textContent = '–'; return; }
+  const eps = (rng.max - rng.min) * 0.005;
+  let mark = '';
+  if (dose > rng.max + eps){ R.el.classList.add('over');  mark = '▲ '; }
+  else if (dose < rng.min - eps){ R.el.classList.add('under'); mark = '▼ '; }
+  else R.el.classList.add('ok');
+  R.dose.textContent = mark + n3(dose) + ' ' + rng.du;
+}
+
+/* ─────────── 체성분 ─────────── */
+function metrics(){
+  const h = state.ht, w = state.wt;
+  let pbw = null, bsa = null;
+  if (h > 120 && h < 230){
+    pbw = state.sex === 'M' ? 50 + 0.9 * (h - 152.4) : 45.5 + 0.9 * (h - 152.4);
+  }
+  if (h > 0 && w > 0) bsa = Math.sqrt(h * w / 3600);
+  $('#pbw').textContent = pbw ? pbw.toFixed(1) : '–';
+  $('#vt').textContent  = pbw ? Math.round(pbw * 6) : '–';
+  $('#bsa').textContent = bsa ? bsa.toFixed(2) : '–';
+}
+
+function updateAll(){ metrics(); DRUGS.forEach(render); }
+
+/* ─────────── 입력 · 필터 ─────────── */
+$('#sex').addEventListener('click', e => {
+  const b = e.target.closest('button[data-sex]');
+  if (!b) return;
+  state.sex = b.dataset.sex;
+  $$('#sex button').forEach(x => x.classList.toggle('on', x === b));
+  updateAll();
+});
+
+$('#ht').addEventListener('input', e => {
+  const v = num(e.target.value);
+  if (v !== null){ state.ht = v; updateAll(); }
+});
+$('#wt').addEventListener('input', e => {
+  const v = num(e.target.value);
+  if (v !== null && v > 0){ state.wt = v; updateAll(); }
+});
+
+$('#q').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); applyFilter(); });
+
+$('#filters').addEventListener('click', e => {
+  const b = e.target.closest('button[data-cat]');
+  if (!b) return;
+  state.cat = b.dataset.cat;
+  $$('#filters button').forEach(x => x.classList.toggle('on', x === b));
+  applyFilter();
+});
+
+function applyFilter(){
+  let shown = 0;
+  DRUGS.forEach(d => {
+    const el = refs[d.id].el;
+    const okCat = state.cat === 'all' ||
+      (state.cat === 'other' ? (d.cat === 'nmb' || d.cat === 'etc') : d.cat === state.cat);
+    const okQ = !state.q || el.dataset.key.includes(state.q);
+    const show = okCat && okQ;
+    el.style.display = show ? '' : 'none';
+    if (show) shown++;
+  });
+  let msg = $('#grid .empty');
+  if (!shown){
+    if (!msg){ msg = document.createElement('div'); msg.className = 'empty'; $('#grid').appendChild(msg); }
+    msg.textContent = '해당 약물 없음';
+  } else if (msg) msg.remove();
+}
+
+/* ─────────── 시작 ─────────── */
+build();
+updateAll();
+</script>
+</body>
+</html>
