@@ -76,6 +76,13 @@
     font-family:inherit; cursor:pointer; white-space:nowrap;
   }
   .filters button.on{background:#1d4ed8; border-color:#2563eb; color:#fff}
+  /* ★ 내 환자 필터 · 초기화 */
+  .filters button[data-cat="star"]{border-color:#7c5c11; color:#fbbf24}
+  .filters button[data-cat="star"] b{font-weight:900; color:inherit; font-variant-numeric:tabular-nums}
+  .filters button[data-cat="star"].on{background:#a16207; border-color:#eab308; color:#fff}
+  .filters button.reset{background:transparent; border:1px dashed #475569; color:#94a3b8; font-size:.74rem; padding:6px 9px}
+  .filters button.reset:active{transform:scale(.96)}
+  .filters button[hidden]{display:none}
 
   /* ── 카드 ── */
   #grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:10px}
@@ -85,10 +92,24 @@
     border-radius:12px; padding:10px 11px 9px; display:flex; flex-direction:column; gap:7px;
   }
   .cat-pressor{--c:var(--pressor)} .cat-sed{--c:var(--sed)} .cat-nmb{--c:var(--nmb)} .cat-etc{--c:var(--etc)}
-  .chead{display:flex; align-items:baseline; gap:6px; flex-wrap:wrap}
+  .chead{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
   .no{font-size:.62rem; font-weight:900; color:#64748b; background:#0e1626; border:1px solid var(--bd); border-radius:5px; padding:0 4px; line-height:1.6}
   .en{font-size:1.05rem; font-weight:900; letter-spacing:-.4px}
   .ko{font-size:.72rem; font-weight:800; color:var(--mut)}
+
+  /* ── ★ 내 환자 토글 (카드) ── */
+  .chead .star{
+    margin-left:auto; flex:none; display:inline-flex; align-items:center; gap:4px;
+    background:#0e1626; border:1px solid var(--bd); color:#8b9bb4;
+    font-family:inherit; font-size:.78rem; font-weight:900; letter-spacing:-.2px;
+    padding:6px 10px; min-height:36px; border-radius:8px; cursor:pointer;
+  }
+  .chead .star .ic{font-size:1.1rem; line-height:1; color:#4b5a72}
+  .chead .star:active{transform:scale(.95)}
+  .chead .star.on{background:#3a2c05; border-color:#ca8a04; color:#fde68a}
+  .chead .star.on .ic{color:#facc15}
+  .card.mine{box-shadow:inset 0 0 0 1.5px rgba(250,204,21,.55), 0 0 14px rgba(250,204,21,.10)}
+  .card.mine .no{background:#3a2c05; border-color:#a16207; color:#fde68a}
 
   .chips{display:flex; gap:4px; flex-wrap:wrap}
   .chip{
@@ -149,6 +170,7 @@
     .top .wrap{padding-top:6px; padding-bottom:6px}
     .r2{gap:5px; margin-top:6px}
     .seg button{padding:5px 11px; font-size:.9rem}
+    .chead .star{padding:7px 11px; min-height:38px; font-size:.8rem}
     .fld{padding:2px 7px}
     .fld input{font-size:1.05rem; width:3.8em}
     .calc{margin-left:0; width:100%; gap:4px}
@@ -186,6 +208,8 @@
 <div class="wrap tools">
   <input id="q" type="search" placeholder="약물 검색 (norepi / 노르핀 / 케타민)" autocomplete="off" />
   <div class="filters" id="filters">
+    <button data-cat="star" id="starFilter" title="★ 표시한 약물만 보기">★ 내 환자 (<b id="starN">0</b>)</button>
+    <button id="starReset" class="reset" hidden>초기화</button>
     <button data-cat="all" class="on">전체 18</button>
     <button data-cat="pressor">승압·심혈관</button>
     <button data-cat="sed">진정·진통</button>
@@ -325,9 +349,24 @@ const DRUGS = [
 ];
 
 /* ─────────── 상태 ─────────── */
-const state = {sex:'M', ht:170, wt:65, cat:'all', q:''};
+const state = {sex:'M', ht:170, wt:65, cat:'all', q:'', mine:new Set()};
 const st = {};           // 약물별 {ci, rate}
 const refs = {};         // 약물별 DOM 참조
+
+/* ★ 내 환자 선택 — 브라우저(기기)별로 따로 저장됨 */
+const LS_KEY = 'micu.mine.v1';
+function loadMine(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(arr)) arr.forEach(id => {
+      if (typeof id === 'string' && DRUGS.some(d => d.id === id)) state.mine.add(id);
+    });
+  }catch(e){ /* 저장소를 못 쓰는 환경이면 선택 없이 동작 */ }
+}
+function saveMine(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify([...state.mine])); }catch(e){}
+}
 
 const $  = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -376,7 +415,8 @@ function build(){
     el.dataset.key = (d.en + ' ' + d.ko + ' ' + d.key).toLowerCase();
     el.innerHTML =
       '<div class="chead"><span class="no">' + d.no + '</span>' +
-      '<span class="en">' + d.en + '</span><span class="ko">' + d.ko + '</span></div>' +
+      '<span class="en">' + d.en + '</span><span class="ko">' + d.ko + '</span>' +
+      '<button type="button" class="star" aria-pressed="false"><span class="ic">★</span><span>내 환자</span></button></div>' +
       '<div class="chips" data-role="concs"></div>' +
       '<div class="rng"><div class="rlabel"></div><div class="rml"></div></div>' +
       '<div class="row"><input class="rate" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="—">' +
@@ -405,10 +445,32 @@ function build(){
       el.classList.toggle('checked', e.target.checked);
     });
 
+    const star = el.querySelector('.star');
+    star.addEventListener('click', () => {
+      if (state.mine.has(d.id)) state.mine.delete(d.id); else state.mine.add(d.id);
+      saveMine(); paintStar(d); syncStar(); applyFilter();
+    });
+
     refs[d.id] = {el, rlabel: el.querySelector('.rlabel'), rml: el.querySelector('.rml'),
-                  rate, dose: el.querySelector('.dose')};
+                  rate, dose: el.querySelector('.dose'), star};
+    paintStar(d);
     g.appendChild(el);
   });
+  syncStar();
+}
+
+/* ─────────── ★ 내 환자 표시 ─────────── */
+function paintStar(d){
+  const on = state.mine.has(d.id), R = refs[d.id];
+  if (!R) return;
+  R.el.classList.toggle('mine', on);
+  R.star.classList.toggle('on', on);
+  R.star.setAttribute('aria-pressed', on ? 'true' : 'false');
+  R.star.title = on ? '이 환자 약물에서 빼기' : '이 환자가 쓰는 약물로 표시';
+}
+function syncStar(){
+  $('#starN').textContent = state.mine.size;
+  $('#starReset').hidden = state.mine.size === 0;
 }
 
 /* ─────────── 카드 갱신 ─────────── */
@@ -497,10 +559,12 @@ $('#filters').addEventListener('click', e => {
 
 function applyFilter(){
   let shown = 0;
+  const mineOnly = state.cat === 'star';
   DRUGS.forEach(d => {
     const el = refs[d.id].el;
-    const okCat = state.cat === 'all' ||
-      (state.cat === 'other' ? (d.cat === 'nmb' || d.cat === 'etc') : d.cat === state.cat);
+    const okCat = mineOnly ? state.mine.has(d.id) :
+      (state.cat === 'all' ||
+       (state.cat === 'other' ? (d.cat === 'nmb' || d.cat === 'etc') : d.cat === state.cat));
     const okQ = !state.q || el.dataset.key.includes(state.q);
     const show = okCat && okQ;
     el.style.display = show ? '' : 'none';
@@ -509,11 +573,20 @@ function applyFilter(){
   let msg = $('#grid .empty');
   if (!shown){
     if (!msg){ msg = document.createElement('div'); msg.className = 'empty'; $('#grid').appendChild(msg); }
-    msg.textContent = '해당 약물 없음';
+    msg.textContent = (mineOnly && !state.mine.size)
+      ? '약물 카드의 ★을 눌러 이 환자가 쓰는 약물만 모아 보세요'
+      : '해당 약물 없음';
   } else if (msg) msg.remove();
 }
 
+$('#starReset').addEventListener('click', e => {
+  e.stopPropagation();
+  state.mine.clear(); saveMine();
+  DRUGS.forEach(paintStar); syncStar(); applyFilter();
+});
+
 /* ─────────── 시작 ─────────── */
+loadMine();
 build();
 updateAll();
 </script>
