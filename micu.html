@@ -179,6 +179,40 @@
   .card.mine{box-shadow:inset 0 0 0 1.5px rgba(250,204,21,.55), 0 0 14px rgba(250,204,21,.10)}
   .card.mine .no{background:#3a2c05; border-color:#a16207; color:#fde68a}
 
+  /* ── ⏱ 주입·교체 예정 알림 ── */
+  .trow{display:flex; align-items:center; gap:5px; flex-wrap:wrap; border-top:1px dashed #23324a; padding-top:6px}
+  .tbtn{
+    flex:none; display:inline-flex; align-items:center; gap:5px;
+    background:#0e1626; border:1px solid var(--bd); color:#93a6bd;
+    font-family:inherit; font-size:.74rem; font-weight:900; padding:5px 9px; border-radius:7px;
+    min-height:30px; cursor:pointer; font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
+  .tbtn:active{transform:scale(.97)}
+  .tbtn.open{background:#12203a; border-color:#2f4a72; color:#bfdbfe}
+  .tbtn.set{color:#cbd5e1; border-color:#334155; background:#0b1424}
+  .tbtn.warn{background:#2a1f04; border-color:#a16207; color:#fbbf24}
+  .tbtn.due{background:#2a0d11; border-color:#b91c1c; color:#fca5a5}
+  .tbtn .ic{font-size:.86rem; line-height:1}
+  .tmenu{display:flex; gap:4px; flex-wrap:wrap; align-items:center; width:100%}
+  .tmenu[hidden]{display:none}
+  .tchip{
+    background:#101c2e; border:1px solid #2d3d57; color:#c3cfdf;
+    font-family:inherit; font-size:.72rem; font-weight:900; padding:5px 8px; border-radius:7px;
+    cursor:pointer; min-height:28px; display:inline-flex; align-items:center; gap:4px;
+  }
+  .tchip:active{transform:scale(.97)}
+  .tchip.ttime{padding:3px 6px; gap:5px; color:#8b9bb4}
+  .tchip.ttime input{
+    width:5.6em; background:#0a1220; border:1px solid #2b3a52; border-radius:6px; color:#cfe0f5;
+    font-family:inherit; font-size:.8rem; font-weight:900; padding:2px 3px; color-scheme:dark;
+  }
+  .tchip.tclear{color:#94a3b8; border-style:dashed}
+  .card.timer-soon{outline:2px solid #f59e0b; outline-offset:-2px}
+  .card.timer-due{outline:2px solid #ef4444; outline-offset:-2px; background:#241014}
+  .card.timer-due .tbtn{animation:duepulse 1.8s ease-in-out infinite}
+  @keyframes duepulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}50%{box-shadow:0 0 0 3px rgba(239,68,68,.20)}}
+  @media (prefers-reduced-motion:reduce){ .card.timer-due .tbtn{animation:none} }
+
   /* ── 일반 IV 카드 ── */
   .ivmix{border-left-color:#0ea5e9; flex-direction:column; align-items:stretch; gap:2px; padding:5px 7px}
   .ivrow{display:flex; align-items:baseline; gap:6px}
@@ -749,7 +783,7 @@ const DRUGS = [
 ];
 
 /* ─────────── 상태 ─────────── */
-const state = {sex:'M', ht:170, wt:65, cat:'all', q:'', mine:new Set(), fine:false};
+const state = {sex:'M', ht:170, wt:65, cat:'all', q:'', mine:new Set(), fine:false, timers:{}};
 const st = {};           // 약물별 {ci, rate, want, open, auto}
 const refs = {};         // 약물별 DOM 참조
 
@@ -850,14 +884,17 @@ function build(){
           '<div class="ivrow"><b>용량</b><span>' + d.dose + '</span></div>' +
         '</div>' +
         '<div class="ivtime"><span class="ivl">주입</span><b>' + d.time + '</b></div>' +
-        '<div class="ivw">' + d.warn + '</div>';
+        '<div class="ivw">' + d.warn + '</div>' +
+        '<div class="trow"><button type="button" class="tbtn" title="교체·종료 예정 시각 설정">' +
+          '<span class="ic">⏱</span><span class="tl">교체 예정</span></button>' +
+          '<div class="tmenu" hidden></div></div>';
       const star = el.querySelector('.star');
       star.addEventListener('click', e => {
         e.stopPropagation();
         if (state.mine.has(d.id)) state.mine.delete(d.id); else state.mine.add(d.id);
         saveMine(); paintStar(d); syncStar(); applyFilter();
       });
-      refs[d.id] = {el, star, iv:true};
+      refs[d.id] = {el, star, iv:true, ...wireTimer(d, el)};
       paintStar(d);
       g.appendChild(el);
       return;
@@ -889,6 +926,9 @@ function build(){
       '<button type="button" data-fine="0" class="on" aria-pressed="true">기본</button>' +
       '<button type="button" data-fine="1" aria-pressed="false">촘촘히</button></div></div>' +
       '<div class="srows"></div></div>' +
+      '<div class="trow"><button type="button" class="tbtn" title="교체·종료 예정 시각 설정">' +
+        '<span class="ic">⏱</span><span class="tl">교체 예정</span></button>' +
+        '<div class="tmenu" hidden></div></div>' +
       '<div class="foot"><label class="chk"><input type="checkbox"><span>혼합·교체</span></label>' +
       '<span class="note">' + d.note + '</span></div>';
 
@@ -947,9 +987,9 @@ function build(){
       rate.classList.remove('flash'); void rate.offsetWidth; rate.classList.add('flash');
     });
 
-    // 카드 본문(입력·버튼 제외)을 눌러도 용량표가 펼쳐짐
+    // 카드 본문(입력·버튼·타이머 제외)을 눌러도 용량표가 펼쳐짐
     el.addEventListener('click', e => {
-      if (e.target.closest('input,button,label,a')) return;
+      if (e.target.closest('input,button,label,a,.trow')) return;
       setOpen(d, !st[d.id].open, false);
     });
 
@@ -958,7 +998,8 @@ function build(){
                   want, wu: el.querySelector('.wu'), wres,
                   mt: el.querySelector('.mt'), mc: el.querySelector('.mc'), sw: el.querySelector('.sw'),
                   stopn, panel: el.querySelector('.panel'),
-                  ph: el.querySelector('.ph'), srows: el.querySelector('.srows')};
+                  ph: el.querySelector('.ph'), srows: el.querySelector('.srows'),
+                  ...wireTimer(d, el)};
     paintStar(d);
     g.appendChild(el);
   });
@@ -1208,6 +1249,98 @@ $('#grid').addEventListener('click', e => {
   e.preventDefault();
   setFine(b.dataset.fine === '1');
 });
+
+/* ─────────── ⏱ 주입·교체 예정 알림 ───────────
+   카드의 ⏱ 버튼 → 프리셋(지속주입 12h·24h / 일반 IV 30m·1h·2h) 또는 직접 시각.
+   30분 이내 노랑 · 10분 이내 빨강 · 예정 시간이 지나면 조용히 해제. 15초마다 갱신, localStorage 저장 */
+const LS_TIMER = 'micu.timers.v1';
+const pad2 = n => (n < 10 ? '0' : '') + n;
+
+function loadTimers(){
+  try{
+    const o = JSON.parse(localStorage.getItem(LS_TIMER) || '{}');
+    if (!o || typeof o !== 'object') return;
+    Object.keys(o).forEach(id => {
+      const v = +o[id];
+      if (DRUGS.some(d => d.id === id) && isFinite(v) && v > 0) state.timers[id] = v;
+    });
+  }catch(e){ /* 저장값이 깨졌으면 무시 */ }
+}
+function saveTimers(){
+  try{ localStorage.setItem(LS_TIMER, JSON.stringify(state.timers)); }catch(e){}
+}
+function setTimer(id, ms){
+  if (ms === null || ms === undefined) delete state.timers[id];
+  else state.timers[id] = ms;
+  saveTimers();
+  tickTimers();
+}
+function wireTimer(d, el){
+  const tbtn = el.querySelector('.tbtn'), tmenu = el.querySelector('.tmenu');
+  const ttl = tbtn.querySelector('.tl');
+  const presets = d.kind === 'iv'
+    ? [[30, '30분'], [60, '1시간'], [120, '2시간']]
+    : [[720, '12시간'], [1440, '24시간']];
+  tmenu.innerHTML = presets.map(p =>
+      '<button type="button" class="tchip" data-min="' + p[0] + '">' + p[1] + '</button>').join('') +
+    '<label class="tchip ttime"><span>직접</span><input type="time" step="60" aria-label="교체 예정 시각"></label>' +
+    '<button type="button" class="tchip tclear" data-clear="1">해제</button>';
+  const close = () => { tmenu.hidden = true; tbtn.classList.remove('open'); };
+  tbtn.addEventListener('click', e => {
+    e.stopPropagation();
+    tmenu.hidden = !tmenu.hidden;
+    tbtn.classList.toggle('open', !tmenu.hidden);
+  });
+  tmenu.addEventListener('click', e => {
+    e.stopPropagation();
+    const b = e.target.closest('button[data-min]');
+    if (b){ setTimer(d.id, Date.now() + (+b.dataset.min) * 60000); close(); return; }
+    if (e.target.closest('button[data-clear]')){ setTimer(d.id, null); close(); }
+  });
+  const inp = tmenu.querySelector('input[type=time]');
+  inp.addEventListener('click', e => e.stopPropagation());
+  inp.addEventListener('change', e => {
+    e.stopPropagation();
+    if (!inp.value) return;
+    const [hh, mm] = inp.value.split(':').map(Number);
+    const t = new Date();
+    t.setHours(hh || 0, mm || 0, 0, 0);
+    let ms = t.getTime();
+    if (ms <= Date.now()) ms += 86400000;   // 이미 지난 시각이면 내일로
+    setTimer(d.id, ms);
+    close();
+  });
+  return {tbtn, tmenu, ttl};
+}
+function tickTimers(){
+  const now = Date.now();
+  let changed = false;
+  DRUGS.forEach(d => {
+    const R = refs[d.id];
+    if (!R || !R.tbtn) return;
+    const at = state.timers[d.id];
+    if (!at || at <= now){
+      if (at){ delete state.timers[d.id]; changed = true; }   // 지나면 조용히 해제
+      R.el.classList.remove('timer-soon', 'timer-due');
+      R.tbtn.classList.remove('warn', 'due', 'set');
+      R.ttl.textContent = '교체 예정';
+      R.tbtn.title = '교체·종료 예정 시각 설정';
+      return;
+    }
+    const left = at - now;
+    const t = new Date(at);
+    const hhmm = pad2(t.getHours()) + ':' + pad2(t.getMinutes());
+    const due = left <= 10 * 60000, soon = !due && left <= 30 * 60000;
+    R.el.classList.toggle('timer-due', due);
+    R.el.classList.toggle('timer-soon', soon);
+    R.tbtn.classList.toggle('due', due);
+    R.tbtn.classList.toggle('warn', soon);
+    R.tbtn.classList.add('set');
+    R.ttl.textContent = (due || soon) ? Math.ceil(left / 60000) + '분 후' : '교체 ' + hhmm;
+    R.tbtn.title = '교체 예정 ' + hhmm + ' · 눌러서 변경/해제';
+  });
+  if (changed) saveTimers();
+}
 
 /* ─────────── 📷 사진 스캔 : 브라우저 내장 OCR ───────────
    · Tesseract.js v5 를 최초 스캔 때 CDN에서 동적 로드 (그 전엔 내려받지 않음)
@@ -1625,12 +1758,16 @@ function applyUrlParams(){
 
 /* ─────────── 시작 ─────────── */
 loadMine();
+loadTimers();
 build();
 applyUrlParams();
 DRUGS.forEach(paintStar);
 syncStar();
 updateAll();
 applyFilter();
+tickTimers();
+setInterval(tickTimers, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tickTimers(); });
 </script>
 </body>
 </html>
