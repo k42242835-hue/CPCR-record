@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="theme-color" content="#0b1120" />
-<title>MICU 지속주입</title>
+<title>ICU 약사전 · Made by SJ</title>
 <style>
   :root{
     --bg:#0b1120; --card:#161f31; --card2:#0e1626; --bd:#28354d;
@@ -26,9 +26,16 @@
        -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border-bottom:1px solid var(--bd)}
   .top .wrap{padding-top:8px; padding-bottom:8px}
   .r1{display:flex; align-items:center; justify-content:space-between; gap:8px}
-  h1{margin:0; font-size:1.08rem; font-weight:900; letter-spacing:-.5px; display:flex; align-items:baseline; gap:7px}
-  h1 span{font-size:.68rem; font-weight:800; color:var(--mut); letter-spacing:.6px}
+  h1{margin:0; display:flex; align-items:center; gap:8px; min-width:0}
+  h1 b{font-size:1.08rem; font-weight:900; letter-spacing:-.4px; white-space:nowrap; color:var(--tx)}
+  h1 .by{
+    font-size:.6rem; font-weight:800; letter-spacing:.55px; color:#9ec5ff;
+    background:linear-gradient(135deg,rgba(59,130,246,.20),rgba(59,130,246,.05));
+    border:1px solid rgba(96,165,250,.40); border-radius:999px;
+    padding:3px 8px; line-height:1.1; white-space:nowrap;
+  }
   a.cpr{
+    flex:none;
     display:flex; align-items:center; gap:4px; text-decoration:none;
     background:#0e2a1c; border:1px solid #1f7a45; color:#4ade80;
     font-size:.8rem; font-weight:800; padding:7px 11px; border-radius:9px; white-space:nowrap;
@@ -261,6 +268,9 @@
     body{font-size:14px}
     .wrap{padding:0 9px}
     .top .wrap{padding-top:6px; padding-bottom:6px}
+    h1{gap:6px}
+    h1 b{font-size:1rem}
+    h1 .by{font-size:.54rem; padding:2px 6px; letter-spacing:.45px}
     .r2{gap:5px; margin-top:6px}
     .seg button{padding:5px 11px; font-size:.9rem}
     .chead .star{padding:7px 11px; min-height:38px; font-size:.8rem}
@@ -280,6 +290,12 @@
     .ivtime b{font-size:1.1rem}
     .ivrow span{font-size:.69rem}
   }
+  @media (max-width:380px){
+    h1{gap:5px}
+    h1 b{font-size:.92rem}
+    h1 .by{font-size:.5rem; padding:2px 5px; letter-spacing:.35px}
+    a.cpr{font-size:.72rem; padding:6px 8px}
+  }
 </style>
 </head>
 <body>
@@ -287,7 +303,7 @@
 <header class="top">
   <div class="wrap">
     <div class="r1">
-      <h1>MICU <span>지속주입</span></h1>
+      <h1><b>ICU 약사전</b><span class="by">Made by SJ</span></h1>
       <a class="cpr" href="https://k42242835-hue.github.io/CPCR-record/" target="_blank" rel="noopener">CPCR 기록지 ↗</a>
     </div>
     <div class="r2">
