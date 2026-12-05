@@ -91,6 +91,63 @@
   .filters button.reset:active{transform:scale(.96)}
   .filters button[hidden]{display:none}
 
+  /* ── 📷 사진 스캔 (브라우저 내장 OCR) ── */
+  .scanbtn{
+    flex:none; display:inline-flex; align-items:center; gap:6px;
+    background:linear-gradient(135deg,#0e7490,#0f766e); border:1px solid #22d3ee; color:#ecfeff;
+    font-family:inherit; font-size:.86rem; font-weight:900; letter-spacing:-.2px;
+    padding:9px 14px; border-radius:9px; min-height:40px; cursor:pointer; white-space:nowrap;
+    box-shadow:0 3px 12px rgba(8,145,178,.28);
+  }
+  .scanbtn .ico{font-size:1.02rem; line-height:1}
+  .scanbtn:active{transform:scale(.97)}
+  .scanbtn.busy{opacity:.7; cursor:progress}
+  .scan{
+    margin:0 0 8px; border:1px solid #155e75; border-radius:11px;
+    background:linear-gradient(180deg,#082430,#0a1a26); padding:9px 11px;
+    display:flex; flex-direction:column; gap:7px;
+  }
+  .scan[hidden]{display:none}
+  .scanhead{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+  .scanhead .ttl{font-size:.9rem; font-weight:900; color:#cffafe; letter-spacing:-.3px; line-height:1.3}
+  .scanhead .ttl b{color:#67e8f9; font-variant-numeric:tabular-nums}
+  .scanhead .sp{flex:1 1 auto}
+  .scanmini{
+    flex:none; background:#0b2a36; border:1px solid #155e75; color:#a5f3fc;
+    font-family:inherit; font-size:.76rem; font-weight:900; padding:5px 9px; border-radius:7px; cursor:pointer;
+  }
+  .scanmini.on{background:#155e75; border-color:#22d3ee; color:#fff}
+  .scanmini:active{transform:scale(.97)}
+  .scanmini[hidden]{display:none}
+  .scanbar{height:5px; border-radius:99px; background:#0c1e28; overflow:hidden}
+  .scanbar[hidden]{display:none}
+  .scanbar i{display:block; height:100%; width:0%; background:linear-gradient(90deg,#22d3ee,#34d399); transition:width .18s}
+  .scanmsg{font-size:.76rem; font-weight:800; color:#9dbccb; line-height:1.45}
+  .scanmsg[hidden]{display:none}
+  .scanmsg b{color:#67e8f9; font-weight:900}
+  .scanmsg em{font-style:normal; color:#fbbf24; font-weight:900}
+  .scanlist{display:flex; gap:5px; flex-wrap:wrap}
+  .scanlist[hidden]{display:none}
+  .scantag{
+    display:inline-flex; align-items:baseline; gap:4px; background:#3a2c05; border:1px solid #ca8a04;
+    color:#fde68a; font-size:.78rem; font-weight:900; padding:4px 8px; border-radius:7px;
+  }
+  .scantag i{font-style:normal; font-size:.63rem; font-weight:800; color:#d6b46a}
+  .scanraw{
+    font-size:.72rem; font-weight:700; color:#b6c8d8; line-height:1.45; white-space:pre-wrap;
+    background:#05121a; border:1px dashed #1e4a5c; border-radius:8px; padding:7px 9px;
+    max-height:180px; overflow:auto; font-family:ui-monospace,Menlo,Consolas,monospace;
+  }
+  .scanraw[hidden]{display:none}
+  @keyframes scanpulse{0%,100%{opacity:1}50%{opacity:.5}}
+  .scan.running .ttl{animation:scanpulse 1.1s ease-in-out infinite}
+  #dropHint{
+    position:fixed; inset:0; z-index:80; display:none; align-items:center; justify-content:center;
+    background:rgba(8,20,30,.74); border:3px dashed #22d3ee; pointer-events:none;
+    font-size:1.02rem; font-weight:900; color:#cffafe; text-align:center; padding:24px;
+  }
+  #dropHint.on{display:flex}
+
   /* ── 카드 ── */
   #grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:10px}
   .card{
@@ -299,6 +356,13 @@
     .dense button{padding:3px 6px; font-size:.56rem}
     .ivtime b{font-size:1.1rem}
     .ivrow span{font-size:.69rem}
+    .scanbtn{font-size:.8rem; padding:8px 11px; min-height:38px; gap:5px}
+    .scanhead .ttl{font-size:.84rem; flex:1 1 100%}
+    .scanhead .sp{display:none}
+    .scanhead{gap:5px}
+    .scanmini{margin-left:0}
+    .scanmini{font-size:.72rem; padding:5px 8px}
+    .scantag{font-size:.74rem}
   }
   @media (max-width:380px){
     h1{gap:5px}
@@ -333,6 +397,10 @@
 
 <div class="wrap tools">
   <input id="q" type="search" placeholder="약물 검색 (norepi / 노르핀 / 케타민)" autocomplete="off" />
+  <button type="button" id="scanBtn" class="scanbtn" title="모니터·약 라벨 사진으로 약물 찾기 · Ctrl+V 붙여넣기 · 끌어다 놓기">
+    <span class="ico">📷</span>사진 스캔
+  </button>
+  <input type="file" id="scanFile" accept="image/*" hidden>
   <div class="filters" id="filters">
     <button data-cat="star" id="starFilter" title="★ 표시한 약물만 보기">★ 내 환자 (<b id="starN">0</b>)</button>
     <button id="starReset" class="reset" hidden>초기화</button>
@@ -344,12 +412,29 @@
   </div>
 </div>
 
+<div class="wrap">
+  <section class="scan" id="scanBox" hidden aria-live="polite" data-state="idle">
+    <div class="scanhead">
+      <span class="ttl" id="scanTitle">📷 사진 스캔</span>
+      <span class="sp"></span>
+      <button type="button" class="scanmini" id="scanText" aria-pressed="false" hidden>인식된 글자 보기</button>
+      <button type="button" class="scanmini" id="scanClear" hidden>초기화</button>
+    </div>
+    <div class="scanbar" id="scanBar" hidden><i></i></div>
+    <div class="scanmsg" id="scanMsg" hidden></div>
+    <div class="scanlist" id="scanList" hidden></div>
+    <div class="scanraw" id="scanRaw" hidden></div>
+  </section>
+</div>
+<div id="dropHint">여기에 놓으면 약물 사진을 스캔합니다</div>
+
 <p class="ivnote wrap" id="ivNote" hidden><b>일반 IV</b>는 표준 기준 · 최종 희석·볼륨은 원내 약전/처방 확인</p>
 
 <main class="wrap" id="grid"></main>
 
 <footer class="wrap">
   <b>카드 탭 → 단계별 용량표 · 표의 행 탭 → 펌프 속도 입력</b><br>
+  📷 사진 스캔 · Ctrl+V · 끌어다 놓기 — 사진은 브라우저 밖으로 나가지 않아요<br>
   출처 · 아산의료원 지속주입 고위험의약품 표준처방 (2026.12) · 계산은 입력 체중 기준 · 화면 값은 참고용, 처방·병원 프로토콜 우선
 </footer>
 
@@ -1124,9 +1209,426 @@ $('#grid').addEventListener('click', e => {
   setFine(b.dataset.fine === '1');
 });
 
+/* ─────────── 📷 사진 스캔 : 브라우저 내장 OCR ───────────
+   · Tesseract.js v5 를 최초 스캔 때 CDN에서 동적 로드 (그 전엔 내려받지 않음)
+   · 사진은 Canvas 전처리 후 WASM 으로 이 브라우저 안에서만 인식 — 외부 전송 없음
+   · 인식된 글자를 약물 별칭(성분명·국내 상품명·약어·한글명) + 오타 보정으로 매칭 */
+const OCR_CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+
+/* 약물별 인식 별칭 — 성분명 · 국내 상품명 · 임상 약어 · 한글명 */
+const ALIAS = {
+  amio:  ['amiodarone','amiodaron','cordarone','nexterone','아미오다론','아미오다론염산염','코다론','아미오'],
+  cis:   ['cisatracurium','nimbex','시스아트라큐리움','시스아트라큐리움베실산염','님벡스','시스아트'],
+  dobu:  ['dobutamine','dobutrex','도부타민','도부타민염산염','이노맥'],
+  dopa:  ['dopamine','intropin','도파민','도파민염산염','이노판'],
+  epi:   ['epinephrine','adrenaline','에피네프린','에피네프린염산염','아드레날린','epi'],
+  esmo:  ['esmolol','brevibloc','에스몰롤','에스몰롤염산염','브레비블록'],
+  fent:  ['fentanyl','fentanyl citrate','펜타닐','펜타닐시트레이트','펜타닐구연산염','fent'],
+  hep:   ['heparin','heparin sodium','헤파린','헤파린나트륨','hep'],
+  hydro: ['hydromorphone','dilaudid','히드로몰폰','히드로몰폰염산염','달리드','딜라우디드'],
+  ket:   ['ketamine','ketalar','케타민','케타민염산염','케타라','ket'],
+  mor:   ['morphine','morphine sulfate','모르핀','모르핀황산염','몰핀','mor'],
+  norepi:['norepinephrine','noradrenaline','levophed','norpin','노르핀','노르에피네프린','노르아드레날린','레보펠','norepi','norad'],
+  phenyl:['phenylephrine','neosynephrine','페닐레프린','페닐레프린염산염','네오시네프린','페닐에프린'],
+  prop:  ['propofol','fresofol','diprivan','프로포폴','프레조폴','디프리반','프로포폴유제'],
+  ins:   ['insulin','regular insulin','humulin','novolin','인슐린','레귤러인슐린','휴물린','노보린'],
+  remi:  ['remifentanil','ultiva','ultian','레미펜타닐','레미펜타닐염산염','울티바','울티안'],
+  rocu:  ['rocuronium','esmeron','rocumeron','로쿠로늄','로쿠로늄브롬화물','에스메론','로쿠메론'],
+  vecu:  ['vecuronium','norcuron','베쿠로늄','베쿠로늄브롬화물','베카론','노큐론'],
+  vanc:  ['vancomycin','vancomycin hcl','반코마이신','반코마이신염산염','반코','vanco'],
+  tazo:  ['piperacillin','tazobactam','piperacillin tazobactam','tazoperan','tazocin','타조페란','피페라실린','타조박탐','타조신','piptazo'],
+  mero:  ['meropenem','meropen','메로페넴','메로페넴삼수화물','메로펜'],
+  cefe:  ['cefepime','maxipime','세페핌','세페핌염산염','맥시핌'],
+  ceft:  ['ceftriaxone','rocephin','세프트리악손','세프트리악손나트륨','로세핀'],
+  levo:  ['levofloxacin','cravit','레보플록사신','레보플록사신수화물','크라비트'],
+  coli:  ['colistin','colistimethate','콜리스틴','콜리스틴메테이트','콜리스틴나트륨','콜리스'],
+  mica:  ['micafungin','mycamine','마이카민','마이카펀긴','미카펀긴','미카민'],
+  vori:  ['voriconazole','vfend','보리코나졸','브이펜드'],
+  kcl:   ['kcl','potassium chloride','potassium','염화칼륨','염화칼륨주','칼륨','케이씨엘'],
+  mgso4: ['mgso4','magnesium sulfate','magnesium','황산마그네슘','마그네슘'],
+  cagl:  ['calcium gluconate','calcium','글루콘산칼슘','칼슘글루코네이트','칼슘'],
+  alb:   ['albumin','알부민','알부민주'],
+  furo:  ['furosemide','lasix','푸로세미드','라식스','후로세미드']
+};
+
+const SCAN = {libP:null, workers:{}, running:false, added:[], raw:''};
+
+/* OCR 혼동 글자 정규화 : O↔0, l↔1↔i, S↔5, G↔6, B↔8, Z↔2 (양쪽에 똑같이 적용) */
+const OCR_MAP = {'0':'o','1':'l','5':'s','6':'g','8':'b','2':'z','|':'l','!':'l','i':'l'};
+function ocrNorm(s){
+  return String(s || '').toLowerCase().normalize('NFKC')
+    .replace(/[^a-z0-9가-힣]+/g, ' ').trim()
+    .split(' ').filter(Boolean)
+    .map(w => w.replace(/[015682|!i]/g, ch => OCR_MAP[ch] || ch)).join(' ');
+}
+/* 'epinephrine' 는 'norepinephrine' 안에 들어 있음 → 앞에 nor 가 붙은 것은 제외 */
+const ALIAS_GUARD = {};
+ALIAS_GUARD[ocrNorm('epinephrine')] = /nor$/;
+ALIAS_GUARD[ocrNorm('에피네프린')] = /노르$/;
+ALIAS_GUARD[ocrNorm('펜타닐')] = /레미$/;   // 레미펜타닐 안의 '펜타닐'은 펜타닐이 아님
+
+function lev(a, b){
+  const al = a.length, bl = b.length;
+  if (Math.abs(al - bl) > 3) return 99;
+  let prev = new Array(bl + 1), cur = new Array(bl + 1);
+  for (let j = 0; j <= bl; j++) prev[j] = j;
+  for (let i = 1; i <= al; i++){
+    cur[0] = i;
+    const ca = a.charCodeAt(i - 1);
+    for (let j = 1; j <= bl; j++){
+      const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
+      const v = prev[j] + 1, w = cur[j - 1] + 1, x = prev[j - 1] + cost;
+      cur[j] = v < w ? (v < x ? v : x) : (w < x ? w : x);
+    }
+    const t = prev; prev = cur; cur = t;
+  }
+  return prev[bl];
+}
+
+/* 한 약물의 별칭이 글자에 있는지 : 5자 이상은 띄어쓰기 무시 부분일치, 2~4자는 단어 일치,
+   6자 이상은 편집거리 1(10자 이상은 2)까지 오타 허용 */
+function aliasHit(id, alias, tokens, compact, pairs){
+  const t = alias.replace(/ /g, '');
+  if (!t) return false;
+  const ko = /[가-힣]/.test(t);          // 한글은 '노르핀주'처럼 뒤에 주/정이 붙으므로 부분일치
+  const guard = ALIAS_GUARD[t];
+  const allowed = i => !guard || !guard.test(compact.slice(Math.max(0, i - 5), i));
+  if (t.length >= 5 || ko){
+    let i = compact.indexOf(t);
+    while (i >= 0){
+      if (allowed(i)) return true;
+      i = compact.indexOf(t, i + 1);
+    }
+  } else if (tokens.includes(t)) return true;   // 4자 이하 영문 약어는 단어로만
+  if (ko ? t.length < 5 : t.length < 6) return false;
+  const maxD = t.length >= 10 ? 2 : 1;
+  const pool = maxD > 1 ? tokens.concat(pairs) : tokens;
+  for (const w of pool){
+    if (Math.abs(w.length - t.length) > maxD) continue;
+    if (w.slice(0, 2) !== t.slice(0, 2)) continue;   // 이름 앞부분이 다르면 다른 약
+    const dist = lev(w, t);
+    if (dist <= maxD && 1 - dist / t.length >= 0.8) return true;
+  }
+  return false;
+}
+
+/* 인식된 글자 → 약물 목록 (DRUGS 순서) */
+function matchDrugs(raw){
+  const norm = ocrNorm(raw);
+  if (!norm) return [];
+  const tokens = norm.split(' ').filter(Boolean);
+  const compact = tokens.join('');
+  const pairs = [];
+  for (let i = 0; i < tokens.length - 1; i++) pairs.push(tokens[i] + tokens[i + 1]);
+  return DRUGS.filter(d => {
+    const list = (ALIAS[d.id] || [d.en, d.ko]).map(ocrNorm);
+    return list.some(a => aliasHit(d.id, a, tokens, compact, pairs));
+  });
+}
+
+/* ── 스캔 UI ── */
+function loadTesseract(){
+  if (window.Tesseract) return Promise.resolve();
+  if (SCAN.libP) return SCAN.libP;
+  SCAN.libP = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = OCR_CDN; s.async = true;
+    s.onload = () => window.Tesseract ? res() : rej(new Error('library'));
+    s.onerror = () => { SCAN.libP = null; rej(new Error('cdn')); };
+    document.head.appendChild(s);
+  });
+  return SCAN.libP;
+}
+function getWorker(lang){
+  if (SCAN.workers[lang]) return Promise.resolve(SCAN.workers[lang]);
+  const p = Tesseract.createWorker(lang, 1, {logger: scanProgress})
+    .then(w => { SCAN.workers[lang] = w; return w; });
+  return p;
+}
+function setScanBar(pct, label){
+  const bar = $('#scanBar');
+  bar.hidden = false;
+  bar.querySelector('i').style.width = Math.max(3, Math.min(100, Math.round(pct * 100))) + '%';
+  if (label){
+    const m = $('#scanMsg');
+    m.hidden = false;
+    m.textContent = label + ' ' + Math.round(pct * 100) + '%';
+  }
+}
+function scanProgress(m){
+  if (!SCAN.running || !m || typeof m.progress !== 'number') return;
+  const st = String(m.status || '');
+  let pct;
+  if (/recognizing/i.test(st)) pct = 0.55 + m.progress * 0.45;
+  else pct = Math.min(0.55, m.progress * 0.55);
+  const label = /recognizing/i.test(st) ? '약물 이름 읽는 중'
+    : /traineddata|language/i.test(st) ? '언어 데이터 준비 중'
+    : /core/i.test(st) ? '엔진 준비 중' : '준비 중';
+  setScanBar(pct, label);
+}
+function showScan(o){
+  const box = $('#scanBox');
+  box.hidden = false;
+  box.dataset.state = o.state || 'idle';
+  box.classList.toggle('running', o.state === 'running');
+  $('#scanTitle').textContent = o.title || '📷 사진 스캔';
+  const msg = $('#scanMsg');
+  if (o.msg){ msg.innerHTML = o.msg; msg.hidden = false; } else msg.hidden = true;
+  $('#scanBar').hidden = o.state !== 'running';
+  const list = $('#scanList');
+  list.innerHTML = '';
+  list.hidden = !(o.list && o.list.length);
+  (o.list || []).forEach(d => {
+    const s = document.createElement('span');
+    s.className = 'scantag';
+    s.innerHTML = d.ko + ' <i>' + d.en + '</i>';
+    list.appendChild(s);
+  });
+  const raw = $('#scanRaw');
+  raw.textContent = SCAN.raw || '';
+  raw.hidden = !(o.rawOpen && SCAN.raw);
+  const tb = $('#scanText');
+  tb.hidden = !SCAN.raw;
+  tb.classList.toggle('on', !raw.hidden);
+  tb.setAttribute('aria-pressed', raw.hidden ? 'false' : 'true');
+  tb.textContent = raw.hidden ? '인식된 글자 보기' : '글자 접기';
+  $('#scanClear').hidden = false;
+}
+function setScanBusy(on){
+  const b = $('#scanBtn');
+  b.classList.toggle('busy', on);
+  b.disabled = on;
+  b.querySelector('.ico').textContent = on ? '⏳' : '📷';
+}
+
+/* ── 사진 전처리 : 리사이즈 · 흑백 · 대비 · (어두운 모니터면) 반전 ── */
+async function loadBitmap(file){
+  if (window.createImageBitmap){
+    try { return await createImageBitmap(file); } catch(e){ /* 사파리 구형·HEIC 등 */ }
+  }
+  return await new Promise((res, rej) => {
+    const u = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(u); res(img); };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('image')); };
+    img.src = u;
+  });
+}
+async function prepImage(file){
+  const bmp = await loadBitmap(file);
+  const iw = bmp.width || bmp.naturalWidth, ih = bmp.height || bmp.naturalHeight;
+  if (!iw || !ih) throw new Error('image');
+  let scale = 1;
+  if (iw > 2000) scale = 2000 / iw;                       // 너무 크면 축소
+  else if (iw < 1000) scale = Math.min(2, 1000 / iw);     // 너무 작으면 확대
+  if (ih * scale > 2600) scale = 2600 / ih;
+  const w = Math.max(1, Math.round(iw * scale)), h = Math.max(1, Math.round(ih * scale));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d', {willReadFrequently: true});
+  ctx.drawImage(bmp, 0, 0, w, h);
+  let img;
+  try { img = ctx.getImageData(0, 0, w, h); } catch(e){ return c.toDataURL('image/png'); }
+  const px = img.data, total = w * h;
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < px.length; i += 4){
+    const g = (px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114) | 0;
+    px[i] = px[i + 1] = px[i + 2] = g;
+    hist[g]++;
+  }
+  let lo = 0, hi = 255, acc = 0;
+  for (let v = 0; v < 256; v++){ acc += hist[v]; if (acc > total * 0.02){ lo = v; break; } }
+  acc = 0;
+  for (let v = 255; v >= 0; v--){ acc += hist[v]; if (acc > total * 0.02){ hi = v; break; } }
+  let mean = 0;
+  for (let v = 0; v < 256; v++) mean += v * hist[v];
+  mean /= total;
+  const inv = mean < 118;               // 어두운 모니터 사진 → 흰 바탕·검은 글씨로
+  const span = Math.max(24, hi - lo);
+  const lut = new Uint8Array(256);
+  for (let v = 0; v < 256; v++){
+    let t = (v - lo) * 255 / span;
+    t = t < 0 ? 0 : t > 255 ? 255 : t;
+    t = (t - 128) * 1.12 + 128;          // 대비 살짝
+    t = t < 0 ? 0 : t > 255 ? 255 : t;
+    lut[v] = inv ? 255 - t : t;
+  }
+  for (let i = 0; i < px.length; i += 4){ const g = lut[px[i]]; px[i] = px[i + 1] = px[i + 2] = g; }
+  ctx.putImageData(img, 0, 0);
+  return c.toDataURL('image/png');
+}
+
+async function recognize(url, lang){
+  const w = await getWorker(lang);
+  const res = await w.recognize(url);
+  return (res && res.data && res.data.text) || '';
+}
+
+/* ── 스캔 실행 ── */
+async function scanFile(file){
+  if (!file || SCAN.running) return;
+  if (!/^image\//i.test(file.type || '') && !/\.(png|jpe?g|webp|bmp|gif)$/i.test(file.name || '')){
+    SCAN.raw = '';
+    showScan({state:'done', title:'이미지 파일이 아니에요', msg:'사진(.png · .jpg) 파일을 골라 주세요.'});
+    return;
+  }
+  SCAN.running = true;
+  SCAN.added = [];
+  setScanBusy(true);
+  SCAN.raw = '';
+  showScan({state:'running', title:'📷 사진 읽는 중…',
+            msg:'브라우저 안에서만 처리합니다 · 사진은 어디로도 전송되지 않아요'});
+  setScanBar(0.02, '사진 준비 중');
+  try{
+    const url = await prepImage(file);
+    setScanBar(0.08, '엔진 불러오는 중');
+    await loadTesseract();
+    let text = await recognize(url, 'eng');
+    let found = matchDrugs(text);
+    if (!found.length){                       // 영문에서 못 찾으면 한글까지
+      setScanBar(0.6, '한글 이름도 확인 중');
+      const text2 = await recognize(url, 'eng+kor');
+      const found2 = matchDrugs(text2);
+      if (found2.length || text2.replace(/\s/g, '').length > text.replace(/\s/g, '').length){
+        text = text2; found = found2;
+      }
+    }
+    finishScan(text, found);
+  }catch(err){
+    SCAN.raw = '';
+    showScan({state:'error', title:'스캔을 하지 못했어요',
+              msg:'OCR 엔진을 불러오지 못했습니다. <em>인터넷 연결</em>을 확인한 뒤 다시 눌러 주세요. (사진은 전송되지 않았어요)'});
+  }finally{
+    SCAN.running = false;
+    setScanBusy(false);
+  }
+}
+
+function finishScan(text, found){
+  SCAN.raw = text || '';
+  if (!found.length){
+    showScan({state:'done', title:'약물 이름을 찾지 못했어요',
+              msg:'글씨가 <b>크게</b> 보이게 다시 찍어 주세요. 화면 밝기를 올리고 약 이름 줄만 가까이 찍으면 잘 읽혀요.',
+              rawOpen:true});
+    return;
+  }
+  const ids = found.map(d => d.id);
+  SCAN.added = ids.filter(id => !state.mine.has(id));
+  ids.forEach(id => state.mine.add(id));
+  saveMine();
+  DRUGS.forEach(paintStar);
+  syncStar();
+  state.q = '';
+  $('#q').value = '';
+  state.cat = 'star';
+  $$('#filters button').forEach(b => b.classList.toggle('on', b.dataset.cat === 'star'));
+  applyFilter();
+  showScan({state:'done', title: found.length + '종 감지 · ★ 내 환자에 추가했어요', list: found});
+}
+
+/* ── 스캔 진입점 : 버튼 · 파일 · Ctrl+V · 끌어다 놓기 ── */
+$('#scanBtn').addEventListener('click', () => $('#scanFile').click());
+$('#scanFile').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (f) scanFile(f);
+});
+$('#scanText').addEventListener('click', () => {
+  const raw = $('#scanRaw');
+  raw.hidden = !raw.hidden;
+  const tb = $('#scanText');
+  tb.classList.toggle('on', !raw.hidden);
+  tb.setAttribute('aria-pressed', raw.hidden ? 'false' : 'true');
+  tb.textContent = raw.hidden ? '인식된 글자 보기' : '글자 접기';
+});
+$('#scanClear').addEventListener('click', () => {
+  SCAN.added.forEach(id => state.mine.delete(id));
+  SCAN.added = [];
+  SCAN.raw = '';
+  saveMine();
+  DRUGS.forEach(paintStar);
+  syncStar();
+  $('#scanBox').hidden = true;
+  $('#scanBox').dataset.state = 'idle';
+  if (!state.mine.size && state.cat === 'star'){
+    state.cat = 'all';
+    $$('#filters button').forEach(b => b.classList.toggle('on', b.dataset.cat === 'all'));
+  }
+  applyFilter();
+});
+
+document.addEventListener('paste', e => {
+  const items = (e.clipboardData && e.clipboardData.items) || [];
+  for (const it of items){
+    if (it.kind === 'file' && /^image\//i.test(it.type || '')){
+      const f = it.getAsFile && it.getAsFile();
+      if (f){ e.preventDefault(); scanFile(f); return; }
+    }
+  }
+});
+
+function hasFiles(e){
+  const t = e.dataTransfer;
+  if (!t) return false;
+  const types = t.types || (t.files ? ['Files'] : []);
+  return [...types].indexOf('Files') >= 0;
+}
+let dragDepth = 0;
+document.addEventListener('dragenter', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth++;
+  $('#dropHint').classList.add('on');
+});
+document.addEventListener('dragover', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'copy';
+});
+document.addEventListener('dragleave', e => {
+  if (!hasFiles(e)) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (!dragDepth) $('#dropHint').classList.remove('on');
+});
+document.addEventListener('drop', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0;
+  $('#dropHint').classList.remove('on');
+  const f = [...(e.dataTransfer.files || [])].find(x => /^image\//i.test(x.type || ''));
+  if (f) scanFile(f);
+});
+
+/* ─────────── URL 파라미터 자동 세팅 ?mine=norepi,vanc&w=68&h=172&sex=F ───────────
+   파라미터가 있으면 체중·키·성별과 ★ 내 환자 목록을 세팅하고, mine 이 있으면 ★ 필터를 켠다.
+   파라미터가 없으면 기존 localStorage 동작 그대로. */
+function applyUrlParams(){
+  let p;
+  try { p = new URLSearchParams(location.search || ''); } catch(e){ return; }
+  if (!p.toString()) return;
+  const w = num(p.get('w')), h = num(p.get('h'));
+  if (w !== null && w > 0 && w < 400){ state.wt = w; $('#wt').value = String(w); }
+  if (h !== null && h > 0 && h < 300){ state.ht = h; $('#ht').value = String(h); }
+  const sex = String(p.get('sex') || '').trim().toUpperCase();
+  if (sex === 'M' || sex === 'F'){
+    state.sex = sex;
+    $$('#sex button').forEach(b => b.classList.toggle('on', b.dataset.sex === sex));
+  }
+  if (p.has('mine')){
+    const ids = String(p.get('mine') || '').split(/[,\s]+/)
+      .map(s => s.trim().toLowerCase()).filter(id => DRUGS.some(d => d.id === id));
+    state.mine = new Set(ids);
+    state.cat = 'star';
+    $$('#filters button').forEach(b => b.classList.toggle('on', b.dataset.cat === 'star'));
+  }
+}
+
 /* ─────────── 시작 ─────────── */
 loadMine();
 build();
+applyUrlParams();
+DRUGS.forEach(paintStar);
+syncStar();
 updateAll();
 applyFilter();
 </script>
