@@ -226,9 +226,18 @@
   .card.open .stopn{background:#12203a; border-style:solid; border-color:#2f4a72; color:#bfdbfe}
   .card.open .stopn .ar{color:#93c5fd}
   .panel{border:1px solid #22344f; border-radius:9px; background:#0b1424; padding:6px 7px 7px}
-  .ph{font-size:.62rem; font-weight:800; color:#7f90a8; margin-bottom:5px; line-height:1.35}
+  .phead{display:flex; align-items:flex-start; gap:7px; margin-bottom:5px}
+  .ph{font-size:.62rem; font-weight:800; color:#7f90a8; margin-bottom:0; line-height:1.35; flex:1 1 auto; min-width:0}
   .ph b{color:#bfdbfe; font-weight:900; font-variant-numeric:tabular-nums}
+  .dense{display:flex; flex:none; background:#0b1424; border:1px solid #2d3d57; border-radius:7px; overflow:hidden}
+  .dense button{
+    background:transparent; border:0; color:#7f90a8; font-family:inherit; font-size:.58rem;
+    font-weight:900; padding:3px 7px; cursor:pointer; letter-spacing:-.2px; min-height:20px;
+  }
+  .dense button.on{background:#1d4ed8; color:#fff}
+  .dense button:active{transform:scale(.97)}
   .srows{display:flex; flex-direction:column; gap:3px}
+  .srows.fine .srow .sn{width:1.55em}
   .srow{
     display:flex; align-items:baseline; gap:6px; width:100%;
     background:#101c2e; border:1px solid #22344f; border-radius:7px; padding:6px 7px;
@@ -287,6 +296,7 @@
     .wres{font-size:.84rem}
     .srow .sd{font-size:.86rem}
     .srow .sr{font-size:.95rem}
+    .dense button{padding:3px 6px; font-size:.56rem}
     .ivtime b{font-size:1.1rem}
     .ivrow span{font-size:.69rem}
   }
@@ -349,7 +359,8 @@
    bu = 계산 기준 단위(mcg/mg/iu) · concs[].a = 표기 약물량(au) · v = 최종 volume
    concs[].dil = 믹스 수액(D5W/NS/원액) · sw = 수액변경(NS 가능 등)
    rng.kg = 체중당 · rng.per = 'min'|'hr' · concs[].rng = 농도별 범위 예외
-   steps = 미니도즈→맥스도즈 단계별 용량(단계표) */
+   steps = 미니도즈→맥스도즈 단계별 용량(단계표)
+   fine  = '촘촘히' 단계표 : 실무 세밀 증량 단위(같은 min~max 안). 없으면 12등분 */
 const DRUGS = [
   {no:1, id:'amio', en:'amiodarone', ko:'아미오다론(코다론)', cat:'pressor',
    key:'amiodarone 아미오다론 코다론',
@@ -357,6 +368,7 @@ const DRUGS = [
    bu:'mg', concs:[{a:900, au:'mg', v:480, dil:'D5W', tag:'지속주입'}],
    rng:{min:0.5, max:1, du:'mg/min', kg:false, per:'min'},
    steps:[0.5, 0.6, 0.7, 0.8, 0.9, 1],
+   fine:[0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1],
    note:'D5W 전용 · 1mg/min 6h → 0.5mg/min 18h'},
 
   {no:2, id:'cis', en:'cisatracurium', ko:'시스아트라큐리움', cat:'nmb',
@@ -367,6 +379,7 @@ const DRUGS = [
           {a:100, au:'mg', v:50, dil:'D5W', tag:'원액', extra:' (원액투여)', sw:'NS 가능'}],
    rng:{min:0.5, max:10, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[0.5, 1, 2, 3, 5, 7, 10],
+   fine:[0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10],
    note:'TOF로 근이완 확인'},
 
   {no:3, id:'dobu', en:'DOBUTamine', ko:'도부타민', cat:'pressor',
@@ -376,6 +389,7 @@ const DRUGS = [
    concs:[{a:500, au:'mg', v:250, dil:'D5W', tag:'premix', extra:' premix 1 bag', sw:'NS 가능'}],
    rng:{min:3, max:20, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[3, 5, 7.5, 10, 12.5, 15, 20],
+   fine:[3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 12.5, 15, 17.5, 20],
    note:'이노맥 premix 250ml 1 bag'},
 
   {no:4, id:'dopa', en:'DoPAmine', ko:'도파민(이노판)', cat:'pressor',
@@ -385,6 +399,7 @@ const DRUGS = [
    concs:[{a:400, au:'mg', v:200, dil:'D5W', tag:'premix', extra:' premix 1 bag', sw:'NS 가능'}],
    rng:{min:2, max:30, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[2, 5, 7.5, 10, 15, 20, 30],
+   fine:[2, 3, 4, 5, 6, 7.5, 9, 10, 12.5, 15, 17.5, 20, 25, 30],
    note:'이노판 premix 200ml 1 bag · 10↑ α 작용'},
 
   {no:5, id:'epi', en:'EpiNEPhrine', ko:'에피네프린', cat:'pressor',
@@ -396,9 +411,11 @@ const DRUGS = [
      {a:10, au:'mg', v:200, dil:'D5W', tag:'농축', extra:' (중심정맥)'},
      {a:1, au:'mg', v:500, dil:'NS', tag:'아나필락시스',
       rng:{min:0.05, max:0.2, du:'mcg/kg/min', kg:true, per:'min'},
-      steps:[0.05, 0.08, 0.1, 0.12, 0.15, 0.2]}],
+      steps:[0.05, 0.08, 0.1, 0.12, 0.15, 0.2],
+      fine:[0.05, 0.06, 0.07, 0.08, 0.09, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2]}],
    rng:{min:0.02, max:0.3, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[0.02, 0.05, 0.08, 0.1, 0.15, 0.2, 0.3],
+   fine:[0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.1, 0.12, 0.15, 0.18, 0.2, 0.25, 0.3],
    note:'중심정맥 선호(농축) · 아나필락시스 1mg/NS 500ml'},
 
   {no:6, id:'esmo', en:'esmolol', ko:'에스몰롤(브레비블록)', cat:'pressor',
@@ -408,6 +425,7 @@ const DRUGS = [
    concs:[{a:5000, au:'mg', v:250, dil:'D5W', tag:'20mg/ml', amtTxt:'5 g', sw:'NS 가능'}],
    rng:{min:50, max:200, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[50, 75, 100, 125, 150, 175, 200],
+   fine:[50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 175, 200],
    note:'Loading 500mcg/kg 1분(250–500) · 저혈압 주의'},
 
   {no:7, id:'fent', en:'Fentanyl', ko:'펜타닐', cat:'sed',
@@ -418,6 +436,7 @@ const DRUGS = [
           {a:4000, au:'mcg', v:100, dil:'D5W', tag:'고용량', sw:'NS 가능'}],
    rng:{min:1, max:10, du:'mcg/kg/hr', kg:true, per:'hr'},
    steps:[1, 2, 3, 5, 7, 10],
+   fine:[1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 9, 10],
    note:'저·고용량 모두 40mcg/ml'},
 
   {no:8, id:'hep', en:'HEPARIN', ko:'헤파린', cat:'etc', special:'heparin',
@@ -427,6 +446,7 @@ const DRUGS = [
    concs:[{a:20000, au:'iu', v:500, dil:'NS', tag:'Hemparinization', extra:' (Hemparinization)', sw:'D5W 가능'}],
    rng:{min:0, max:0, du:'iu/hr', kg:false, per:'hr'},
    steps:[500, 800, 1000, 1200, 1400],
+   fine:[500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400],
    note:'초기 800 iu/hr · 1400↑ 의사 노티 · aPTT 50–75'},
 
   {no:9, id:'hydro', en:'hydromorphone', ko:'히드로몰폰(달리드)', cat:'sed',
@@ -435,6 +455,7 @@ const DRUGS = [
    bu:'mg', concs:[{a:5, au:'mg', v:100, dil:'D5W', tag:'50mcg/ml', sw:'NS 가능'}],
    rng:{min:0.2, max:2, du:'mg/hr', kg:false, per:'hr'},
    steps:[0.2, 0.4, 0.6, 0.8, 1, 1.5, 2],
+   fine:[0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.5, 1.75, 2],
    note:'eGFR 30–60 0.25mg · <30 0.125mg(1회)'},
 
   {no:10, id:'ket', en:'ketAMINE', ko:'케타민', cat:'sed',
@@ -445,6 +466,7 @@ const DRUGS = [
           {a:500, au:'mg', v:100, dil:'D5W', tag:'농축', extra:' (중심정맥)', sw:'NS 가능'}],
    rng:{min:5, max:20, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[5, 7.5, 10, 12.5, 15, 20],
+   fine:[5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17.5, 20],
    note:'농축은 중심정맥 · 부작용 시 1–2분 천천히'},
 
   {no:11, id:'mor', en:'Morphine sulfate', ko:'모르핀', cat:'sed',
@@ -455,6 +477,7 @@ const DRUGS = [
           {a:200, au:'mg', v:200, dil:'D5W', tag:'고용량', sw:'NS 가능'}],
    rng:{min:0.8, max:35, du:'mg/hr', kg:false, per:'hr'},
    steps:[0.8, 2, 4, 6, 10, 20, 35],
+   fine:[0.8, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 30, 35],
    note:'6mg/hr↑ → 200mg/200ml 로 교체'},
 
   {no:12, id:'norepi', en:'norepinephrine', ko:'노르핀', cat:'pressor',
@@ -465,6 +488,7 @@ const DRUGS = [
           {a:4, au:'mg', v:200, dil:'D5W', tag:'표준', sw:'NS 가능'}],
    rng:{min:0.02, max:0.5, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5],
+   fine:[0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5],
    note:'중심정맥 선호(농축 100mcg/ml)'},
 
   {no:13, id:'phenyl', en:'phenylephrine', ko:'페닐레프린', cat:'pressor',
@@ -473,6 +497,7 @@ const DRUGS = [
    bu:'mcg', concs:[{a:50, au:'mg', v:250, dil:'NS', tag:'200mcg/ml'}],
    rng:{min:0.05, max:1.5, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[0.05, 0.1, 0.2, 0.5, 0.8, 1, 1.5],
+   fine:[0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.5],
    note:'반사성 서맥 주의'},
 
   {no:14, id:'prop', en:'propofol', ko:'프로포폴(프레조폴)', cat:'sed',
@@ -481,6 +506,7 @@ const DRUGS = [
    bu:'mg', concs:[{a:1000, au:'mg', v:50, dil:'원액', tag:'프레조폴 2%'}],
    rng:{min:0.3, max:5, du:'mg/kg/hr', kg:true, per:'hr'},
    steps:[0.3, 0.5, 1, 2, 3, 4, 5],
+   fine:[0.3, 0.5, 0.7, 1, 1.2, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5],
    note:'2% 원액 · 12시간 교체 · lipid base'},
 
   {no:15, id:'ins', en:'regular INsulin', ko:'레귤러 인슐린(휴물린알)', cat:'etc',
@@ -491,6 +517,7 @@ const DRUGS = [
           {a:50, au:'iu', v:50, dil:'NS', tag:'농축', extra:' (중환자실)'}],
    rng:{min:1, max:15, du:'iu/hr', kg:false, per:'hr'},
    steps:[1, 2, 3, 5, 7, 10, 15],
+   fine:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15],
    note:'AMC insulin 프로토콜 · 혈당 따라 조절'},
 
   {no:16, id:'remi', en:'REMIfentanil', ko:'레미펜타닐(울티안)', cat:'sed',
@@ -499,6 +526,7 @@ const DRUGS = [
    bu:'mcg', concs:[{a:5, au:'mg', v:50, dil:'D5W', tag:'100mcg/ml', sw:'NS 가능'}],
    rng:{min:0.1, max:0.2, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[0.1, 0.12, 0.14, 0.16, 0.18, 0.2],
+   fine:[0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.16, 0.17, 0.18, 0.19, 0.2],
    note:'0.025씩 증량 · 호흡억제 시 0.02부터'},
 
   {no:17, id:'rocu', en:'ROCUronium', ko:'로쿠로늄(로쿠메론)', cat:'nmb',
@@ -507,6 +535,7 @@ const DRUGS = [
    bu:'mcg', concs:[{a:250, au:'mg', v:50, dil:'D5W', tag:'5mg/ml', sw:'NS 가능'}],
    rng:{min:8, max:12, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[8, 9, 10, 11, 12],
+   fine:[8, 8.5, 9, 9.5, 10, 10.5, 11, 11.5, 12],
    note:'TOF로 근이완 확인'},
 
   {no:18, id:'vecu', en:'vecuronium', ko:'베쿠로늄(베카론)', cat:'nmb',
@@ -515,6 +544,7 @@ const DRUGS = [
    bu:'mcg', concs:[{a:50, au:'mg', v:50, dil:'D5W', tag:'1mg/ml', sw:'NS 가능'}],
    rng:{min:0.8, max:1.2, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[0.8, 0.9, 1, 1.1, 1.2],
+   fine:[0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2],
    note:'TOF로 근이완 확인'},
 
   /* ─────────── 일반 IV · 항생제 · 전해질 (표준 기준) ───────────
@@ -634,7 +664,7 @@ const DRUGS = [
 ];
 
 /* ─────────── 상태 ─────────── */
-const state = {sex:'M', ht:170, wt:65, cat:'all', q:'', mine:new Set()};
+const state = {sex:'M', ht:170, wt:65, cat:'all', q:'', mine:new Set(), fine:false};
 const st = {};           // 약물별 {ci, rate, want, open, auto}
 const refs = {};         // 약물별 DOM 참조
 
@@ -769,7 +799,11 @@ function build(){
       '<input class="want" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="—">' +
       '<span class="u wu"></span><button type="button" class="wres">→ – mL/hr</button></div>' +
       '<button type="button" class="stopn" aria-expanded="false">단계별 용량표 <span class="ar">▾</span></button>' +
-      '<div class="panel" hidden><div class="ph"></div><div class="srows"></div></div>' +
+      '<div class="panel" hidden><div class="phead"><div class="ph"></div>' +
+      '<div class="dense" role="group" aria-label="단계표 간격">' +
+      '<button type="button" data-fine="0" class="on" aria-pressed="true">기본</button>' +
+      '<button type="button" data-fine="1" aria-pressed="false">촘촘히</button></div></div>' +
+      '<div class="srows"></div></div>' +
       '<div class="foot"><label class="chk"><input type="checkbox"><span>혼합·교체</span></label>' +
       '<span class="note">' + d.note + '</span></div>';
 
@@ -942,13 +976,24 @@ function stepsOf(d, ci){
   for (let i = 0; i < 6; i++) out.push(rng.min + (rng.max - rng.min) * i / 5);
   return out;
 }
+/* 촘촘히 모드 : 약물별 실무 세밀 단위(fine) 또는 min~max 12등분 */
+function fineStepsOf(d, ci){
+  const c = d.concs[ci];
+  const preset = c.fine || d.fine;
+  if (preset) return preset;
+  const rng = c.rng || d.rng, N = 12, arr = [];
+  for (let i = 0; i < N; i++) arr.push(+(rng.min + (rng.max - rng.min) * i / (N - 1)).toPrecision(3));
+  return arr.filter((v, i) => i === 0 || v > arr[i - 1]);
+}
 function renderSteps(d){
   const s = st[d.id], R = refs[d.id], wt = state.wt;
   const conc = d.concs[s.ci];
   const rng = conc.rng || d.rng;
   const cm = concML(d, s.ci);
-  const list = stepsOf(d, s.ci);
+  const fine = !!state.fine;
+  const list = fine ? fineStepsOf(d, s.ci) : stepsOf(d, s.ci);
   const cur = num(s.rate);
+  R.srows.classList.toggle('fine', fine);
 
   R.ph.innerHTML = '미니도즈 → 맥스도즈 · <b>' + concLabel(d, s.ci) + '</b>' +
     (rng.kg ? ' · <b>' + wt + ' kg</b>' : '') + ' · 행을 탭하면 펌프에 입력';
@@ -968,6 +1013,16 @@ function renderSteps(d){
   }).join('');
 }
 
+/* 단계표 간격 : 기본(핵심 5~7단계) ↔ 촘촘히(실무 세밀 9~14단계) — 모든 카드 공통 */
+function setFine(on){
+  state.fine = !!on;
+  $$('.dense button').forEach(b => {
+    const sel = (b.dataset.fine === '1') === state.fine;
+    b.classList.toggle('on', sel);
+    b.setAttribute('aria-pressed', sel ? 'true' : 'false');
+  });
+  DRUGS.forEach(d => { if (st[d.id] && st[d.id].open && d.kind !== 'iv') renderSteps(d); });
+}
 function setOpen(d, on, auto){
   const s = st[d.id], R = refs[d.id];
   s.open = on;
@@ -1059,6 +1114,14 @@ $('#starReset').addEventListener('click', e => {
   e.stopPropagation();
   state.mine.clear(); saveMine();
   DRUGS.forEach(paintStar); syncStar(); applyFilter();
+});
+
+/* 기본 / 촘촘히 토글 (위임) */
+$('#grid').addEventListener('click', e => {
+  const b = e.target.closest('.dense button');
+  if (!b) return;
+  e.preventDefault();
+  setFine(b.dataset.fine === '1');
 });
 
 /* ─────────── 시작 ─────────── */
