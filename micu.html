@@ -293,6 +293,16 @@
   .chip i{font-style:normal; font-size:.6rem; font-weight:800; color:#7f90a8}
   .chip.on{background:#1e3a8a; border-color:#2563eb; color:#fff}
   .chip.on i{color:#bfdbfe}
+  /* 사진에서 읽은 믹스(기본/농축) 배지 */
+  .sbadge{display:flex; gap:4px; align-items:center; flex-wrap:wrap;
+          font-size:.63rem; font-weight:900; letter-spacing:.2px; line-height:1.25;
+          padding:3px 7px; border-radius:7px; border:1px solid #1c6b46;
+          background:#0b2b1d; color:#86efac}
+  .sbadge[hidden]{display:none}
+  .sbadge b{color:#fff; font-size:.67rem; font-variant-numeric:tabular-nums}
+  .sbadge .k{color:#fde68a}
+  .sbadge.conc{border-color:#7c5c11; background:#2a2110; color:#fcd34d}
+  .sbadge.warn{border-color:#7f1d1d; background:#2a1010; color:#fca5a5}
 
   .rng{border-top:1px dashed #23324a; padding-top:7px}
   .rlabel{font-size:.73rem; font-weight:800; color:var(--mut); font-variant-numeric:tabular-nums}
@@ -538,7 +548,7 @@
   📷 사진 스캔 · Ctrl+V · 끌어다 놓기 — 사진은 브라우저 밖으로 나가지 않아요<br>
   출처 · 지속주입 고위험의약품 표준처방 (2026.12) · 전자의약품집 약전 (2026.09/2026.01 판) · 표준 참고용<br>
   계산은 입력 체중 기준 · 화면 값은 참고용, 처방·병원 프로토콜 우선<br>
-  <span style="opacity:.72">ver 2026-12-09 · 사진 스캔 DC 행 제외</span>
+  <span style="opacity:.72">ver 2026-12-09 · 사진 스캔 행별 용량·속도·믹스(기본/농축) 인식</span>
 </footer>
 
 <script>
@@ -1752,6 +1762,85 @@ function mixInfo(d, i){
   return {s, conc: concLabel(d, i), sw: c.sw || ''};
 }
 
+/* 농도 프리셋 칩 — 선택 상태(st.ci)까지 반영해 다시 그린다 (스캔으로 농도가 바뀌면 호출) */
+function fillChips(d, box){
+  if (!box) return;
+  const cur = (st[d.id] && st[d.id].ci) || 0;
+  box.innerHTML = '';
+  d.concs.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (i === cur ? ' on' : '');
+    b.innerHTML = comma(c.a) + c.au + '/' + c.v + 'ml' + (c.tag ? '<i>' + c.tag + '</i>' : '');
+    b.addEventListener('click', () => {
+      st[d.id].ci = i;
+      if (SCAN.mix) delete SCAN.mix[d.id];     // 직접 고르면 스캔 배지는 지운다
+      [...box.children].forEach((x, j) => x.classList.toggle('on', j === i));
+      render(d);
+    });
+    box.appendChild(b);
+  });
+}
+function syncConcChips(d){
+  const R = refs[d.id];
+  if (!R || !R.el || d.kind) return;
+  let box = R.el.querySelector('[data-role=concs]');
+  if (d.concs.length > 1 && !box){
+    box = document.createElement('div');
+    box.className = 'chips'; box.dataset.role = 'concs';
+    R.el.querySelector('.mix').insertAdjacentElement('afterend', box);
+  }
+  if (box) fillChips(d, box);
+}
+/* 기본 / 농축 구분 — 같은 약의 프리셋 농도들과 비교 */
+function mixKind(d, ci){
+  const c = d.concs[ci] || {};
+  const t = String(c.tag || '');
+  if (/농축|고농도/.test(t)) return '농축';
+  if (!d.concs || d.concs.length < 2) return '기본';
+  const cms = d.concs.map((_, i) => concML(d, i));
+  const mine = concML(d, ci);
+  const lo = Math.min(...cms);
+  const hi = Math.max(...cms);
+  if (hi > lo * 1.4 && mine >= hi * 0.98) return '농축';
+  if (mine <= lo * 1.02) return '기본';
+  return t ? t.replace(/^premix$/i, '프리믹스') : '기본';
+}
+const fmtAmtN = v => (v === null || v === undefined) ? '' : String(+v);
+/* 카드에 붙는 '사진에서 읽은 믹스' 배지 */
+function paintMixBadge(d){
+  const R = refs[d.id];
+  if (!R || !R.sbadge || d.kind) return;
+  const m = (SCAN.mix || {})[d.id];
+  if (!m){ R.sbadge.hidden = true; return; }
+  const mm = m.mix || {};
+  let read = '';
+  if (mm.amt && mm.vol) read = fmtAmtN(mm.amt) + mm.au + ' / ' + fmtAmtN(mm.vol) + ' ml';
+  else if (mm.amt) read = fmtAmtN(mm.amt) + mm.au + ' + 수액량?';
+  else if (mm.vol) read = '수액 ' + fmtAmtN(mm.vol) + ' ml';
+  else if (mm.box) read = mm.box;
+  const kind = mixKind(d, m.ci);
+  const pre = d.concs[m.ci] || d.concs[0];
+  const preset = pre ? (comma(pre.a) + pre.au + '/' + pre.v + 'ml') : '';
+  // 읽은 믹스가 프리셋과 같으면 괄호 표기를 생략
+  let same = false;
+  if (pre && mm.amt > 0 && mm.vol > 0){
+    const a = (mm.au === 'g') ? mm.amt * 1000 : mm.amt;
+    const au = (mm.au === 'g') ? 'mg' : mm.au;
+    same = (+a === +pre.a) && (au === pre.au) && (+mm.vol === +pre.v);
+  }
+  let cls = 'sbadge', tail = '';
+  if (m.custom){ cls += ' warn'; tail = ' · <span class="k">프리셋에 없음</span>'; }
+  else if (m.mismatch){ cls += ' warn'; tail = ' · <span class="k">확인 필요</span>'; }
+  else if (kind === '농축'){ cls += ' conc'; tail = ' · <span class="k">농축</span>'; }
+  else tail = ' · 기본';
+  if (m.inferred) tail += ' <span style="opacity:.7">· 믹스 미확인</span>';
+  R.sbadge.className = cls;
+  R.sbadge.innerHTML = '📷 <b>' + (read || preset) + '</b>' + tail +
+    (read && !same && !m.custom && !m.mismatch ? ' <span style="opacity:.7">(' + preset + ')</span>' : '');
+  R.sbadge.hidden = false;
+}
+
 /* ─────────── 카드 생성 ─────────── */
 function brandHtml(d){
   if (!d.brand) return '';
@@ -1821,6 +1910,7 @@ function build(){
       brandHtml(d) +
       '<div class="ef">' + d.ef + '</div>' +
       '<div class="mix"><b>믹스</b><span class="mt"></span><span class="mc"></span><span class="sw"></span></div>' +
+      '<div class="sbadge" hidden></div>' +
       (d.concs.length > 1 ? '<div class="chips" data-role="concs"></div>' : '') +
       '<div class="rng"><div class="rlabel"></div><div class="rml"></div></div>' +
       '<div class="row"><input class="rate" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="—">' +
@@ -1841,20 +1931,7 @@ function build(){
       '<span class="note">' + d.note + '</span></div>';
 
     const box = el.querySelector('[data-role=concs]');
-    if (box){
-      d.concs.forEach((c, i) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'chip' + (i === 0 ? ' on' : '');
-        b.innerHTML = comma(c.a) + c.au + '/' + c.v + 'ml' + (c.tag ? '<i>' + c.tag + '</i>' : '');
-        b.addEventListener('click', () => {
-          st[d.id].ci = i;
-          [...box.children].forEach((x, j) => x.classList.toggle('on', j === i));
-          render(d);
-        });
-        box.appendChild(b);
-      });
-    }
+    if (box) fillChips(d, box);
 
     const rate = el.querySelector('.rate');
     rate.addEventListener('input', () => { st[d.id].rate = rate.value; render(d); });
@@ -1903,7 +1980,7 @@ function build(){
 
     refs[d.id] = {el, rlabel: el.querySelector('.rlabel'), rml: el.querySelector('.rml'),
                   rate, dose: el.querySelector('.dose'), star,
-                  want, wu: el.querySelector('.wu'), wres,
+                  want, wu: el.querySelector('.wu'), wres, sbadge: el.querySelector('.sbadge'),
                   mt: el.querySelector('.mt'), mc: el.querySelector('.mc'), sw: el.querySelector('.sw'),
                   stopn, panel: el.querySelector('.panel'),
                   ph: el.querySelector('.ph'), srows: el.querySelector('.srows'),
@@ -1943,6 +2020,7 @@ function render(d){
   R.mc.textContent = d.mcTxt || mi.conc;
   R.sw.textContent = mi.sw;
   R.sw.hidden = !mi.sw;
+  paintMixBadge(d);
 
   R.rml.classList.toggle('hep', d.special === 'heparin');
   if (d.special === 'heparin'){
@@ -2465,7 +2543,7 @@ const ALIAS = {
   dexmed:['dexmedetomidine','precedex','프리세덱스','덱스메데토미딘']
 };
 
-const SCAN = {libP:null, workers:{}, running:false, added:[], raw:''};
+const SCAN = {libP:null, workers:{}, running:false, added:[], raw:'', mix:{}, rowBands:[], dcN:[], dead:[]};
 
 /* OCR 혼동 글자 정규화 : O↔0, l↔1↔i, S↔5, G↔6, B↔8, Z↔2 (양쪽에 똑같이 적용) */
 const OCR_MAP = {'0':'o','1':'l','5':'s','6':'g','8':'b','2':'z','|':'l','!':'l','i':'l'};
@@ -2554,10 +2632,11 @@ function loadTesseract(){
   });
   return SCAN.libP;
 }
-function getWorker(lang){
-  if (SCAN.workers[lang]) return Promise.resolve(SCAN.workers[lang]);
-  const p = Tesseract.createWorker(lang, 1, {logger: scanProgress})
-    .then(w => { SCAN.workers[lang] = w; return w; });
+function getWorker(lang, key){
+  const k = key || lang;
+  if (SCAN.workers[k]) return Promise.resolve(SCAN.workers[k]);
+  const p = Tesseract.createWorker(lang, 1, key ? {} : {logger: scanProgress})
+    .then(w => { SCAN.workers[k] = w; return w; });
   return p;
 }
 function setScanBar(pct, label){
@@ -2679,6 +2758,198 @@ async function recognize(url, lang){
   const res = await w.recognize(url);
   const data = (res && res.data) || {};
   return {text: data.text || '', lines: Array.isArray(data.lines) ? data.lines : []};
+}
+
+/* ─────────── 행별 숫자 크롭 OCR ────────────────
+   사진 한 장을 통째로 읽으면 모아레·격자 때문에 '속도'·'계산속도' 열 숫자가 자주 깨진다.
+   살아있는 행마다 [투여량·투여단위] 와 [속도·계산속도] 두 영역만 잘라
+   4~5배 확대 + 그레이스케일 + 대비 스트레치 후 다시 읽는다. */
+const ROW_OCR = {
+  xMix0: 0.278, xMix1: 0.352,      // 투여량 · 투여단위
+  xRate0: 0.352, xRate1: 0.545,    // 속도 · 속도단위 · 계산속도
+  wlMix: '0123456789. mgiucBAGVTPL',
+  wlRate: '0123456789./ mcghrPkiu'
+};
+function imgEl(url){
+  return new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i); i.onerror = () => rej(new Error('image'));
+    i.src = url;
+  });
+}
+/* 잘라 내기 + 확대 + 그레이스케일 + 대비 스트레치 → 흰 여백 둘러 캔버스 */
+function rowCropCanvas(img, W, H, x0, x1, y0, y1, SC){
+  const sx = Math.max(2, Math.round((x1 - x0) * W));
+  const sy = Math.max(2, Math.round((y1 - y0) * H));
+  const pad = 3;
+  const c = document.createElement('canvas');
+  c.width = (sx + pad * 2) * SC; c.height = (sy + pad * 2) * SC;
+  const ctx = c.getContext('2d', {willReadFrequently: true});
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, Math.round(x0 * W), Math.round(y0 * H), sx, sy,
+                pad * SC, pad * SC, sx * SC, sy * SC);
+  let id;
+  try { id = ctx.getImageData(0, 0, c.width, c.height); } catch(e){ return c; }
+  const px = id.data, n = c.width * c.height, g = new Float32Array(n);
+  let lo = 255, hi = 0;
+  for (let i = 0, p = 0; i < px.length; i += 4, p++){
+    const v = px[i] * 0.299 + px[i+1] * 0.587 + px[i+2] * 0.114;
+    g[p] = v; if (v < lo) lo = v; if (v > hi) hi = v;
+  }
+  const span = Math.max(12, hi - lo);
+  for (let p = 0, i = 0; p < n; p++, i += 4){
+    let v = (g[p] - lo) * 255 / span;
+    v = v < 0 ? 0 : v > 255 ? 255 : v;
+    px[i] = px[i+1] = px[i+2] = v;
+  }
+  ctx.putImageData(id, 0, 0);
+  return c;
+}
+async function cropRead(w, img, W, H, x0, x1, y0, y1, SC, wl){
+  const c = rowCropCanvas(img, W, H, x0, x1, y0, y1, SC);
+  await w.setParameters({tessedit_pageseg_mode: '6', tessedit_char_whitelist: wl});
+  const r = await w.recognize(c.toDataURL('image/png'));
+  return String((r && r.data && r.data.text) || '').replace(/\s+/g, ' ').trim();
+}
+
+const NUM_UNIT = {mc:'mcg', ug:'mcg', μg:'mcg', mcg:'mcg', mg:'mg', g:'g',
+                  iu:'iu', u:'iu', uu:'iu', ui:'iu', lu:'iu',
+                  ml:'ml', mi:'ml', m1:'ml', cc:'ml', l:'ml',
+                  bag:'bag', via:'via', va:'via', vial:'via',
+                  btl:'btl', bt:'btl', amp:'amp'};
+function cleanOcrNum(s){ return String(s || '').replace(/[,:]/g, '.').replace(/[|■□]/g, ' ').replace(/\s+/g, ' '); }
+/* 한 크롭에서 숫자 후보(용량) · 계산속도 · 믹스(약물량+수액량) 뽑기 */
+function parseCrop(txt, want){                                       // want : 'rate' | 'mix'
+  const s = cleanOcrNum(txt);
+  const out = {doses: [], phs: [], mix: null, raw: s};
+  if (!s) return out;
+  const phAt = [];
+  let m;
+  const rPH = /(\d+(?:\.\d+)?)\s*[Pp][Hh]?\b/g;
+  while ((m = rPH.exec(s))){ const v = +m[1]; if (v > 0) out.phs.push(v); phAt.push(m.index); }
+  const pairs = [];
+  const rU = /(\d+(?:\.\d+)?)\s*([A-Za-zµ]{1,4})/g;
+  while ((m = rU.exec(s))){
+    if (phAt.some(i => Math.abs(i - m.index) <= 2)) continue;
+    const u = NUM_UNIT[m[2].toLowerCase()];
+    if (u) pairs.push({v: +m[1], u});
+  }
+  if (want === 'mix'){
+    let amt = null, au = '', vol = null, box = '';
+    pairs.forEach(p => {
+      if (vol === null && p.u === 'ml'){ vol = p.v; return; }
+      if (amt === null && (p.u === 'mg' || p.u === 'mcg' || p.u === 'iu' || p.u === 'g')){ amt = p.v; au = p.u; return; }
+      if (!box && (p.u === 'bag' || p.u === 'via' || p.u === 'btl' || p.u === 'amp')) box = p.v + ' ' + p.u.toUpperCase();
+    });
+    if (amt !== null || vol !== null || box) out.mix = {amt, au, vol, box};
+    return out;
+  }
+  // 속도 열 : 단위 붙은 숫자 먼저, 그다음 맨숫자
+  pairs.forEach(p => { if (['mcg','mg','g','iu','ml'].includes(p.u)) out.doses.push(p.v); });
+  const bare = [...s.matchAll(/(\d+(?:\.\d+)?)/g)];
+  bare.forEach(b => {
+    if (phAt.some(i => Math.abs(i - b.index) <= 2)) return;
+    const v = +b[1];
+    if (!out.doses.includes(v)) out.doses.push(v);
+  });
+  return out;
+}
+/* 행 y 밴드 → 약물별 {doses, phs, mix} */
+async function readRowNumbers(url, W, H){
+  const res = {};
+  const bands = (SCAN.rowBands || []).slice();
+  if (!bands.length) return res;
+  const img = await imgEl(url);
+  const w = await getWorker('eng', 'roweng');
+  const pitch = dcPitch();
+  const seen = new Set();
+  let budget = 14;                                  // 큰 목록에서 오래 걸리지 않게
+  for (const b of bands){
+    if (seen.has(b.id) || budget <= 0) continue;
+    seen.add(b.id); budget--;
+    // 행 밴드 : OCR 이 잡은 이 행의 줄 범위를 기준으로 다듬는다(격자·이웃 행이 들어오면 숫자가 깨진다)
+    let y0 = b.cy - pitch * 0.64, y1 = b.cy + pitch * 0.72;
+    if (b.y0 !== undefined && b.y1 !== undefined && b.y1 > b.y0){
+      y0 = Math.max(b.y0 - 0.004, b.cy - 0.032);
+      y1 = Math.min(b.y1 + 0.004, b.cy + 0.034);
+      if (y1 - y0 < 0.012){ y0 = b.cy - 0.026; y1 = b.cy + 0.028; }
+    }
+    y0 = Math.max(0, y0); y1 = Math.min(1, y1);
+    const mixTxts = [], rateTxts = [];
+    const mx1 = await cropRead(w, img, W, H, ROW_OCR.xMix0, ROW_OCR.xMix1, y0, y1, 5, ROW_OCR.wlMix);
+    mixTxts.push(mx1);
+    const m1 = parseCrop(mx1, 'mix').mix;
+    if (!(m1 && m1.amt && m1.vol)){                 // 둘 다 읽혔으면 한 번 더 안 돌린다
+      mixTxts.push(await cropRead(w, img, W, H, ROW_OCR.xMix0, ROW_OCR.xMix1, y0, y1, 4, ROW_OCR.wlMix));
+    }
+    for (const sc of [4, 6]) rateTxts.push(await cropRead(w, img, W, H, ROW_OCR.xRate0, ROW_OCR.xRate1, y0, y1, sc, ROW_OCR.wlRate));
+    // 두 배율 결과를 합치기 (모아레는 배율마다 다르게 깨진다 — 한쪽에서 읽힌 값이 있으면 살린다)
+    let mix = null;
+    mixTxts.forEach(t => {
+      const m = parseCrop(t, 'mix').mix;
+      if (!m) return;
+      if (!mix) mix = m;
+      else mix = {amt: (m.amt != null ? m.amt : mix.amt),
+                  au:  (m.amt != null ? m.au : mix.au),
+                  vol: (m.vol != null ? m.vol : mix.vol),
+                  box: mix.box || m.box};
+    });
+    let pr = {doses: [], phs: [], raw: rateTxts.join(' | ')};
+    rateTxts.forEach(t => {
+      const p = parseCrop(t, 'rate');
+      p.doses.forEach(v => { if (!pr.doses.includes(v)) pr.doses.push(v); });
+      p.phs.forEach(v => { if (!pr.phs.includes(v)) pr.phs.push(v); });
+    });
+    // 둘 다 못 읽었으면 행 전체를 한 번 더 (확대·범위 달리)
+    if (!pr.doses.length && !pr.phs.length && !mix){
+      const allTxt = await cropRead(w, img, W, H, ROW_OCR.xMix0, ROW_OCR.xRate1, y0, y1, 4,
+                                    ROW_OCR.wlMix + ROW_OCR.wlRate);
+      const pa = parseCrop(allTxt, 'rate');
+      pr = {doses: pa.doses, phs: pa.phs, raw: pr.raw + ' || ' + allTxt};
+    }
+    res[b.id] = {doses: pr.doses, phs: pr.phs, mix: mix, raw: rateTxts.join(' | ')};
+    (SCAN.dbgRows = SCAN.dbgRows || {})[b.id] = {mixTxts, rateTxts};
+  }
+  return res;
+}
+
+/* ── 읽은 믹스(약물량 + 수액량) → 농도 프리셋 고르기 ── */
+function mixConc(d, mix){
+  if (!mix) return null;
+  let amt = mix.amt, au = mix.au, vol = mix.vol;
+  if (!(amt > 0) || !(vol > 0)) return null;
+  if (au === 'g'){ amt *= 1000; au = 'mg'; }
+  if (au === 'mg' && d.bu === 'mcg'){ amt *= 1000; au = 'mcg'; }
+  if (au === 'mcg' && d.bu === 'mg'){ amt /= 1000; au = 'mg'; }
+  if (au === 'iu' && d.bu !== 'iu') return null;
+  if (au === 'ml' && d.bu !== 'mL' && d.bu !== 'ml') return null;
+  if (au !== 'mcg' && au !== 'mg' && au !== 'iu' && au !== 'ml') return null;
+  return amt / vol;
+}
+function pickConc(d, mix){
+  const cmix = mixConc(d, mix);
+  if (cmix === null || !isFinite(cmix) || cmix <= 0){
+    // '1 BAG / 1 VIA / 1 BTL' 처럼 숫자 없이 용기만 읽힌 경우 — 프리셋이 하나뿐인 약은 그걸로 본다
+    if (mix && mix.box && d.concs.length === 1) return {ci: 0, exact: false, box: true};
+    return null;
+  }
+  let best = -1, bestDiff = 1e9;
+  d.concs.forEach((c, i) => {
+    const rel = Math.abs(concML(d, i) - cmix) / concML(d, i);
+    if (rel < bestDiff){ bestDiff = rel; best = i; }
+  });
+  if (best < 0) return null;
+  if (bestDiff <= 0.06) return {ci: best, exact: true, cm: cmix};
+  // 프리셋과 다른 커스텀 믹스 → 그 농도로 카드를 계산 (4배 안쪽일 때만)
+  if (bestDiff <= 3 && mix.vol >= 10 && mix.vol <= 2000){
+    d.concs = d.concs.filter(c => !c.scanMix);
+    const a = (mix.au === 'g') ? mix.amt * 1000 : mix.amt;
+    const au = (mix.au === 'g') ? 'mg' : mix.au;
+    d.concs.push({a, au, v: mix.vol, dil:'조제', tag:'스캔', scanMix:true});
+    return {ci: d.concs.length - 1, exact: false, custom: true, cm: cmix};
+  }
+  return {ci: best, exact: false, cm: cmix, near: bestDiff};
 }
 
 /* ── 구분 열 'DC'(처방 중단) 행 찾기 ──────────────────────────────
@@ -2833,7 +3104,7 @@ function parseRxRows(lines){
     const ph = t.match(/(\d+(?:\.\d+)?)\s*P\s*H\b/i);
     const cc = t.match(/(\d+(?:\.\d+)?)\s*(?:cc|mL)\s*\/\s*(?:hr|h)\b/i);
     const du = t.match(/(\d+(?:\.\d+)?)\s*(mcg\/kg\/min|mcg\/kg\/hr|mg\/kg\/hr|mcg\/min|mg\/min|iu\/hr|unit\/hr)/i);
-    return {y: b.cy, dc, ids: hit.map(d => d.id),
+    return {y: b.cy, y0: Math.min(...b.lines.map(l => l.bbox.y0)), y1: Math.max(...b.lines.map(l => l.bbox.y1)), dc, ids: hit.map(d => d.id),
             ph: ph ? +ph[1] : (cc ? +cc[1] : null),
             dose: du ? +du[1] : null, unit: du ? du[2].toLowerCase() : ''};
   });
@@ -2849,41 +3120,144 @@ function parseRxRows(lines){
   });
   const live = new Set();
   rows.forEach((r, i) => { if (!killed.has(i)) r.ids.forEach(id => live.add(id)); });
+  SCAN.rowBands = [];
   rows.forEach((r, i) => {
     if (killed.has(i) || !r.ids.length) return;
-    r.ids.forEach(id => { if (live.has(id) && !(dead.has(id) && !live.has(id))) out.push({id, ph:r.ph, dose:r.dose, unit:r.unit}); });
+    r.ids.forEach(id => {
+      if (!live.has(id)) return;
+      out.push({id, ph:r.ph, dose:r.dose, unit:r.unit});
+      const dd = ALL.find(x => x.id === id);
+      // 숫자 열 재인식은 지속주입 계산 카드만 (일반 IV·검색 DB 항목은 속도 입력이 없다)
+      if (dd && !dd.kind && dd.concs) SCAN.rowBands.push({id, cy: r.y / H, y0: r.y0 / H, y1: r.y1 / H});
+    });
   });
   SCAN.dead = [...dead].filter(id => !live.has(id));
   return out;
 }
+function mergeRowNums(rows, nums){
+  return (rows || []).map(r => {
+    const n = nums[r.id];
+    if (!n) return r;
+    const o = Object.assign({}, r);
+    if (n.doses && n.doses.length) o.doses = n.doses;
+    else if (r.dose !== null && r.dose !== undefined) o.doses = [r.dose];
+    if (n.phs && n.phs.length) o.phs = n.phs;
+    else if (r.ph !== null && r.ph !== undefined) o.phs = [r.ph];
+    if (n.mix) o.mix = n.mix;
+    return o;
+  });
+}
+
+/* 살아있는 행에서 읽은 [믹스·용량·계산속도]를 카드에 넣는다.
+   · 믹스(약물량+수액량) → 농도 프리셋(기본/농축) 또는 커스텀 믹스 자동 선택
+   · 믹스를 못 읽으면 용량·계산속도로 농도를 역산해 프리셋을 고른다
+   · 계산속도(PH, mL/hr) 우선 → 없으면 용량에서 역산
+   · 용량 입력란에도 읽은 값을 함께 채운다 */
+function concFromDosePh(d, rng, dose, ph){
+  if (!(dose > 0) || !(ph > 0)) return null;
+  let amt = dose;
+  if (rng.kg){ if (!(state.wt > 0)) return null; amt *= state.wt; }
+  if (rng.per === 'min') amt *= 60;
+  return amt / ph;                     // bu/mL
+}
 function applyScanRates(rows){
-  let n = 0;
+  let nRate = 0, nDose = 0, nMix = 0;
+  const done = new Set();
   (rows || []).forEach(r => {
     const d = ALL.find(x => x.id === r.id);
     if (!d || d.kind) return;                 // 지속주입 계산 카드만
+    if (done.has(d.id)) return;
     const s = st[d.id], R = refs[d.id];
     if (!s || !R || !R.rate || !d.concs) return;
-    const rng = d.concs[s.ci].rng || d.rng;
-    let mlhr = r.ph;
-    if ((mlhr === null || !isFinite(mlhr)) && r.dose !== null){
-      if (r.unit === rng.du.toLowerCase()) mlhr = rateFor(r.dose, rng, concML(d, s.ci), state.wt);
+
+    // ① 믹스 → 농도 프리셋 (읽혔을 때만)
+    let mixPick = null;
+    if (r.mix) mixPick = pickConc(d, r.mix);
+    if (mixPick){
+      if (mixPick.ci !== s.ci){ s.ci = mixPick.ci; syncConcChips(d); }
+      SCAN.mix[d.id] = {mix: r.mix, ci: s.ci, exact: !!mixPick.exact, custom: !!mixPick.custom, mismatch: false};
+      nMix++;
     }
-    if (mlhr === null || !isFinite(mlhr) || mlhr <= 0) return;
-    // OCR이 소수점을 놓친 경우(4.65 → 465): 범위 안으로 들어오는 해석을 고른다
-    const cm2 = concML(d, s.ci);
-    const inRange = v => {
-      const dz = doseFor(v, rng, cm2, state.wt);
-      return dz !== null && dz >= rng.min * 0.98 && dz <= rng.max * 1.02;
+    let rng = d.concs[s.ci].rng || d.rng;
+    let cm = concML(d, s.ci);
+
+    // ② 용량 후보 고르기 — 카드 범위에 맞는 첫 값
+    let dose = null;
+    (r.doses || []).forEach(v => {
+      if (dose !== null) return;
+      if (!(v > 0) || !isFinite(v)) return;
+      const rate = rateFor(v, rng, cm, state.wt);
+      if (rate === null || !isFinite(rate) || rate < 0.05 || rate > 400) return;
+      if (v < rng.min * 0.34 || v > rng.max * 3) return;
+      dose = v;
+    });
+
+    // ③ 계산속도(PH) — 소수점·자릿수 오독 보정
+    let implied = (dose !== null) ? rateFor(dose, rng, cm, state.wt) : null;
+    let ph = null;
+    const pickPh = () => {
+      if (!(r.phs && r.phs.length)) return null;
+      const vars = [];
+      r.phs.forEach(p => [p, p / 10, p / 100, p * 10].forEach(v => { if (v > 0 && isFinite(v)) vars.push(v); }));
+      const score = v => {
+        const dz = doseFor(v, rng, cm, state.wt);
+        if (dz === null || !isFinite(dz) || dz <= 0) return 1e9;
+        const ok = dz >= rng.min * 0.7 && dz <= rng.max * 1.4;
+        let sc = ok ? 0 : 4;
+        if (implied && implied > 0) sc += Math.abs(Math.log(v / implied));
+        else {
+          const mid = Math.sqrt(Math.max(1e-9, rng.min) * Math.max(1e-9, rng.max));
+          sc += Math.abs(Math.log(dz / mid));
+        }
+        return sc;
+      };
+      let best = null, bestSc = 1e9;
+      vars.forEach(v => { const sc = score(v); if (sc < bestSc){ bestSc = sc; best = v; } });
+      return (best !== null && bestSc < 1e9) ? best : null;
     };
-    if (!inRange(mlhr)){
-      const alt = [mlhr / 10, mlhr / 100, mlhr * 10].find(inRange);
-      if (alt) mlhr = alt;
+    ph = pickPh();
+
+    // ④ 믹스를 못 읽었으면 용량·계산속도로 농도를 역산 → 프리셋 선택 (기본/농축)
+    if (!mixPick && ph !== null && dose !== null){
+      const c = concFromDosePh(d, rng, dose, ph);
+      if (c && isFinite(c) && c > 0){
+        let best = -1, bestDiff = 1e9;
+        d.concs.forEach((cc, i) => {
+          const rel = Math.abs(concML(d, i) - c) / concML(d, i);
+          if (rel < bestDiff){ bestDiff = rel; best = i; }
+        });
+        if (best >= 0 && bestDiff <= 0.12){
+          if (best !== s.ci){ s.ci = best; syncConcChips(d); }
+          rng = d.concs[s.ci].rng || d.rng;
+          cm = concML(d, s.ci);
+          implied = rateFor(dose, rng, cm, state.wt);
+          ph = pickPh();
+          SCAN.mix[d.id] = {ci: s.ci, inferred: true, exact: false, custom: false};
+          nMix++;
+        }
+      }
+    } else if (!mixPick && r.mix){
+      SCAN.mix[d.id] = {mix: r.mix, ci: s.ci, mismatch: true};
     }
+
+    let mlhr = ph;
+    let src = ph !== null ? 'ph' : '';
+    if (mlhr === null && implied !== null && isFinite(implied) && implied > 0){ mlhr = implied; src = 'dose'; }
+    if (mlhr === null || !isFinite(mlhr) || mlhr <= 0) return;
+
     const v = nr(mlhr);
-    s.rate = v; R.rate.value = v; render(d);
-    n++;
+    s.rate = v; R.rate.value = v;
+    nRate++; done.add(d.id);
+    if (dose !== null){
+      s.want = n3(dose); R.want.value = n3(dose);
+      nDose++;
+    }
+    SCAN.filled[d.id] = {rate: v, dose: dose === null ? null : n3(dose), src, kind: mixKind(d, s.ci),
+                        ci: s.ci, conc: concLabel(d, s.ci)};
+    render(d);
   });
-  return n;
+  SCAN.counts = {rate: nRate, dose: nDose, mix: nMix};
+  return nRate;
 }
 
 /* ── 스캔 실행 ── */
@@ -2898,6 +3272,11 @@ async function scanFile(file){
   SCAN.added = [];
   SCAN.dcN = [];
   SCAN.dead = [];
+  SCAN.mix = {};
+  SCAN.filled = {};
+  SCAN.rowBands = [];
+  SCAN.counts = null;
+  ALL.forEach(d => { if (!d.kind) paintMixBadge(d); });
   setScanBusy(true);
   SCAN.raw = '';
   showScan({state:'running', title:'📷 사진 읽는 중…',
@@ -2922,7 +3301,14 @@ async function scanFile(file){
     }
     // 구분 열 'DC'(처방 중단) 행 — 같은 크기 캔버스에서 색으로 먼저 찾는다
     SCAN.dcN = await detectDcBands(file, prep.w, prep.h);
-    const rows = parseRxRows(lines);
+    let rows = parseRxRows(lines);
+    // 살아있는 행의 숫자 열만 다시 읽는다 (모아레·격자 때문에 전체 OCR 로는 자주 깨짐)
+    if (SCAN.rowBands.length){
+      setScanBar(0.86, '속도·용량 다시 읽는 중');
+      let nums = {};
+      try { nums = await readRowNumbers(url, prep.w, prep.h); } catch(e){ nums = {}; }
+      rows = mergeRowNums(rows, nums);
+    }
     finishScan(text, found, rows);
   }catch(err){
     SCAN.raw = '';
@@ -2968,7 +3354,13 @@ function finishScan(text, found, rows){
     const nm = SCAN.dead.map(id => { const d = ALL.find(x => x.id === id); return d ? d.ko : id; });
     msgs.push('처방 중단(DC) ' + nm.length + '종은 빼고 담았어요 — ' + nm.join('·'));
   }
-  if (rated) msgs.push('<b>속도 ' + rated + '건 자동 입력됨</b> · 처방과 한 번 대조하세요');
+  if (rated){
+    const c = SCAN.counts || {};
+    const parts = ['<b>속도 ' + rated + '건</b>'];
+    if (c.dose) parts.push('<b>용량 ' + c.dose + '건</b>');
+    if (c.mix) parts.push('<b>믹스 ' + c.mix + '건</b>');
+    msgs.push(parts.join(' · ') + ' 자동 입력됨 · 카드의 📷 배지로 기본/농축 확인, 처방과 한 번 대조하세요');
+  }
   showScan({state:'done', title: found.length + '종 감지 · ★ 내 환자에 추가했어요',
             msg: msgs.join('<br>'), list: found});
 }
@@ -3027,6 +3419,8 @@ $('#scanClear').addEventListener('click', () => {
   SCAN.added.forEach(id => state.mine.delete(id));
   SCAN.added = [];
   SCAN.raw = '';
+  SCAN.mix = {};
+  ALL.forEach(d => { if (!d.kind) paintMixBadge(d); });
   saveMine();
   ALL.forEach(paintStar);
   syncStar();
