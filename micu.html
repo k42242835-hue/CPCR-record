@@ -158,11 +158,39 @@
   }
   .cat-pressor{--c:var(--pressor)} .cat-sed{--c:var(--sed)} .cat-nmb{--c:var(--nmb)} .cat-etc{--c:var(--etc)}
   .cat-iv{--c:#0ea5e9} .card.iv{cursor:default}
+  .cat-dial{--c:#0d9488} .cat-po{--c:#d97706} .card.simple{cursor:default}
   .chead{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
   .no{font-size:.62rem; font-weight:900; color:#64748b; background:#0e1626; border:1px solid var(--bd); border-radius:5px; padding:0 4px; line-height:1.6}
   .en{font-size:1.05rem; font-weight:900; letter-spacing:-.4px}
   .ko{font-size:.72rem; font-weight:800; color:var(--mut)}
   .cv{font-size:.62rem; color:#4b5a72; margin-left:-2px; transition:transform .15s}
+
+  /* ── 원내 상품명·코드 ── */
+  .brand{display:flex; align-items:baseline; gap:5px; flex-wrap:wrap; margin-top:-3px}
+  .brand .bb{font-size:.66rem; font-weight:900; color:#9ec5ff; letter-spacing:-.1px}
+  .brand .bc{
+    font-size:.58rem; font-weight:800; color:#8ba0bb; background:#0e1626; border:1px solid #22344f;
+    border-radius:4px; padding:1px 4px; font-variant-numeric:tabular-nums; letter-spacing:.2px;
+  }
+
+  /* ── 조성 배지 (투석액 K+/인산염) ── */
+  .ivcomp{display:flex; gap:4px; flex-wrap:wrap; margin-top:-1px}
+  .ivcomp span{
+    display:inline-flex; align-items:baseline; gap:4px; background:#0e1626; border:1px solid #22344f;
+    border-radius:6px; padding:2px 6px; font-size:.66rem; font-weight:900; color:#c6d3e4;
+    font-variant-numeric:tabular-nums;
+  }
+  .ivcomp span b{font-size:.56rem; font-weight:900; color:#7f90a8; letter-spacing:.2px}
+  .ivcomp span.k0{border-color:#1c6b3f; background:#08251a; color:#86efac}
+  .ivcomp span.k4{border-color:#a16207; background:#2a1f04; color:#fbbf24}
+
+  /* ── CRRT 투석액 비교표 ── */
+  .dtab{width:100%; border-collapse:collapse; font-size:.68rem; font-weight:800; margin:5px 0 2px}
+  .dtab th,.dtab td{border:1px solid #22344f; padding:3px 5px; text-align:center; font-variant-numeric:tabular-nums}
+  .dtab th{background:#0e1626; color:#8b9bb4; font-size:.58rem; letter-spacing:.3px; font-weight:900}
+  .dtab th:first-child,.dtab td:first-child{text-align:left; color:#cfe0f5; white-space:nowrap}
+  .dtab .k0{color:#86efac} .dtab .k4{color:#fbbf24}
+  .dnote{font-size:.58rem; font-weight:800; color:#64748b; line-height:1.4}
   .card.open .cv{transform:rotate(180deg); color:#93c5fd}
 
   /* ── ★ 내 환자 토글 (카드) ── */
@@ -222,6 +250,14 @@
   .ivtime .ivl{font-size:.6rem; font-weight:900; color:#64748b; flex:none; letter-spacing:.4px}
   .ivtime b{font-size:1.22rem; font-weight:900; color:#38bdf8; letter-spacing:-.5px; line-height:1.15}
   .ivw{font-size:.69rem; font-weight:800; color:#fbbf24; line-height:1.35; border-top:1px dashed #23324a; padding-top:6px}
+  .bgs{display:flex; flex-wrap:wrap; gap:4px; margin:0 0 2px}
+  .bgs span{font-size:.62rem; font-weight:900; letter-spacing:-.2px; padding:2px 6px; border-radius:6px;
+    background:#1b2537; border:1px solid #2d3d57; color:#cbd5e1; white-space:nowrap}
+  .bgs span.warn{background:#2a1414; border-color:#7f1d1d; color:#fca5a5}
+  .bgs span.cold{background:#0e2433; border-color:#155e75; color:#7dd3fc}
+  .rule{margin-top:6px; padding:6px 8px; border-radius:8px; background:#1a1508; border:1px solid #7c5a12;
+    color:#fcd34d; font-size:.7rem; font-weight:800; line-height:1.4}
+  .rule b{color:#fde68a}
   .ivw::before{content:"⚠ "; color:#d97706}
   .ivnote{margin:0 auto 8px; font-size:.7rem; font-weight:800; color:#8b9bb4; line-height:1.45;
           background:#0b1424; border:1px dashed #2d3d57; border-radius:7px; padding:5px 9px}
@@ -438,11 +474,13 @@
   <div class="filters" id="filters">
     <button data-cat="star" id="starFilter" title="★ 표시한 약물만 보기">★ 내 환자 (<b id="starN">0</b>)</button>
     <button id="starReset" class="reset" hidden>초기화</button>
-    <button data-cat="all" class="on">전체 32</button>
+    <button data-cat="all" class="on">전체 47</button>
     <button data-cat="pressor">승압·심혈관</button>
     <button data-cat="sed">진정·진통</button>
     <button data-cat="other">근이완·기타</button>
     <button data-cat="iv">항생제·IV</button>
+    <button data-cat="dial">IV·투석</button>
+    <button data-cat="po">PO·흡입</button>
   </div>
 </div>
 
@@ -462,14 +500,27 @@
 </div>
 <div id="dropHint">여기에 놓으면 약물 사진을 스캔합니다</div>
 
-<p class="ivnote wrap" id="ivNote" hidden><b>일반 IV</b>는 표준 기준 · 최종 희석·볼륨은 원내 약전/처방 확인</p>
+<p class="ivnote wrap" id="ivNote" hidden></p>
+<div class="ivnote wrap" id="dialNote" hidden>
+  <b>CRRT 투석액 비교</b> · 전해질 mmol/L
+  <table class="dtab">
+    <thead><tr><th>투석액 (5 L)</th><th>K+</th><th>인산염</th><th>HCO3</th></tr></thead>
+    <tbody>
+      <tr><td>헤모졸 B0 · XD-HMS5L</td><td class="k0">0</td><td class="k0">없음</td><td>32</td></tr>
+      <tr><td>프리즈마졸 4K · XD-4PRISM5L</td><td class="k4">4</td><td class="k0">없음</td><td>32</td></tr>
+      <tr><td>폭실리움 · XD-POXIL5</td><td class="k4">4</td><td class="k4">1.2</td><td>30</td></tr>
+    </tbody>
+  </table>
+  <span class="dnote">DIA · 지시 속도로 투석 · 혈중 K+·인산 확인 후 선택</span>
+</div>
 
 <main class="wrap" id="grid"></main>
 
 <footer class="wrap">
   <b>카드 탭 → 단계별 용량표 · 표의 행 탭 → 펌프 속도 입력</b><br>
   📷 사진 스캔 · Ctrl+V · 끌어다 놓기 — 사진은 브라우저 밖으로 나가지 않아요<br>
-  출처 · 아산의료원 지속주입 고위험의약품 표준처방 (2026.12) · 계산은 입력 체중 기준 · 화면 값은 참고용, 처방·병원 프로토콜 우선
+  출처 · 아산의료원 지속주입 고위험의약품 표준처방 (2026.12) · AMIS 처방 화면 확인분 (2026.12.07)<br>
+  계산은 입력 체중 기준 · 화면 값은 참고용, 처방·병원 프로토콜 우선
 </footer>
 
 <script>
@@ -482,6 +533,7 @@
    fine  = '촘촘히' 단계표 : 실무 세밀 증량 단위(같은 min~max 안). 없으면 12등분 */
 const DRUGS = [
   {no:1, id:'amio', en:'amiodarone', ko:'아미오다론(코다론)', cat:'pressor',
+   codes:['XA-CODA150'],
    key:'amiodarone 아미오다론 코다론',
    ef:'항부정맥 · 심실성 부정맥 억제',
    bu:'mg', concs:[{a:900, au:'mg', v:480, dil:'D5W', tag:'지속주입'}],
@@ -502,6 +554,7 @@ const DRUGS = [
    note:'TOF로 근이완 확인'},
 
   {no:3, id:'dobu', en:'DOBUTamine', ko:'도부타민', cat:'pressor',
+   codes:['XA-DOBU250','XB-CDOB200'],
    key:'dobutamine 도부타민 이노맥',
    ef:'강심제 · 심근수축력↑ (β1)',
    bu:'mcg',
@@ -512,6 +565,7 @@ const DRUGS = [
    note:'이노맥 premix 250ml 1 bag'},
 
   {no:4, id:'dopa', en:'DoPAmine', ko:'도파민(이노판)', cat:'pressor',
+   codes:['XA-TROP200','XB-CDPMX200'],
    key:'dopamine 도파민 이노판',
    ef:'승압제 · 저용량 신혈류↑, 고용량 혈압↑ (α)',
    bu:'mcg',
@@ -523,11 +577,12 @@ const DRUGS = [
 
   {no:5, id:'epi', en:'EpiNEPhrine', ko:'에피네프린', cat:'pressor',
    key:'epinephrine epi 에피네프린 에피',
+   brand:'EpiNEPHrine inj (원내 10 mg + 5DW 200 ml)', codes:['XA-EPIN1','XB-J5DW200'],
    ef:'승압제 · α1 우세 혈압↑ · 심정지·아나필락시스',
    bu:'mcg',
    concs:[
      {a:4, au:'mg', v:200, dil:'D5W', tag:'표준', sw:'NS 가능'},
-     {a:10, au:'mg', v:200, dil:'D5W', tag:'농축', extra:' (중심정맥)'},
+     {a:10, au:'mg', v:200, dil:'D5W', tag:'원내 10mg', extra:' (중심정맥)'},
      {a:1, au:'mg', v:500, dil:'NS', tag:'아나필락시스',
       rng:{min:0.05, max:0.2, du:'mcg/kg/min', kg:true, per:'min'},
       steps:[0.05, 0.08, 0.1, 0.12, 0.15, 0.2],
@@ -538,6 +593,7 @@ const DRUGS = [
    note:'중심정맥 선호(농축) · 아나필락시스 1mg/NS 500ml'},
 
   {no:6, id:'esmo', en:'esmolol', ko:'에스몰롤(브레비블록)', cat:'pressor',
+   codes:['XA-EMOL2.5G'],
    key:'esmolol 에스몰롤 브레비블록',
    ef:'β1 차단 · 빠른 심박수·혈압 조절',
    bu:'mcg',
@@ -549,6 +605,7 @@ const DRUGS = [
 
   {no:7, id:'fent', en:'Fentanyl', ko:'펜타닐', cat:'sed',
    key:'fentanyl 펜타닐 펜타',
+   brand:'Fentanyl inj (Hanlim) 50 mcg AMP', codes:['XA-FN50'],
    ef:'진통제 · 통증·진정 (빠른 작용)',
    bu:'mcg',
    concs:[{a:2000, au:'mcg', v:50, dil:'D5W', tag:'저용량', sw:'NS 가능'},
@@ -556,9 +613,10 @@ const DRUGS = [
    rng:{min:1, max:10, du:'mcg/kg/hr', kg:true, per:'hr'},
    steps:[1, 2, 3, 5, 7, 10],
    fine:[1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 9, 10],
-   note:'저·고용량 모두 40mcg/ml'},
+   note:'40mcg/ml · IVP 50mcg AMP(XA-FN50) 일시주사 가능'},
 
   {no:8, id:'hep', en:'HEPARIN', ko:'헤파린', cat:'etc', special:'heparin',
+   codes:['XV-HEPA25KU','XV-PINESKU'],
    key:'heparin 헤파린',
    ef:'항응고 · aPTT 목표로 용량 조절',
    bu:'iu',
@@ -569,6 +627,7 @@ const DRUGS = [
    note:'초기 800 iu/hr · 1400↑ 의사 노티 · aPTT 50–75'},
 
   {no:9, id:'hydro', en:'hydromorphone', ko:'히드로몰폰(달리드)', cat:'sed',
+   codes:['XA-HMOR1'],
    key:'hydromorphone 히드로몰폰 달리드 딜라우디드',
    ef:'진통제 · 강한 통증 완화 (μ)',
    bu:'mg', concs:[{a:5, au:'mg', v:100, dil:'D5W', tag:'50mcg/ml', sw:'NS 가능'}],
@@ -579,16 +638,18 @@ const DRUGS = [
 
   {no:10, id:'ket', en:'ketAMINE', ko:'케타민', cat:'sed',
    key:'ketamine 케타민 케타',
-   ef:'진정·진통제 · 혈압·기관지 유지 (해리성)',
+   brand:'KetAMINE HCL inj 500 mg + 5DW 100 ml', codes:['XV-KTM500','XB-J5DW100'],
+   ef:'진정·진통·기관지확장 (해리성 진정)',
    bu:'mcg',
    concs:[{a:500, au:'mg', v:200, dil:'D5W', tag:'표준', sw:'NS 가능'},
-          {a:500, au:'mg', v:100, dil:'D5W', tag:'농축', extra:' (중심정맥)', sw:'NS 가능'}],
+          {a:500, au:'mg', v:100, dil:'D5W', tag:'원내 5DW 100ml', extra:' (5mg/ml)', sw:'NS 가능'}],
    rng:{min:5, max:20, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[5, 7.5, 10, 12.5, 15, 20],
    fine:[5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17.5, 20],
-   note:'농축은 중심정맥 · 부작용 시 1–2분 천천히'},
+   note:'환각·혈압/심박↑ 주의 · 사진 예 8mcg/kg/min'},
 
   {no:11, id:'mor', en:'Morphine sulfate', ko:'모르핀', cat:'sed',
+   codes:['XV-MSF100','XA-MRSF10'],
    key:'morphine 모르핀 몰핀',
    ef:'진통제 · 통증 완화 · 호흡수↓',
    bu:'mg',
@@ -600,6 +661,7 @@ const DRUGS = [
    note:'6mg/hr↑ → 200mg/200ml 로 교체'},
 
   {no:12, id:'norepi', en:'norepinephrine', ko:'노르핀', cat:'pressor',
+   codes:['XA-NORP4','XA-NORP20'],
    key:'norepinephrine norepi 레보펠 노르핀 노르에피네프린',
    ef:'승압제 · α1 우세 혈압↑ (패혈증 1차)',
    bu:'mcg',
@@ -611,6 +673,7 @@ const DRUGS = [
    note:'중심정맥 선호(농축 100mcg/ml)'},
 
   {no:13, id:'phenyl', en:'phenylephrine', ko:'페닐레프린', cat:'pressor',
+   codes:['XV-PHEP10'],
    key:'phenylephrine 페닐레프린 페닐',
    ef:'승압제 · 순수 α1 혈관수축 (반사성 서맥)',
    bu:'mcg', concs:[{a:50, au:'mg', v:250, dil:'NS', tag:'200mcg/ml'}],
@@ -621,8 +684,9 @@ const DRUGS = [
 
   {no:14, id:'prop', en:'propofol', ko:'프로포폴(프레조폴)', cat:'sed',
    key:'propofol 프로포폴 프레조폴',
+   brand:'FreSOfol MCT inj 2% 1000 mg / 50 ml 1 VIA', codes:['XV-2FRMCT1G'],
    ef:'진정제 · 빠른 진정·각성 (저혈압 주의)',
-   bu:'mg', concs:[{a:1000, au:'mg', v:50, dil:'원액', tag:'프레조폴 2%'}],
+   bu:'mg', concs:[{a:1000, au:'mg', v:50, dil:'원액', tag:'FreSOfol MCT 2%'}],
    rng:{min:0.3, max:5, du:'mg/kg/hr', kg:true, per:'hr'},
    steps:[0.3, 0.5, 1, 2, 3, 4, 5],
    fine:[0.3, 0.5, 0.7, 1, 1.2, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5],
@@ -630,10 +694,11 @@ const DRUGS = [
 
   {no:15, id:'ins', en:'regular INsulin', ko:'레귤러 인슐린(휴물린알)', cat:'etc',
    key:'insulin 인슐린 휴물린',
+   brand:'Humulin R inj 1000 iu / NS 50 ml', codes:['XV-HR10','XB-JNS50'],
    ef:'혈당조절 · 고혈당 지속주입 (프로토콜)',
    bu:'iu',
    concs:[{a:50, au:'iu', v:500, dil:'NS', tag:'표준'},
-          {a:50, au:'iu', v:50, dil:'NS', tag:'농축', extra:' (중환자실)'}],
+          {a:50, au:'iu', v:50, dil:'NS', tag:'원내 50iu/NS50ml', extra:' (중환자실)'}],
    rng:{min:1, max:15, du:'iu/hr', kg:false, per:'hr'},
    steps:[1, 2, 3, 5, 7, 10, 15],
    fine:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15],
@@ -641,14 +706,16 @@ const DRUGS = [
 
   {no:16, id:'remi', en:'REMIfentanil', ko:'레미펜타닐(울티안)', cat:'sed',
    key:'remifentanil 레미펜타닐 울티안 레미바',
+   brand:'Remiva inj 5 mg / 5DW 50 ml', codes:['XV-REMVA5','XB-J5DW50'],
    ef:'진정·진통제 · 초단시간 (빠른 회복)',
-   bu:'mcg', concs:[{a:5, au:'mg', v:50, dil:'D5W', tag:'100mcg/ml', sw:'NS 가능'}],
+   bu:'mcg', concs:[{a:5, au:'mg', v:50, dil:'D5W', tag:'원내 5mg/50ml', sw:'NS 가능'}],
    rng:{min:0.1, max:0.2, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[0.1, 0.12, 0.14, 0.16, 0.18, 0.2],
    fine:[0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.16, 0.17, 0.18, 0.19, 0.2],
    note:'0.025씩 증량 · 호흡억제 시 0.02부터'},
 
   {no:17, id:'rocu', en:'ROCUronium', ko:'로쿠로늄(로쿠메론)', cat:'nmb',
+   codes:['XV-ROCU50'],
    key:'rocuronium 로쿠로늄 로쿠메론',
    ef:'근이완제 · 삽관·근이완 (중간시간)',
    bu:'mcg', concs:[{a:250, au:'mg', v:50, dil:'D5W', tag:'5mg/ml', sw:'NS 가능'}],
@@ -658,6 +725,7 @@ const DRUGS = [
    note:'TOF로 근이완 확인'},
 
   {no:18, id:'vecu', en:'vecuronium', ko:'베쿠로늄(베카론)', cat:'nmb',
+   codes:['XV-VECR10'],
    key:'vecuronium 베쿠로늄 베카론',
    ef:'근이완제 · 장시간 근이완 유지',
    bu:'mcg', concs:[{a:50, au:'mg', v:50, dil:'D5W', tag:'1mg/ml', sw:'NS 가능'}],
@@ -666,10 +734,25 @@ const DRUGS = [
    fine:[0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2],
    note:'TOF로 근이완 확인'},
 
+  {no:19, id:'combiflex', en:'Combiflex + Tamipool', ko:'콤비플렉스+타미풀(중심정맥 TPN)', cat:'etc',
+   key:'combiflex 콤비플렉스 타미풀 tamipool tpn 중심정맥 영양',
+   brand:'Combiflex inj (중심정맥용) 1000 ml + Tamipool 1 VIA', codes:['XB-COM10C','XV-TMPOOL'],
+   ef:'중심정맥 영양(TPN) · 종합비타민 믹스',
+   bu:'mL', concs:[{a:1000, au:'mL', v:1000, dil:'원액', tag:'Combiflex 1000ml'}],
+   mixTxt:'Combiflex 1000 ml 1 BAG + Tamipool 1 VIA', mcTxt:'1000 ml',
+   concHead:'Combiflex 1000 ml + Tamipool 1 VIA',
+   rng:{min:10, max:100, du:'mL/hr', kg:false, per:'hr'},
+   steps:[10, 20, 30, 40, 50, 60, 100],
+   fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+   note:'중심정맥관 전용 · 필터·차광·혈당 모니터링'},
+
   /* ─────────── 일반 IV · 항생제 · 전해질 (표준 기준) ───────────
      지속주입이 아닌 1회·간헐 투여약. 계산기 대신 믹스·용량·주입시간·주의를 보여줌.
      모든 값은 일반 표준 성인 기준 → 최종 희석·볼륨은 원내 약전/처방 확인. */
-  {no:19, kind:'iv', id:'vanc', en:'Vancomycin', ko:'반코마이신', cat:'iv',
+  {no:20, kind:'iv', id:'vanc', en:'Vancomycin', ko:'반코마이신', cat:'iv',
+   codes:['XV-CVANC1G','XV-CVANC500','XV-VCP1G'],
+   badges:[['≤5 mg/ml'],['🚫10 mg/min 초과 금지','warn']],
+   stabTxt:'상온 24h · 냉장 48h',
    key:'vancomycin 반코마이신 반코 vanc',
    ef:'항생제 · MRSA·그람양성 (TDM)',
    mix:'NS 또는 D5W 250 ml (≤5 mg/ml)',
@@ -677,7 +760,9 @@ const DRUGS = [
    time:'60분 이상 (10 mg/min 이하)',
    warn:'Red man syndrome · trough TDM 확인'},
 
-  {no:20, kind:'iv', id:'tazo', en:'Piperacillin/Tazo', ko:'타조페란', cat:'iv',
+  {no:21, kind:'iv', id:'tazo', en:'Piperacillin/Tazo', ko:'타조페란', cat:'iv',
+   codes:['XV-TBAX4.5','XV-TBAX2.5'],
+   stabTxt:'상온 24h · 냉장 24h',
    key:'piperacillin tazobactam 타조페란 타조 피페라실린',
    ef:'항생제 · 광범위 그람음성·녹농균',
    mix:'NS 또는 D5W 100 ml',
@@ -685,7 +770,10 @@ const DRUGS = [
    time:'30분 이상 (연장 4시간 가능)',
    warn:'신기능 용량 조절 · 설사·발진'},
 
-  {no:21, kind:'iv', id:'mero', en:'Meropenem', ko:'메로페넴', cat:'iv',
+  {no:22, kind:'iv', id:'mero', en:'Meropenem', ko:'메로페넴', cat:'iv',
+   codes:['XV-MEPE1G','XV-MERO500'],
+   badges:[['≤20 mg/ml']],
+   stabTxt:'NS 4h · D5W 1h (불안정)',
    key:'meropenem 메로페넴 메로',
    ef:'항생제 · 카바페넴 (ESBL·녹농균)',
    mix:'NS 50–100 ml (D5W보다 안정)',
@@ -693,15 +781,21 @@ const DRUGS = [
    time:'15–30분 (연장 3시간 가능)',
    warn:'신기능 용량 조절 · 뇌전증 병력 주의'},
 
-  {no:22, kind:'iv', id:'cefe', en:'Cefepime', ko:'세페핌', cat:'iv',
-   key:'cefepime 세페핌',
+  {no:23, kind:'iv', id:'cefe', en:'Cefepime', ko:'세페핌', cat:'iv',
+   badges:[['≤20 mg/ml']],
+   stabTxt:'상온 48h · 냉장 48h',
+   key:'cefepime 세페핌 맥시핌',
+   brand:'Maxipime inj 1 g', codes:['XV-MAXI1G','XB-CNS50'],
    ef:'항생제 · 4세대 세팔로스포린 (녹농균)',
-   mix:'NS 또는 D5W 100 ml',
-   dose:'2 g q8h',
-   time:'30분',
+   mix:'NS 50 ml + 1 g × 2 VIA',
+   dose:'1 g × 2 VIA q8h (04·12·20시)',
+   time:'30분 이상',
    warn:'신기능↓ 시 뇌병증·신경독성 주의'},
 
-  {no:23, kind:'iv', id:'ceft', en:'Ceftriaxone', ko:'세프트리악손', cat:'iv',
+  {no:24, kind:'iv', id:'ceft', en:'Ceftriaxone', ko:'세프트리악손', cat:'iv',
+   codes:['XV-TRIX500','XB-TRX2G'],
+   badges:[['🚫칼슘 수액 금기','warn']],
+   stabTxt:'상온 48h · 냉장 24h',
    key:'ceftriaxone 세프트리악손 세프트리악',
    ef:'항생제 · 3세대 (수막염·폐렴)',
    mix:'NS 또는 D5W 100 ml',
@@ -709,7 +803,9 @@ const DRUGS = [
    time:'30분',
    warn:'칼슘 수액(LR·하트만) 혼합·Y-site 금기'},
 
-  {no:24, kind:'iv', id:'levo', en:'Levofloxacin', ko:'레보플록사신', cat:'iv',
+  {no:25, kind:'iv', id:'levo', en:'Levofloxacin', ko:'레보플록사신', cat:'iv',
+   codes:['XT-LEFO500','XT-CRAV750'],
+   stabTxt:'premix · 60분 이상',
    key:'levofloxacin 레보플록사신 레보',
    ef:'항생제 · 퀴놀론 (폐렴·요로감염)',
    mix:'premix 500 mg/100 ml (750 mg/150 ml)',
@@ -717,7 +813,9 @@ const DRUGS = [
    time:'60–90분 이상 천천히',
    warn:'저혈압·QT 연장 · 칼슘·철과 2시간 간격'},
 
-  {no:25, kind:'iv', id:'coli', en:'Colistin', ko:'콜리스틴', cat:'iv',
+  {no:26, kind:'iv', id:'coli', en:'Colistin', ko:'콜리스틴', cat:'iv',
+   codes:['XV-COL150'],
+   stabTxt:'재구성 48h · 희석 24h',
    key:'colistin 콜리스틴 콜리스',
    ef:'항생제 · 다제내성 그람음성 (최후 수단)',
    mix:'NS 50–100 ml',
@@ -725,7 +823,10 @@ const DRUGS = [
    time:'30–60분',
    warn:'신독성·신경근 차단 주의'},
 
-  {no:26, kind:'iv', id:'mica', en:'Micafungin', ko:'마이카민(미카펀긴)', cat:'iv',
+  {no:27, kind:'iv', id:'mica', en:'Micafungin', ko:'마이카민(미카펀긴)', cat:'iv',
+   codes:['XV-MCAM150'],
+   badges:[['🌑차광','cold']],
+   stabTxt:'희석 후 상온 24h',
    key:'micafungin 마이카민 미카펀긴 항진균',
    ef:'항진균 · 칸디다 (에키노칸딘)',
    mix:'NS 또는 D5W 100 ml',
@@ -733,7 +834,10 @@ const DRUGS = [
    time:'60분 (차광)',
    warn:'거품 주의 · 간수치 확인'},
 
-  {no:27, kind:'iv', id:'vori', en:'Voriconazole', ko:'브이펜드(보리코나졸)', cat:'iv',
+  {no:28, kind:'iv', id:'vori', en:'Voriconazole', ko:'브이펜드(보리코나졸)', cat:'iv',
+   codes:['XV-VFEN200'],
+   badges:[['≤5 mg/ml']],
+   stabTxt:'상온 48h',
    key:'voriconazole 브이펜드 보리코나졸 항진균',
    ef:'항진균 · 아스페르길루스',
    mix:'NS 또는 D5W 100–200 ml (0.5–5 mg/ml)',
@@ -741,7 +845,10 @@ const DRUGS = [
    time:'1–2시간 (3 mg/kg/hr 이하)',
    warn:'시각장애·QT 연장 · 신기능 조절'},
 
-  {no:28, kind:'iv', id:'kcl', en:'KCl', ko:'염화칼륨', cat:'iv',
+  {no:29, kind:'iv', id:'kcl', en:'KCl', ko:'염화칼륨', cat:'iv',
+   codes:['XA-KCL40','XT-K20NS100'],
+   badges:[['🚫IV bolus 금지','warn'],['💧희석 필수'],['⏱ pump']],
+   rule:'원액(XA-KCL40) 직접 IV 금지 · <b>10 mEq/hr = 25 mL/hr 이하</b> · 중심정맥 최대 50 mL/hr · 4시간 이상 투여',
    key:'kcl potassium 염화칼륨 칼륨 케이씨엘',
    ef:'전해질 · 저칼륨 교정',
    mix:'NS 100–500 ml 희석 필수',
@@ -749,7 +856,8 @@ const DRUGS = [
    time:'말초 10 · 중심 20 mEq/hr 이하',
    warn:'IV bolus 절대 금기 · ECG 감시'},
 
-  {no:29, kind:'iv', id:'mgso4', en:'MgSO4', ko:'황산마그네슘', cat:'iv',
+  {no:30, kind:'iv', id:'mgso4', en:'MgSO4', ko:'황산마그네슘', cat:'iv',
+   codes:['XA-50MGSF20'],
    key:'mgso4 magnesium 황산마그네슘 마그네슘',
    ef:'전해질 · 저마그네슘 교정',
    mix:'NS 또는 D5W 50–100 ml',
@@ -757,7 +865,8 @@ const DRUGS = [
    time:'30–60분 이상 천천히',
    warn:'저혈압·서맥·심부전 주의'},
 
-  {no:30, kind:'iv', id:'cagl', en:'Calcium gluconate', ko:'글루콘산칼슘', cat:'iv',
+  {no:31, kind:'iv', id:'cagl', en:'Calcium gluconate', ko:'글루콘산칼슘', cat:'iv',
+   badges:[['🚫NaHCO3·인산염 금기','warn']],
    key:'calcium gluconate 글루콘산칼슘 칼슘',
    ef:'전해질 · 저칼슘·고칼륨 응급',
    mix:'D5W 또는 NS 50–100 ml',
@@ -765,21 +874,150 @@ const DRUGS = [
    time:'10–30분 천천히',
    warn:'NaHCO3·인산염 혼합 금기'},
 
-  {no:31, kind:'iv', id:'alb', en:'Albumin 20%', ko:'알부민 20%', cat:'iv',
-   key:'albumin 알부민 교질',
+  {no:32, kind:'iv', id:'alb', en:'Albumin 20%', ko:'알부민 20%', cat:'iv',
+   key:'albumin 알부민 교질 GC',
+   brand:'GC Albumin inj 20% 100 ml 1 BTL', codes:['XT-20AL100'],
    ef:'교질 · 용적 보충 (20%)',
    mix:'원액 100 ml 단독 (전용라인)',
-   dose:'100 ml (20 g)',
+   dose:'100 ml (20 g) · 1 BTL',
    time:'30–60분',
    warn:'폐부종·용적 과부하 주의'},
 
-  {no:32, kind:'iv', id:'furo', en:'Furosemide', ko:'라식스(푸로세미드)', cat:'iv',
+  {no:33, kind:'iv', id:'furo', en:'Furosemide', ko:'라식스(푸로세미드)', cat:'iv',
+   codes:['XA-LASIX20'],
+   badges:[['🌑차광','cold']],
    key:'furosemide 라식스 푸로세미드 이뇨제',
    ef:'이뇨제 · 폐울혈·부종 감소',
    mix:'원액 또는 NS 50 ml',
    dose:'20–40 mg (예)',
    time:'고용량 4 mg/min 이하 천천히',
-   warn:'이독성·저칼륨 · 급속 주입 금기'}
+   warn:'이독성·저칼륨 · 급속 주입 금기'},
+
+  /* ─────────── 항진균 · 스테로이드 (AMIS 처방 화면 2026.12.07) ─────────── */
+  {no:34, kind:'iv', id:'eraxis', en:'Eraxis', ko:'에락시스(아니둘라펀긴)', cat:'iv',
+   badges:[['❄️재구성 후 냉장','cold']],
+   stabTxt:'재구성 냉장 48h · 희석 48h',
+   key:'eraxis 에락시스 anidulafungin 아니둘라펀긴 항진균',
+   brand:'Eraxis inj 100 mg', codes:['XV-ERAS100','XB-JNS100'],
+   ef:'항진균 · 에키노칸딘 (칸디다)',
+   mix:'NS 100 ml + 100 mg 1 VIA',
+   dose:'100 mg q24h (초회 200 mg 로딩 후)',
+   time:'1.1 mg/min 이하 (≥90분)',
+   warn:'히스타민 반응·간기능 확인 · 원내 14:00 IVF'},
+
+  {no:35, kind:'iv', id:'panto', en:'Pantoloc', ko:'판토록(판토프라졸)', cat:'iv',
+   key:'pantoloc 판토록 pantoprazole 판토프라졸 ppi',
+   brand:'Pantoloc inj 40 mg', codes:['XV-PANTO40'],
+   ef:'PPI · 위산분비 억제 (스트레스 궤양 예방)',
+   mix:'NS 또는 5DW 희석 · 40 mg 1 VIA',
+   dose:'40 mg q24h (1 VIA)',
+   time:'IVF 08:00 · 15분 이상',
+   warn:'장기 사용 시 저마그네슘·C. difficile · 위산 감소'},
+
+  {no:36, kind:'iv', id:'methy', en:'Methysol', ko:'메치솔(메틸프레드니솔론)', cat:'iv',
+   key:'methysol 메치솔 methylprednisolone 메틸프레드니솔론 스테로이드',
+   brand:'Methysol inj 125 mg', codes:['XV-MPD125'],
+   ef:'스테로이드 · 항염 (기도부종·염증)',
+   mix:'125 mg 바이알에서 처방 용량만 (예 30 mg)',
+   dose:'30 mg IVP q12h · 08:00 / 20:00',
+   time:'IVP 일시주사',
+   warn:'혈당 상승·감염·위장출혈 확인'},
+
+  /* ─────────── CRRT · 투석 (AMIS DIA 처방) ─────────── */
+  {no:37, kind:'dial', id:'futhan', en:'Futhan', ko:'후탄(나파모스타트)', cat:'dial',
+   badges:[['🚫NS 용해 금기','warn']],
+   key:'futhan 후탄 nafamostat 나파모스타트 crrt 항응고',
+   brand:'Futhan inj 50 mg × 4 VIA + DW 20 ml', codes:['XV-FUTH50','XA-JAQ20'],
+   ef:'CRRT 항응고 · 단백분해효소 억제',
+   rows:[['용해','DW 20 ml로 4 VIA 용해'],['투여','5DW 희석 · DIA q4h (1일 6회)']],
+   bigL:'투석', bigV:'Q4H · 1일 6회',
+   warn:'NS 용해·희석 절대 금기(침전 발생) · 고칼륨혈증 확인'},
+
+  {no:38, kind:'dial', id:'bivo', en:'Sodium Bicarbonate 8.4%', ko:'비본(중탄산나트륨)', cat:'dial',
+   badges:[['🚫칼슘·카테콜아민 혼용 금기','warn']],
+   key:'sodium bicarbonate bicarbonate 비본 중탄산나트륨 탄산수소나트륨',
+   brand:'Sodium bicarbonate inj 8.4% 20 ml', codes:['XA-BIVON20'],
+   ef:'전해질·산증 교정 (1 mEq/ml · 20 mEq/앰플)',
+   rows:[['제형','8.4% 20 ml 앰플 3 AMP'],['투여','DIA q4h (1일 6회)']],
+   bigL:'투석', bigV:'Q4H · 1일 6회',
+   warn:'칼슘·카테콜아민과 같은 라인 혼합 금기(침전·불활성화)'},
+
+  {no:39, kind:'dial', id:'hemo', en:'Hemosol B0', ko:'헤모졸 B0 (CRRT 투석액)', cat:'dial',
+   key:'hemosol 헤모졸 crrt 투석액 dialysis 무칼륨',
+   brand:'Hemosol B 0 dial soln 5 L', codes:['XD-HMS5L'],
+   ef:'CRRT 투석액 · 무칼륨 · 무인산',
+   rows:[['용량','5 L 1 BAG'],['조성','K+ 0 · 인산염 0 · HCO3 32']],
+   comp:[['K+','0','k0'],['인산염','없음','k0'],['HCO3','32','']],
+   bigL:'투석', bigV:'DIA · 지시 속도',
+   warn:'무칼륨 — 투석 중 저칼륨·K+ 보충 여부 확인'},
+
+  {no:40, kind:'dial', id:'prisma', en:'Prismasol 4K', ko:'프리즈마졸 4K (CRRT 투석액)', cat:'dial',
+   key:'prismasol 프리즈마졸 crrt 투석액 potassium',
+   brand:'Prismasol 4 potassium soln 5 L', codes:['XD-4PRISM5L'],
+   ef:'CRRT 투석액 · K+ 4',
+   rows:[['용량','5 L 1 BAG'],['조성','K+ 4 · 인산염 0 · HCO3 32']],
+   comp:[['K+','4','k4'],['인산염','없음','k0'],['HCO3','32','']],
+   bigL:'투석', bigV:'DIA · 지시 속도',
+   warn:'K+ 4 — 혈중 K+ 추적 · 저칼륨 환자에 선택'},
+
+  {no:41, kind:'dial', id:'phox', en:'Phoxilium', ko:'폭실리움 (CRRT 투석액)', cat:'dial',
+   key:'phoxilium 폭실리움 crrt 투석액 phosphate 인산',
+   brand:'Phoxilium phosphate soln 5 L', codes:['XD-POXIL5'],
+   ef:'CRRT 투석액 · K+ 4 + 인산염',
+   rows:[['용량','5 L 1 BAG'],['조성','K+ 4 · 인산염 1.2 · HCO3 30']],
+   comp:[['K+','4','k4'],['인산염','1.2','k4'],['HCO3','30','']],
+   bigL:'투석', bigV:'DIA · 지시 속도',
+   warn:'인산염 함유 — 저인산혈증 환자에 선택'},
+
+  /* ─────────── PO · 흡입 (AMIS 처방 화면 2026.12.07) ───────────
+     BA = 공복(식전) · BP/TP = 식후 */
+  {no:42, kind:'po', id:'tacro', en:'Tacrobell', ko:'타크로벨(타크롤리무스)', cat:'po',
+   key:'tacrobell 타크로벨 tacrolimus 타크롤리무스 면역억제',
+   brand:'Tacrobell cap 0.5 mg / 0.25 mg', codes:['TBEL.5','TBEL.25'],
+   ef:'면역억제 · 장기이식 거부반응 예방 (TDM)',
+   rows:[['용량','0.5 mg / 0.25 mg 캡슐 1 CAP'],['투여','경구 · L-tube 개봉 현탁(즉시)']],
+   bigL:'복용', bigV:'식전 (BA)',
+   warn:'장갑 착용 · TDM·신독성·고칼륨 확인 · 자몽주스 금기'},
+
+  {no:43, kind:'po', id:'cellc', en:'Cellcept', ko:'셀셉트(마이코페놀레이트)', cat:'po',
+   key:'cellcept 셀셉트 mycophenolate 마이코페놀레이트 면역억제',
+   brand:'Cellcept cap 250 mg', codes:['CELCP250'],
+   ef:'면역억제 · 장기이식 거부반응 예방',
+   rows:[['용량','250 mg 캡슐 1 CAP'],['투여','경구 전용 — 개봉·분쇄 금기']],
+   bigL:'복용', bigV:'식전 (BA)',
+   warn:'개봉·분쇄 금기 (최기형성·분진) · L-tube 불가 시 현탁액/IV 제형 · 위장장애·백혈구↓'},
+
+  {no:44, kind:'po', id:'ursa', en:'Ursa', ko:'우루사(우르소데옥시콜산)', cat:'po',
+   key:'ursa 우루사 udca ursodeoxycholic 우르소데옥시콜산',
+   brand:'Ursa tab 100 mg', codes:['UDCA100'],
+   ef:'이담·간보호 · 담즙 분비 촉진',
+   rows:[['용량','100 mg 정 3 TAB'],['투여','09:00 / 14:00 / 19:00 · 분쇄 가능']],
+   bigL:'복용', bigV:'식후 (TP)',
+   warn:'L-tube 분쇄(Crush) 가능'},
+
+  {no:45, kind:'po', id:'legal', en:'Legalon', ko:'레가론(실리마린)', cat:'po',
+   key:'legalon 레가론 silibinin 실리마린 간보호',
+   brand:'Legalon cap 140 mg', codes:['LEGA140'],
+   ef:'간보호 · 항산화',
+   rows:[['용량','140 mg 캡슐 1 CAP'],['투여','09:00 / 19:00 · 캡슐 현탁 가능']],
+   bigL:'복용', bigV:'식후 (BP)',
+   warn:'캡슐 현탁 시 다른 약 흡착 주의'},
+
+  {no:46, kind:'po', id:'godex', en:'Godex', ko:'고덱스(간장질환제)', cat:'po',
+   key:'godex 고덱스 간장질환',
+   brand:'Godex cap', codes:['GODEX'],
+   ef:'간장질환 · 간기능 개선',
+   rows:[['용량','2 CAP'],['투여','09:00 / 19:00']],
+   bigL:'복용', bigV:'식후 (BP)',
+   warn:'캡슐형 — L-tube 분쇄 비권장'},
+
+  {no:47, kind:'po', id:'atrovent', en:'Atrovent + Mucomyst', ko:'아트로벤트+뮤코미스트 (네불라이저)', cat:'po',
+   key:'atrovent 아트로벤트 ipratropium 이프라트로피움 mucomyst 뮤코미스트 acetylcysteine 아세틸시스테인 nebulizer',
+   brand:'Atrovent-UDV neb 2 ml + Mucomyst 20% 4 ml', codes:['OA-ATR2MLRS','OA-MUCMYST'],
+   ef:'기관지확장 + 점액용해 · 흡입 혼합',
+   rows:[['혼합','Atrovent 2 ml 1 EA + Mucomyst 4 ml 1 EA'],['시간','05:00 / 11:00 / 17:00 / 23:00']],
+   bigL:'흡입', bigV:'AER Q6H',
+   warn:'네불라이저 전용 — IV·PO 절대 금지 · 눈 접촉 시 녹내장 악화 · 유황 냄새·기관지경련'}
 ];
 
 /* ─────────── 상태 ─────────── */
@@ -863,28 +1101,46 @@ function mixInfo(d, i){
 }
 
 /* ─────────── 카드 생성 ─────────── */
+function brandHtml(d){
+  if (!d.brand && !(d.codes || []).length) return '';
+  return '<div class="brand">' + (d.brand ? '<span class="bb">' + d.brand + '</span>' : '') +
+    (d.codes || []).map(c => '<span class="bc">' + c + '</span>').join('') + '</div>';
+}
+function brandKey(d){
+  return (d.en + ' ' + d.ko + ' ' + d.key + ' ' + d.ef + ' ' +
+          (d.brand || '') + ' ' + (d.codes || []).join(' ')).toLowerCase();
+}
 function build(){
   const g = $('#grid');
   g.innerHTML = '';
   DRUGS.forEach(d => {
-    if (d.kind === 'iv'){
+    if (d.kind){
       st[d.id] = {open:false, auto:false};
       const el = document.createElement('article');
-      el.className = 'card cat-iv';
+      el.className = 'card simple cat-' + d.cat;
       el.dataset.id = d.id;
-      el.dataset.cat = 'iv';
-      el.dataset.key = (d.en + ' ' + d.ko + ' ' + d.key + ' ' + d.ef).toLowerCase();
+      el.dataset.cat = d.cat;
+      el.dataset.key = brandKey(d);
+      const rows = d.rows || [['믹스', d.mix], ['용량', d.dose]];
+      const bigL = d.bigL || (d.kind === 'po' ? '복용' : d.kind === 'dial' ? '투석' : '주입');
+      const bigV = d.bigV || d.time || '';
       el.innerHTML =
         '<div class="chead"><span class="no">' + d.no + '</span>' +
         '<span class="en">' + d.en + '</span><span class="ko">' + d.ko + '</span>' +
         '<button type="button" class="star" aria-pressed="false"><span class="ic">★</span><span>내 환자</span></button></div>' +
+        brandHtml(d) +
         '<div class="ef">' + d.ef + '</div>' +
+        ((d.badges && d.badges.length) ? '<div class="bgs">' + d.badges.map(b =>
+          '<span' + ((b[1]) ? ' class="' + b[1] + '"' : '') + '>' + b[0] + '</span>').join('') + '</div>' : '') +
         '<div class="mix ivmix">' +
-          '<div class="ivrow"><b>믹스</b><span>' + d.mix + '</span></div>' +
-          '<div class="ivrow"><b>용량</b><span>' + d.dose + '</span></div>' +
+          rows.map(r => '<div class="ivrow"><b>' + r[0] + '</b><span>' + r[1] + '</span></div>').join('') +
+          ((d.stabTxt) ? '<div class="ivrow"><b>조제후</b><span>' + d.stabTxt + '</span></div>' : '') +
         '</div>' +
-        '<div class="ivtime"><span class="ivl">주입</span><b>' + d.time + '</b></div>' +
-        '<div class="ivw">' + d.warn + '</div>' +
+        (d.rule ? '<div class="rule">' + d.rule + '</div>' : '') +
+        (d.comp ? '<div class="ivcomp">' + d.comp.map(c =>
+          '<span class="' + (c[2] || '') + '"><b>' + c[0] + '</b>' + c[1] + '</span>').join('') + '</div>' : '') +
+        (bigV ? '<div class="ivtime"><span class="ivl">' + bigL + '</span><b>' + bigV + '</b></div>' : '') +
+        (d.warn ? '<div class="ivw">' + d.warn + '</div>' : '') +
         '<div class="trow"><button type="button" class="tbtn" title="교체·종료 예정 시각 설정">' +
           '<span class="ic">⏱</span><span class="tl">교체 예정</span></button>' +
           '<div class="tmenu" hidden></div></div>';
@@ -905,12 +1161,13 @@ function build(){
     el.className = 'card cat-' + d.cat;
     el.dataset.id = d.id;
     el.dataset.cat = d.cat;
-    el.dataset.key = (d.en + ' ' + d.ko + ' ' + d.key + ' ' + d.ef).toLowerCase();
+    el.dataset.key = brandKey(d);
     el.innerHTML =
       '<div class="chead"><span class="no">' + d.no + '</span>' +
       '<span class="en">' + d.en + '</span><span class="ko">' + d.ko + '</span>' +
       '<span class="cv">▾</span>' +
       '<button type="button" class="star" aria-pressed="false"><span class="ic">★</span><span>내 환자</span></button></div>' +
+      brandHtml(d) +
       '<div class="ef">' + d.ef + '</div>' +
       '<div class="mix"><b>믹스</b><span class="mt"></span><span class="mc"></span><span class="sw"></span></div>' +
       (d.concs.length > 1 ? '<div class="chips" data-role="concs"></div>' : '') +
@@ -1023,7 +1280,7 @@ function syncStar(){
 
 /* ─────────── 카드 갱신 ─────────── */
 function render(d){
-  if (d.kind === 'iv') return;
+  if (d.kind) return;
   const s = st[d.id], R = refs[d.id], wt = state.wt;
   const cm = concML(d, s.ci);
   const conc = d.concs[s.ci];
@@ -1031,8 +1288,8 @@ function render(d){
 
   // 믹스 수액 · 농도 · 수액변경
   const mi = mixInfo(d, s.ci);
-  R.mt.textContent = mi.s;
-  R.mc.textContent = mi.conc;
+  R.mt.textContent = d.mixTxt || mi.s;
+  R.mc.textContent = d.mcTxt || mi.conc;
   R.sw.textContent = mi.sw;
   R.sw.hidden = !mi.sw;
 
@@ -1121,7 +1378,7 @@ function renderSteps(d){
   const cur = num(s.rate);
   R.srows.classList.toggle('fine', fine);
 
-  R.ph.innerHTML = '미니도즈 → 맥스도즈 · <b>' + concLabel(d, s.ci) + '</b>' +
+  R.ph.innerHTML = '미니도즈 → 맥스도즈 · <b>' + (d.concHead || concLabel(d, s.ci)) + '</b>' +
     (rng.kg ? ' · <b>' + wt + ' kg</b>' : '') + ' · 행을 탭하면 펌프에 입력';
 
   R.srows.innerHTML = list.map((dose, i) => {
@@ -1147,7 +1404,7 @@ function setFine(on){
     b.classList.toggle('on', sel);
     b.setAttribute('aria-pressed', sel ? 'true' : 'false');
   });
-  DRUGS.forEach(d => { if (st[d.id] && st[d.id].open && d.kind !== 'iv') renderSteps(d); });
+  DRUGS.forEach(d => { if (st[d.id] && st[d.id].open && !d.kind) renderSteps(d); });
 }
 function setOpen(d, on, auto){
   const s = st[d.id], R = refs[d.id];
@@ -1221,11 +1478,19 @@ function applyFilter(){
 
   // 검색 결과가 1~2개로 좁혀지면 단계별 용량표를 바로 펼침
   if (state.q && shown >= 1 && shown <= 2){
-    shownDrugs.forEach(d => { if (d.kind !== 'iv' && !st[d.id].open) setOpen(d, true, true); });
+    shownDrugs.forEach(d => { if (!d.kind && !st[d.id].open) setOpen(d, true, true); });
   } else {
-    DRUGS.forEach(d => { if (d.kind !== 'iv' && st[d.id].open && st[d.id].auto) setOpen(d, false, false); });
+    DRUGS.forEach(d => { if (!d.kind && st[d.id].open && st[d.id].auto) setOpen(d, false, false); });
   }
-  $('#ivNote').hidden = !shownDrugs.some(d => d.kind === 'iv');
+  const ks = new Set(shownDrugs.map(d => d.kind).filter(Boolean));
+  let note = '';
+  if (ks.has('iv')) note += '<b>일반 IV</b>는 표준 기준 · 최종 희석·볼륨은 원내 약전/처방 확인';
+  if (ks.has('dial')) note += (note ? ' · ' : '') + '<b>IV·투석</b>은 원내 지시 속도·전해질 구성 확인';
+  if (ks.has('po')) note += (note ? ' · ' : '') + '<b>PO·흡입</b>은 식전·식후와 L-tube 가능 여부 확인';
+  const ivn = $('#ivNote');
+  ivn.innerHTML = note;
+  ivn.hidden = !note;
+  $('#dialNote').hidden = !(ks.has('dial') && (state.cat === 'dial' || (state.q && shown <= 3)));
 
   let msg = $('#grid .empty');
   if (!shown){
@@ -1280,6 +1545,10 @@ function wireTimer(d, el){
   const ttl = tbtn.querySelector('.tl');
   const presets = d.kind === 'iv'
     ? [[30, '30분'], [60, '1시간'], [120, '2시간']]
+    : d.kind === 'po'
+    ? [[360, '6시간'], [480, '8시간'], [720, '12시간']]
+    : d.kind === 'dial'
+    ? [[240, '4시간'], [720, '12시간']]
     : [[720, '12시간'], [1440, '24시간']];
   tmenu.innerHTML = presets.map(p =>
       '<button type="button" class="tchip" data-min="' + p[0] + '">' + p[1] + '</button>').join('') +
@@ -1354,24 +1623,24 @@ const ALIAS = {
   cis:   ['cisatracurium','nimbex','시스아트라큐리움','시스아트라큐리움베실산염','님벡스','시스아트'],
   dobu:  ['dobutamine','dobutrex','도부타민','도부타민염산염','이노맥'],
   dopa:  ['dopamine','intropin','도파민','도파민염산염','이노판'],
-  epi:   ['epinephrine','adrenaline','에피네프린','에피네프린염산염','아드레날린','epi'],
+  epi:   ['epinephrine','adrenaline','에피네프린','에피네프린염산염','아드레날린','epi','xaepin1'],
   esmo:  ['esmolol','brevibloc','에스몰롤','에스몰롤염산염','브레비블록'],
-  fent:  ['fentanyl','fentanyl citrate','펜타닐','펜타닐시트레이트','펜타닐구연산염','fent'],
+  fent:  ['fentanyl','fentanyl citrate','펜타닐','펜타닐시트레이트','펜타닐구연산염','fent','xafn50'],
   hep:   ['heparin','heparin sodium','헤파린','헤파린나트륨','hep'],
   hydro: ['hydromorphone','dilaudid','히드로몰폰','히드로몰폰염산염','달리드','딜라우디드'],
-  ket:   ['ketamine','ketalar','케타민','케타민염산염','케타라','ket'],
+  ket:   ['ketamine','ketalar','케타민','케타민염산염','케타라','ket','xvktm500'],
   mor:   ['morphine','morphine sulfate','모르핀','모르핀황산염','몰핀','mor'],
   norepi:['norepinephrine','noradrenaline','levophed','norpin','노르핀','노르에피네프린','노르아드레날린','레보펠','norepi','norad'],
   phenyl:['phenylephrine','neosynephrine','페닐레프린','페닐레프린염산염','네오시네프린','페닐에프린'],
-  prop:  ['propofol','fresofol','diprivan','프로포폴','프레조폴','디프리반','프로포폴유제'],
-  ins:   ['insulin','regular insulin','humulin','novolin','인슐린','레귤러인슐린','휴물린','노보린'],
-  remi:  ['remifentanil','ultiva','ultian','레미펜타닐','레미펜타닐염산염','울티바','울티안'],
+  prop:  ['propofol','fresofol','fresofol mct','fresofolmct','diprivan','프로포폴','프레조폴','디프리반','프로포폴유제','xv2frmct1g'],
+  ins:   ['insulin','regular insulin','humulin','humulin r','novolin','인슐린','레귤러인슐린','휴물린','노보린','xvhr10'],
+  remi:  ['remifentanil','ultiva','ultian','remiva','레미펜타닐','레미펜타닐염산염','레미바','울티바','울티안','xvremva5'],
   rocu:  ['rocuronium','esmeron','rocumeron','로쿠로늄','로쿠로늄브롬화물','에스메론','로쿠메론'],
   vecu:  ['vecuronium','norcuron','베쿠로늄','베쿠로늄브롬화물','베카론','노큐론'],
   vanc:  ['vancomycin','vancomycin hcl','반코마이신','반코마이신염산염','반코','vanco'],
   tazo:  ['piperacillin','tazobactam','piperacillin tazobactam','tazoperan','tazocin','타조페란','피페라실린','타조박탐','타조신','piptazo'],
   mero:  ['meropenem','meropen','메로페넴','메로페넴삼수화물','메로펜'],
-  cefe:  ['cefepime','maxipime','세페핌','세페핌염산염','맥시핌'],
+  cefe:  ['cefepime','maxipime','세페핌','세페핌염산염','맥시핌','xvmaxi1g'],
   ceft:  ['ceftriaxone','rocephin','세프트리악손','세프트리악손나트륨','로세핀'],
   levo:  ['levofloxacin','cravit','레보플록사신','레보플록사신수화물','크라비트'],
   coli:  ['colistin','colistimethate','콜리스틴','콜리스틴메테이트','콜리스틴나트륨','콜리스'],
@@ -1380,7 +1649,22 @@ const ALIAS = {
   kcl:   ['kcl','potassium chloride','potassium','염화칼륨','염화칼륨주','칼륨','케이씨엘'],
   mgso4: ['mgso4','magnesium sulfate','magnesium','황산마그네슘','마그네슘'],
   cagl:  ['calcium gluconate','calcium','글루콘산칼슘','칼슘글루코네이트','칼슘'],
-  alb:   ['albumin','알부민','알부민주'],
+  alb:   ['albumin','gcalbumin','gc albumin','알부민','알부민주','xt20al100'],
+  combiflex: ['combiflex','콤비플렉스','tamipool','타미풀','xbcom10c','xvtmpool'],
+  eraxis:['eraxis','anidulafungin','에락시스','아니둘라펀긴','xveras100'],
+  panto: ['pantoloc','pantoprazole','판토록','판토프라졸','xvpanto40'],
+  methy: ['methysol','methylprednisolone','메치솔','메틸프레드니솔론','xvmpd125'],
+  futhan:['futhan','nafamostat','후탄','나파모스타트','xvfuth50'],
+  bivo:  ['sodium bicarbonate','bicarbonate','비본','중탄산나트륨','탄산수소나트륨','xbivon20','xabivon20'],
+  hemo:  ['hemosol','hemosol b0','헤모졸','xdhms5l'],
+  prisma:['prismasol','prismasol 4','프리즈마졸','xd4prism5l'],
+  phox:  ['phoxilium','폭실리움','xdpoxil5'],
+  tacro: ['tacrobell','tacrolimus','타크로벨','타크롤리무스','tbel5','tbel25','tbel'],
+  cellc: ['cellcept','mycophenolate','셀셉트','마이코페놀레이트','celcp250'],
+  ursa:  ['ursa','udca','ursodeoxycholic','우루사','우르소데옥시콜산','udca100'],
+  legal: ['legalon','silibinin','레가론','실리마린','lega140'],
+  godex: ['godex','godex cap','고덱스'],
+  atrovent: ['atrovent','ipratropium','mucomyst','acetylcysteine','아트로벤트','이프라트로피움','뮤코미스트','아세틸시스테인','oaatr2mlrs','oamucomyst'],
   furo:  ['furosemide','lasix','푸로세미드','라식스','후로세미드']
 };
 
@@ -1454,7 +1738,8 @@ function matchDrugs(raw){
   const pairs = [];
   for (let i = 0; i < tokens.length - 1; i++) pairs.push(tokens[i] + tokens[i + 1]);
   return DRUGS.filter(d => {
-    const list = (ALIAS[d.id] || [d.en, d.ko]).map(ocrNorm);
+    const codes = (d.codes || []).map(c => c.replace(/[^a-z0-9가-힣]/gi, ''));
+    const list = (ALIAS[d.id] || [d.en, d.ko]).concat(codes).map(ocrNorm);
     return list.some(a => aliasHit(d.id, a, tokens, compact, pairs));
   });
 }
