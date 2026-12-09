@@ -436,6 +436,13 @@
     h1 .by{font-size:.5rem; padding:2px 5px; letter-spacing:.35px}
     a.cpr{font-size:.72rem; padding:6px 8px}
   }
+#micMsg{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#20242e;color:#fff;
+  padding:9px 14px;border-radius:10px;font-size:13px;z-index:99;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#micBtn.listening{animation:micpulse 1s infinite;border-color:#e5484d;color:#e5484d}
+@keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.45)}50%{box-shadow:0 0 0 6px rgba(229,72,77,0)}}
+#rxNote{margin:14px 0 4px}
+#rxNote .linkmore{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:1px 2px}
+#rxgrid .card.simple .no{font-size:10px;letter-spacing:-.02em}
 </style>
 </head>
 <body>
@@ -466,10 +473,15 @@
   <button type="button" id="scanBtn" class="scanbtn" title="모니터·약 라벨 사진으로 약물 찾기 · Ctrl+V 붙여넣기 · 끌어다 놓기">
     <span class="ico">📷</span>사진 스캔
   </button>
+  <button type="button" id="micBtn" class="scanbtn mic" title="음성으로 약 이름 찾기 (verbal order)">
+    <span class="ico">🎤</span><span class="micl">음성</span>
+  </button>
+  <div id="micMsg" hidden></div>
   <input type="file" id="scanFile" accept="image/*" hidden>
   <div class="filters" id="filters">
     <button data-cat="star" id="starFilter" title="★ 표시한 약물만 보기">★ 내 환자 (<b id="starN">0</b>)</button>
     <button id="starReset" class="reset" hidden>초기화</button>
+    <button type="button" id="shareBtn" class="reset" title="지금 ★ 내 환자·체중·속도를 링크로 복사 (폰 → PC)">🔗 링크 복사</button>
     <button data-cat="all" class="on">전체 47</button>
     <button data-cat="pressor">승압·심혈관</button>
     <button data-cat="sed">진정·진통</button>
@@ -511,6 +523,8 @@
 </div>
 
 <main class="wrap" id="grid"></main>
+<p class="ivnote wrap" id="rxNote" hidden></p>
+<main class="wrap" id="rxgrid" hidden></main>
 
 <footer class="wrap">
   <b>카드 탭 → 단계별 용량표 · 표의 행 탭 → 펌프 속도 입력</b><br>
@@ -730,6 +744,38 @@ const DRUGS = [
    steps:[10, 20, 30, 40, 50, 60, 100],
    fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
    note:'중심정맥관 전용 · 필터·차광·혈당 모니터링'},
+
+  /* ── 2026-12-09 처방화면 추가 3종 (실제 믹스 기준) ── */
+  {no:48, id:'nicard', en:'Perdipine (nicardipine)', ko:'페르디핀(니카르디핀)', cat:'pressor',
+   key:'nicardipine nicard 페르디핀 니카르디핀 카르디핀 perdipine',
+   ef:'혈압강하 · 칼슘채널차단 (급성 고혈압)',
+   bu:'mcg',
+   concs:[{a:50, au:'mg', v:125, dil:'D5W', tag:'표준', extra:' (10mg 5 AMP)', sw:'NS 가능'}],
+   rng:{min:0.3, max:3, du:'mcg/kg/min', kg:true, per:'min'},
+   steps:[0.3, 0.5, 0.7, 1, 1.5, 2, 2.5, 3],
+   fine:[0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.5, 1.8, 2, 2.5, 3],
+   note:'400 mcg/ml · 0.3 = 2.79 · 0.7 = 6.51 mL/hr (@62kg) · 반사빈택·두통'},
+
+  {no:49, id:'dilt', en:'Herben (diltiazem)', ko:'헤르벤(딜티아젬)', cat:'pressor',
+   key:'diltiazem dilt 헤르벤 딜티아젬 herben',
+   ef:'심박수·혈압 조절 · 칼슘채널차단',
+   bu:'mcg',
+   concs:[{a:100, au:'mg', v:100, dil:'D5W', tag:'표준', extra:' (50mg 2 AMP)', sw:'NS 가능'}],
+   rng:{min:1, max:5, du:'mcg/kg/min', kg:true, per:'min'},
+   steps:[1, 1.5, 2, 2.5, 3, 4, 5],
+   fine:[1, 1.2, 1.5, 1.8, 2, 2.5, 3, 3.5, 4, 4.5, 5],
+   note:'1000 mcg/ml = 1 mg/ml · 1 = 3.72 mL/hr (@62kg) · 서맥·저혈압 주의'},
+
+  {no:50, id:'dexmed', en:'Precedex premix (dexmedetomidine)', ko:'프리세덱스(덱스메데토미딘)', cat:'sed',
+   key:'precedex dexmedetomidine dexmed 프리세덱스 덱스메데토미딘 데스메데토미딘',
+   ef:'진정제 · α2 작동 (삽관 환자 진정)',
+   bu:'mcg',
+   concs:[{a:400, au:'mcg', v:100, dil:'원액', tag:'premix 400 mcg/100 ml'}],
+   rng:{min:0.2, max:1.4, du:'mcg/kg/hr', kg:true, per:'hr'},
+   steps:[0.2, 0.3, 0.4, 0.5, 0.7, 1, 1.4],
+   fine:[0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.4],
+   note:'4 mcg/ml · 0.3 = 4.65 mL/hr (@62kg) · 서맥·저혈압'},
+
 
   /* ─────────── 일반 IV · 항생제 · 전해질 (표준 기준) ───────────
      지속주입이 아닌 1회·간헐 투여약. 계산기 대신 믹스·용량·주입시간·주의를 보여줌.
@@ -993,9 +1039,633 @@ const DRUGS = [
    bigL:'흡입', bigV:'AER Q6H',
    warn:'네불라이저 전용 — IV·PO 절대 금지 · 눈 접촉 시 녹내장 악화 · 유황 냄새·기관지경련'}
 ];
+/* ─────────── 약전 전체 목록 (전자의약품집 성분명 기준) ───────────
+   형식: 성분명|한글명|제형|계열|보관(r 냉장 · rd 냉장차광 · d 차광 · f 냉동)|조제·투여|주의
+   첫 화면에는 뜨지 않고, 검색·필터·★ 내 환자에서만 카드로 만들어집니다. */
+const RX_RAW = `abatacept|아바타셉트|주사|면역|rd||
+abciximab||주사|혈액응고|r||
+acyclovir||경구|항감염|r||
+adalimumab|아달리무맙|주사|생물학제제|rd||
+aflibercept||주사|항암|rd||
+agalsidase alfa||주사|효소|r||
+agalsidase beta||주사|효소|r||
+agkistrodon antivenin||주사|생물학제제|rd||
+alirocumab||주사|심혈관|rd||
+allergen extract||주사|알레르기|r||
+alprostadil||주사|심혈관|rd||
+amifampridine||경구|중추신경|rd||
+amivantamab||주사|항암|rd||
+amoxicillin|아목시실린|경구|항감염|r||
+amoxicillin/clavulanate|아목시실린클라불라네이트|경구|항감염|r||
+amphotericin b|암포테리신B|외용/주사|항감염|rd||
+amphotericin b liposomal|암포테리신B 리포좀|주사|항감염|r||
+anakinra||주사|생물학제제|rd||
+anidulafungin|아니둘라펀긴|주사|항감염|r|재구성 AQ 30ml · NS 100ml / 90분 · 실온 24h (냉장 금지)|1.1 mg/min 이하
+anti-d immunoglobulin||주사|생물학제제|r||
+anti-thymocyte globulin||주사|생물학제제|rd||
+antithrombin III||주사|혈액응고|r||
+aprotinin/fibrinogen/thrombin||외용|혈액응고|f||
+atezolizumab||주사|항암|rd||
+atosiban||주사|자궁이완|rd||
+avalglucosidase alfa||주사|효소|r||
+avelumab||주사|항암|rd||
+basiliximab||주사|생물학제제|rd||
+bcg||주사|항감염|rd||
+bcg vaccine||주사|항감염|rd||
+beclomethasone/formoterol||외용|호흡기|r||
+belantamab mafodotin||주사|항암|r||
+belimumab||주사|생물학제제|rd||
+benralizumab||주사|호흡기|rd||
+benzoyl peroxide/clindamycin||외용|피부|rd||
+berahyaluronidase alfa||주사|효소|rd||
+bevacizumab||주사|항암|rd||
+bimekizumab||주사|생물학제제|rd||
+bleomycin||주사|항암|r||
+blinatumomab||주사|항암|rd||
+brentuximab vedotin||주사|항암|rd||
+brodalumab||주사|피부|rd||
+bromocriptine||경구|중추신경|rd||
+burosumab||주사|내분비|rd||
+busulfan||주사|항암|r||
+carfilzomib||주사|항암|rd||
+carglumic acid||경구|대사|rd||
+carmustine||주사|항암|rd||
+caspofungin|카스포펀긴|외용/주사|항감염|r|재구성 AQ·NS 10.5ml · NS 100–150ml / 60분 · 실온 24h|최대 0.5 mg/ml
+cefadroxil||경구|항감염|rd||
+cefiderocol|세피데로콜|주사|항감염|rd||
+cefpodoxime||경구|항감염|r||
+ceftazidime|세프타지딤|외용|항감염|rd||
+ceftolozane/tazobactam|세프톨로잔타조박탐|주사|항감염|rd||
+ceruminal water||외용|이비인후|r||
+cetuximab||주사|항암|r||
+chlorambucil||경구|항암|r||
+chondroitin sulfate sodium||주사|안과|r||
+chorionic gonadotropin||주사|내분비|rd||
+cladribine||주사|항암|rd||
+clascoterone||외용|피부|r||
+clostridium botulinum toxin||주사|근이완|r||
+dacarbazine|다카르바진|주사|항암|rd||
+dactinomycin||주사|항암|rd||
+daptomycin|답토마이신|주사|항감염|r|재구성 NS 7ml(350mg)·10ml(500mg) · NS 50ml / 30분 · Direct IV 2분 · 실온 12h 냉장 48h|
+daratumumab||주사|항암|rd||
+darbepoetin alfa||주사|조혈|rd||
+daunorubicin liposomal||주사|항암|rd||
+denosumab||주사|내분비|rd||
+desmopressin acetate||주사|내분비|r||
+dexamethasone|덱사메타손|외용/경구|안과|r||
+dinoprostone||외용|자궁수축|f||
+dinutuximab beta||주사|항암|rd||
+docetaxel||주사|항암|rd||
+dostarlimab||주사|항암|rd||
+doxorubicin hcl||주사|항암|rd||
+doxycycline hyclate|독시사이클린|경구/주사|항감염|rd|D5W 100ml / 1시간 · Direct IV 2분|
+dpt vaccine||주사|백신|rd||
+dtp/hepatitis b vaccine||주사|백신|rd||
+dpt/polio vaccine||주사|백신|rd||
+dt vaccine||주사|백신|rd||
+dulaglutide||주사|내분비|rd||
+dupilumab||주사|생물학제제|rd||
+durvalumab||주사|항암|rd||
+eculizumab||주사|생물학제제|rd||
+eflapegrastim||주사|조혈|rd||
+elosulfase alfa||주사|효소|rd||
+elranatamab||주사|항암|rd||
+enfortumab vedotin||주사|항암|rd||
+epcoritamab||주사|항암|rd||
+epirubicin hcl||주사|항암|rd||
+eptacog alfa (activated)||주사|혈액응고|rd||
+estriol/lactobacillus||외용|내분비|r||
+etanercept||주사|생물학제제|rd||
+evolocumab||주사|심혈관|rd||
+faricimab||주사|안과|rd||
+fibrinogen||주사|혈액응고|r||
+fibrinogen/thrombin/calcium||외용|혈액응고|r||
+filgrastim||주사|조혈|rd||
+fludrocortisone acetate||경구|내분비|r||
+follitropin||주사|내분비|rd||
+follitropin alfa||주사|내분비|rd||
+follitropin alfa/urofollitropin||주사|내분비|rd||
+follitropin beta||주사|내분비|rd||
+follitropin delta||주사|내분비|rd||
+fosaprepitant||주사|소화기|r||
+fosphenytoin sodium||주사|중추신경|r||
+fremanezumab||주사|중추신경|rd||
+fulvestrant||주사|항암|rd||
+galcanezumab||주사|중추신경|rd||
+ganciclovir|간시클로비르|외용|안과|r|재구성 AQ 10ml · NS 100ml / 1시간 · 실온 12h (냉장 금지) · 냉장 희석 후 24h|최대 10 mg/ml · 세포독성
+gemcitabine||주사|항암|r||
+gemtuzumab ozogamicin||주사|항암|rd||
+gentamicin sulfate/steroid||외용|안과|r||
+glatiramer acetate||주사|생물학제제|rd||
+glofitamab||주사|항암|rd||
+glucagon|글루카곤|주사|내분비|r||
+glucarpidase||주사|해독제|r||
+glucose/glycerin||외용|안과|r||
+golimumab||주사|생물학제제|rd||
+growth hormone||주사|내분비|rd||
+guselkumab||주사|생물학제제|rd||
+haemophilus b conjugate vaccine||주사|백신|r||
+hantan virus vaccine||주사|백신|rd||
+hepatitis a antigen vaccine||주사|백신|rd||
+hepatitis b immunoglobulin||주사|면역글로불린|r||
+hepatitis b surface antigen vaccine||주사|백신|r||
+hpv vaccine||주사|백신|rd||
+htk solution||외용|장기보존액|r||
+human blood coagulation factor VIII||주사|혈액응고|rd||
+human chorionic gonadotropin||주사|내분비|rd||
+human fibrinogen/human thrombin||외용|혈액응고|||
+human immunoglobulin||주사|면역글로불린|rd||
+hyaluronate sodium||주사|근골격|rd||
+hyaluronate sodium (ophthalmic)||주사|안과|rd||
+hyaluronidase||주사|효소|r||
+hydrocortisone/hydrocortisone acetate||외용|피부|r||
+icatibant||주사|유전질환|r||
+idarucizumab||주사|해독제|rd||
+idursulfase||주사|효소|r||
+idursulfase beta||주사|효소|rd||
+imiglucerase||주사|효소|r||
+indocyanine green||주사|진단|rd||
+infliximab||주사|생물학제제|r||
+influenza vaccine||주사|백신|rd||
+inotuzumab ozogamicin||주사|항암|rd||
+insulin aspart(30%)/insulin aspart||주사|내분비|r||
+insulin aspart/insulin degludec||주사|내분비|rd||
+insulin degludec/liraglutide||주사|내분비|rd||
+insulin glargine/lixisenatide||주사|내분비|rd||
+insulin lispro(25%)/insulin lispro||주사|내분비|rd||
+insulin lispro(50%)/insulin lispro||주사|내분비|rd||
+interferon beta-1a||주사|생물학제제|rd||
+ipilimumab||주사|항암|rd||
+irinotecan (liposomal)||주사|항암|rd||
+isavuconazole|이사부코나졸|주사|항감염|r|재구성 AQ 5ml · NS 250ml / 60분 · 실온 6h 냉장 24h|
+ixekizumab||주사|생물학제제|rd||
+japanese encephalitis vaccine||주사|백신|rd||
+l-asparaginase||주사|항암|r||
+lanadelumab||주사|유전질환|rd||
+lanreotide acetate||주사|내분비|r||
+laronidase||주사|효소|r||
+larotrectinib||경구|항암|rd||
+latanoprost||외용|안과|rd||
+latanoprostene bunod||외용|안과|r||
+lebrikizumab||주사|생물학제제|rd||
+lecanemab||주사|중추신경|rd||
+leucovorin||주사|해독제|rd||
+leuprorelin acetate||주사|내분비|r||
+lipegfilgrastim||주사|조혈|rd||
+liraglutide||주사|내분비|rd||
+lorazepam|로라제팜|주사|중추신경|rd||
+lung surfactant preparation||주사|호흡기|rd||
+lurbinectedin||주사|항암|r||
+luspatercept||주사|조혈|r||
+melphalan||경구|항암|rd||
+meningococcal vaccine||주사|백신|rd||
+menotropin||주사|내분비|rd||
+mepolizumab||주사|생물학제제|rd||
+methoxy polyethylene glycol-epoetin beta||주사|조혈|rd||
+methylergometrine maleate||주사|자궁수축|rd||
+mirvetuximab soravtansine||주사|항암|rd||
+mitomycin c||외용|항감염|rd||
+mmr vaccine||주사|백신|rd||
+mogamulizumab||주사|항암|rd||
+mosunetuzumab||주사|항암|rd||
+multivitamins||경구/주사|비타민|rd||
+multivitamins with minerals||주사|비타민|rd||
+natalizumab||주사|생물학제제|rd||
+netarsudil||외용|안과|r||
+nicorandil||주사|심혈관|r||
+nirsevimab||주사|면역글로불린|rd||
+nitisinone||경구|대사|r||
+nivolumab||주사|항암|rd||
+nusinersen||주사|중추신경|r||
+nystatin||외용|항감염|rd||
+obinutuzumab||주사|항암|rd||
+ocrelizumab||주사|생물학제제|rd||
+octreotide|옥트레오타이드|주사|내분비|rd||
+omalizumab||주사|알레르기|rd||
+omidenepag isopropyl||외용|안과|r||
+oxytocin|옥시토신|주사|자궁수축|r||
+paclitaxel||경구|항암|rd||
+palivizumab||주사|면역글로불린|r||
+pegaspargase||주사|항암|r||
+pegcetacoplan||주사|혈액|r||
+pegfilgrastim||주사|조혈|rd||
+peggrastim||주사|조혈|rd||
+pegvisomant||주사|내분비|rd||
+pembrolizumab||주사|항암|rd||
+pemetrexed||주사|항암|rd||
+pertuzumab||주사|항암|r||
+pertuzumab/trastuzumab||주사|항암|rd||
+phentolamine mesylate|펜톨아민|주사|심혈관|rd||
+pneumococcal vaccine||주사|백신|rd||
+polatuzumab vedotin||주사|항암|rd||
+poliovirus vaccine (inactivated)||주사|백신|rd||
+povidone iodine||외용|항감염|r||
+proparacaine hcl||외용|안과|rd||
+purified VIC capsular polysaccharide||주사|백신|rd||
+ramucirumab||주사|항암|rd||
+ranibizumab||주사|안과|rd||
+rasburicase||주사|통풍|r||
+ravulizumab||주사|생물학제제|rd||
+recombinant human epidermal growth factor||외용|세포증식|r||
+recombinant human erythropoietin||주사|조혈|r||
+reslizumab||주사|알레르기|rd||
+respiratory syncytial virus vaccine||주사|백신|rd||
+ribociclib||경구|항암|r||
+rilpivirine||주사|항감염|r||
+risankizumab||주사|생물학제제|rd||
+risdiplam||경구|중추신경|r||
+rituximab||주사|항암|rd||
+romiplostim||주사|조혈|r||
+romosozumab||주사|내분비|rd||
+ropeginterferon alfa-2b||주사|조혈|rd||
+rota virus vaccine||경구|백신|rd||
+sacituzumab govitecan||주사|항암|rd||
+sargramostim||주사|조혈|rd||
+satralizumab||주사|생물학제제|rd||
+secukinumab||주사|생물학제제|rd||
+semaglutide||주사|내분비|rd||
+shohl's solution||경구|전해질|r||
+siltuximab||주사|항암|rd||
+sirolimus||경구|면역억제|r||
+sodium benzoate||주사|대사|r||
+somapacitan||주사|내분비|rd||
+sotatercept||주사|항암|rd||
+special PN||주사|영양|r||
+spesolimab||주사|생물학제제|rd||
+streptococcus pyogenes||주사|항암|r||
+streptozocin||주사|항암|rd||
+sulprostone||주사|자궁수축|r||
+susoctocog alfa||주사|혈액응고|r||
+suxamethonium chloride||주사|근이완|r||
+tafasitamab||주사|항암|rd||
+tafluprost||외용|안과|rd||
+tafluprost/timolol||외용|안과|r||
+talquetamab||주사|항암|rd||
+teclistamab||주사|항암|rd||
+teriparatide||주사|내분비|r||
+terlipressin acetate|테를리프레신|주사|심혈관|r||
+testosterone enanthate||주사|내분비|rd||
+tetanus immunoglobulin||주사|면역글로불린|r||
+tezepelumab||주사|호흡기|rd||
+thiotepa||주사|항암|rd||
+thrombin/gelatin||외용|혈액응고|r||
+thyrotropin alfa||주사|내분비|r||
+tirzepatide||주사|내분비|rd||
+tisagenlecleucel||주사|항암|f||
+tislelizumab||주사|항암|rd||
+tixagevimab+cilgavimab||주사|항감염|rd||
+tobramycin||외용|안과|rd||
+tocilizumab||주사|생물학제제|rd||
+tofersen||주사|중추신경|rd||
+trabectedin||주사|항암|r||
+trafermin||외용|세포증식|r||
+tralokinumab||주사|생물학제제|rd||
+trametinib||경구|항암|rd||
+trastuzumab||주사|항암|r||
+trastuzumab deruxtecan||주사|항암|rd||
+trastuzumab emtansine||주사|항암|rd||
+tremelimumab||주사|항암|rd||
+trientine hcl||경구|해독제|r||
+triptorelin acetate||주사|내분비|r||
+tuberculin ppd||주사|진단|rd||
+ustekinumab||주사|생물학제제|rd||
+vaccinia immunoglobulin||주사|면역글로불린|r||
+valganciclovir||경구|항감염|r||
+varicella virus (live attenuated)||주사|백신|rd||
+varicella virus (recombinant)||주사|백신|rd||
+varicella zoster immunoglobulin||주사|면역글로불린|r||
+vasopressin|바소프레신|주사|내분비|r||
+vedolizumab||주사|생물학제제|rd||
+velaglucerase alfa||주사|효소|r||
+vinblastine sulfate||주사|항암|rd||
+vincristine sulfate||주사|항암|rd||
+vinorelbine||주사|항암|rd||
+viscum album (fraxini)||주사|항암|rd||
+vosoritide||주사|내분비|rd||
+zolbetuximab||주사|항암|rd||
+5-aminolevulinic acid hcl||경구|항암|d||
+5-fluorouracil||외용/주사|항감염|d||
+5-hydroxytryptophan||경구|미분류|d||
+PN with fat (central)||주사|영양|d||
+acamprosate calcium||경구|중추신경|d||
+acetaminophen/ibuprofen||경구|중추신경|d||
+acetazolamide||경구|중추신경|d||
+acetylcysteine||외용/주사|호흡기|d||
+afloqualone||경구|근이완|d||
+alectinib||경구|항암|d||
+alendronate||경구|내분비|d||
+alendronate/cholecalciferol||경구|내분비|d||
+alfacalcidol||경구|비타민|d||
+alitretinoin||경구|비타민|d||
+alprazolam||경구|중추신경|d||
+alteplase|알테플라제|주사|혈액응고|d||
+ambroxol hcl||주사|호흡기|d||
+aminophylline||주사|호흡기|d||
+amlodipine||경구|심혈관|d||
+amlodipine/losartan||경구|심혈관|d||
+anagrelide||경구|혈액|d||
+apraclonidine hcl||외용|안과|d||
+argatroban|아르가트로반|주사|혈액응고|d||
+aripiprazole||주사/경구|중추신경|d||
+arotinolol hcl||경구|심혈관|d||
+arsenic trioxide|삼산화비소|주사|항암|d||
+articaine hcl/epinephrine||주사|마취|d||
+ascorbic acid||경구/주사|비타민|d||
+atropine sulfate hydrate||외용|안과|d||
+atropine sulfate|아트로핀|주사|항콜린|d||
+azathioprine|아자티오프린|경구|면역억제|d||
+azelastine hcl||경구|항히스타민|d||
+azilsartan medoxomil||경구|심혈관|d||
+baclofen|바클로펜|주사|근이완|d||
+bedaquiline||경구|항감염|d||
+belotecan||주사|항암|d||
+bendamustine hcl||주사|항암|d||
+benzbromarone||경구|통풍|d||
+benzethonium chloride||외용|소독|d||
+benztropine mesylate||경구|중추신경|d||
+betahistine hcl||경구|중추신경|d||
+bimatoprost||외용|안과|d||
+bimatoprost/timolol||외용|안과|d||
+bortezomib|보르테조밉|주사|항암|d||
+brimonidine tartrate/timolol||외용|안과|d||
+budesonide|부데소니드|외용|호흡기|d||
+buspirone hcl||경구|중추신경|d||
+cabergoline||경구|내분비|d||
+carbamazepine||경구|중추신경|d||
+carbetocin||주사|자궁수축|d||
+carboplatin||주사|항암|d||
+carvedilol||경구|심혈관|d||
+cefaclor||경구|항감염|d||
+cefdinir||경구|항감염|d||
+cefditoren pivoxil||경구|항감염|d||
+cefotetan|세포테탄|주사|항감염|d|재구성 9.7ml · NS 50–100ml / 30분 · Direct IV 3–5분 · 실온 24h 냉장 48h|IM lidocaine
+ceftazidime/avibactam|세프타지딤아비박탐|주사|항감염|d||
+cerebrolysin concentrate||주사|중추신경|rd||
+cetrorelix||주사|내분비|rd||
+chloral hydrate||경구|중추신경|rd||
+chlorpromazine hcl||경구|중추신경|d||
+cholecalciferol||경구|비타민|d||
+cilnidipine||경구|심혈관|d||
+cimetropium bromide||주사|소화기|d||
+ciprofloxacin|시프로플록사신|경구|항감염|d|premix 100–200ml / 60분 이상|
+cisplatin||주사|항암|d||
+citicoline||경구|중추신경|d||
+clarithromycin|클래리트로마이신|경구|항감염|d||
+clindamycin|클린다마이신|주사|항감염|d|NS 50ml / 10–60분 · 희석 냉장 48h|IM 가능 · 최대 18 mg/ml
+clonazepam|클로나제팜|경구|중추신경|d||
+clonidine hcl||경구|심혈관|d||
+clozapine||경구|중추신경|d||
+colchicine||경구|통풍|d||
+cyanocobalamin||주사|비타민|rd||
+cyanocobalamin/cyproheptadine||경구|비타민|d||
+cyclosporine|사이클로스포린|외용/주사|안과|d||
+cytarabine|시타라빈|주사|항암|d||
+danazol||경구|내분비|d||
+dantrolene sodium hydrate||주사|근이완|d||
+dapsone||경구|항감염|d||
+daunorubicin hcl||주사|항암|rd||
+deferoxamine mesylate||주사|해독제|d||
+dexamethasone disodium phosphate||주사|내분비|d||
+dexamethasone palmitate||주사|내분비|d||
+dexibuprofen||경구|중추신경|d||
+dexrazoxane||주사|해독제|d||
+diazepam|디아제팜|경구/주사|중추신경|d||
+diazoxide||경구|내분비|d||
+dibasic sodium phosphate||경구|전해질|d||
+diclofenac beta-dimethylaminoethanol||주사|소염진통|d||
+digoxin|디곡신|경구|심혈관|d||
+dimethyl fumarate||경구|면역억제|d||
+dobesilate calcium hydrate||경구|심혈관|d||
+donepezil hcl||경구|중추신경|d||
+dorzolamide||외용|안과|d||
+dorzolamide/timolol||외용|안과|d||
+doxycycline|독시사이클린|경구|항감염|d||
+doxylamine succinate||경구|항히스타민|d||
+dpt/hepatitis b/polio vaccine||주사|백신|rd||
+dpt/poliovirus vaccine||주사|백신|rd||
+entecavir||경구|항감염|d||
+enteral nutrition||경구|영양|d||
+ephedrine hcl|에페드린|주사|심혈관|d||
+epinephrine/lidocaine||주사|마취|d||
+esomeprazole||주사|소화기|d||
+estradiol||외용|내분비|d||
+ethyl esters of iodised fatty acids||주사|조영제|d||
+etomidate|에토미데이트|주사|중추신경|d||
+etonogestrel||외용|내분비|d||
+everolimus||경구|면역억제|d||
+fat emulsion||주사|영양|d||
+felodipine||경구|심혈관|d||
+ferric hydroxide polymaltose||경구|혈액|d||
+ferric hydroxide sucrose||주사|혈액|d||
+fimasartan potassium||경구|심혈관|d||
+fish oil (purified)||주사|영양|d||
+flecainide acetate||주사|심혈관|d||
+flucytosine||경구|항감염|d||
+folic acid||경구/주사|비타민|d||
+foscarnet trisodium hexahydrate|포스카네트|주사|항감염|d||
+gadoteridol||주사|조영제|d||
+gefitinib||경구|항암|d||
+glycerin||외용|소화기|d||
+granisetron||주사|소화기|d||
+haloperidol|할로페리돌|경구/주사|중추신경|d||
+hydralazine hcl|히드랄라진|주사|심혈관|d||
+hydrocortisone|하이드로코르티손|경구/주사|내분비|d||
+hydroxocobalamin||주사|비타민|d||
+hydroxyurea||경구|항암|d||
+hydroxyzine hcl||경구|항히스타민|d||
+ibuprofen|이부프로펜|경구|소염진통|d||
+icosapent ethyl||경구|심혈관|d||
+idarubicin hcl||주사|항암|d||
+indacaterol/glycopyrronium||외용|호흡기|d||
+indacaterol/mometasone||외용|호흡기|d||
+indigocarmine||주사|진단|d||
+iodine/potassium iodide||경구|전해질|d||
+iodixanol||주사|조영제|d||
+iohexol||주사|조영제|d||
+iomeprol||주사|조영제|d||
+iopamidol||주사|조영제|d||
+iopromide||주사|조영제|d||
+ioversol||주사|조영제|d||
+iobitridol||주사|조영제|d||
+irbesartan/amlodipine||경구|심혈관|rd||
+irinotecan hcl||주사|항암|rd||
+isoflurane||흡입|마취|d||
+isoniazid|이소니아지드|주사|항감염|d||
+isoproterenol hcl|이소프로테레놀|주사|심혈관|d||
+isotretinoin||경구|피부|d||
+ketoprofen||외용|소염진통|d||
+ketorolac tromethamine|케토롤락|주사|소염진통|d||
+ketotifen||경구|항히스타민|d||
+l-carnitine||경구|대사|rd||
+l-isoleucine/l-leucine/l-valine||경구|아미노산|d||
+labetalol hcl|라베탈롤|경구/주사|심혈관|d||
+lacidipine||경구|심혈관|d||
+lamotrigine||경구|중추신경|d||
+leflunomide||경구|면역억제|d||
+letermovir||주사|항감염|d||
+levocetirizine hcl||경구|항히스타민|d||
+levocetirizine hcl/montelukast||경구|항히스타민|d||
+levodopa/benserazide||경구|중추신경|d||
+levodopa/carbidopa||경구|중추신경|d||
+levothyroxine sodium|레보티록신|경구|내분비|d||
+liothyronine sodium||주사|내분비|d||
+lomustine||경구|항암|d||
+losartan potassium/hydrochlorothiazide||경구|심혈관|d||
+manidipine hcl||경구|심혈관|d||
+maralixibat||경구|소화기|d||
+mecobalamin||경구|비타민|d||
+melatonin|멜라토닌|경구|중추신경|d||
+meloxicam||경구|소염진통|d||
+mequitazine||경구|항히스타민|rd||
+methimazole||경구|내분비|d||
+methotrexate|메토트렉세이트|경구/주사|항암|d||
+methylene blue||주사|해독제|d||
+metoclopramide hcl|메토클로프라미드|주사|소화기|rd||
+metronidazole|메트로니다졸|주사|항감염|d|premix 100ml / 30–60분 (희석 없이)|
+mexiletine hcl||경구|심혈관|d||
+milrinone|밀리논|주사|심혈관|d||
+minocycline hcl||외용|항감염|d||
+mirodenafil||경구|비뇨|d||
+mirtazapine||경구|중추신경|d||
+molsidomine||경구|심혈관|d||
+montelukast||경구|호흡기|d||
+nadolol||경구|심혈관|d||
+naftopidil||경구|비뇨|d||
+naloxone hcl|날록손|주사|마약길항|d||
+naltrexone hcl||경구|마약길항|d||
+naproxen||경구|소염진통|d||
+nicergoline||경구|심혈관|d||
+nifedipine|니페디핀|경구|심혈관|d||
+nimodipine|니모디핀|경구/주사|심혈관|d||
+nitrofurantoin||경구|항감염|d||
+nitroglycerin|니트로글리세린|주사|심혈관|d||
+odevixibat||경구|소화기|d||
+olanzapine||경구|중추신경|d||
+olopatadine||외용|안과|d||
+ondansetron|온단세트론|주사|소화기|d||
+orlistat||경구|소화기|d||
+oxaliplatin||주사|항암|d||
+oxcarbazepine||경구|중추신경|d||
+oxybutynin hcl||경구|비뇨|d||
+oxycodone hcl||경구|마약|d||
+oxycodone hcl/naloxone||경구|마약|d||
+palonosetron||주사|소화기|d||
+papaverine hcl|파파베린|주사|심혈관|d||
+paroxetine||경구|중추신경|d||
+pelubiprofen||경구|소염진통|d||
+pemirolast potassium||경구|알레르기|d||
+pentoxifylline||경구|혈액|d||
+pethidine hcl||주사|마약|d||
+phenoxybenzamine hcl||경구|심혈관|d||
+phenytoin|페니토인|경구|중추신경|d||
+phenytoin sodium|페니토인|주사|중추신경|d||
+phloroglucinol hydrate||경구|소화기|d||
+pilocarpine hcl||외용|안과|d||
+pioglitazone||경구|내분비|d||
+pitavastatin calcium||경구|심혈관|d||
+policresulen||외용|소독|d||
+pramipexole 2hcl||경구|중추신경|d||
+prednisolone|프레드니솔론|경구|내분비|d||
+primaquine||경구|항감염|d||
+probenecid||경구|통풍|d||
+procarbazine||경구|항암|d||
+progesterone||주사|내분비|d||
+propacetamol hcl|프로파세타몰|주사|소염진통|d||
+propranolol hcl|프로프라놀롤|경구|심혈관|d||
+prucalopride||경구|소화기|d||
+pseudoephedrine hcl/triprolidine||경구|항히스타민|d||
+pyridostigmine bromide|피리도스티그민|주사|콜린성|d||
+pyridoxine hcl||경구|비타민|d||
+pyrimethamine||경구|항감염|d||
+quinidine sulfate||경구|심혈관|d||
+radotinib||경구|항암|d||
+ramosetron hcl||주사|소화기|d||
+rebamipide||경구|소화기|d||
+remimazolam|레미마졸람|주사|중추신경|d||
+rifabutin||경구|항감염|d||
+rifampicin|리팜피신|경구/주사|항감염|d||
+riluzole||경구|중추신경|d||
+ritodrine hcl||주사|자궁이완|d||
+ropinirole||경구|중추신경|d||
+salbutamol|살부타몰|외용|호흡기|rd||
+scopolamine butylbromide|스코폴라민|주사|소화기|d||
+selenium||주사|전해질|d||
+silodosin||경구|비뇨|d||
+simethicone||경구|소화기|d||
+sivelestat sodium hydrate|시벨레스타트|주사|호흡기|d||
+sodium nitroprusside|니트로프루시드|주사|심혈관|d||
+sodium tetradecyl sulfate||주사|경화제|d||
+stiripentol||경구|중추신경|d||
+streptomycin sulfate||주사|항감염|d||
+sufentanil citrate||주사|마약|d||
+sugammadex|수가마덱스|주사|근이완|d||
+sulfadiazine||경구|항감염|d||
+sulfamethoxazole/trimethoprim|박트림|경구/주사|항감염|d|D5W 100ml / 60–90분 (치료 D5W 250ml 이상)|예방·치료 용량 구분
+talc||외용|흉막유착|d||
+tamoxifen||경구|항암|rd||
+telmisartan/amlodipine||경구|심혈관|d||
+temozolomide||경구|항암|d||
+tenecteplase|테넥테플라제|주사|혈액응고|d||
+terbinafine||경구|항감염|d||
+tetracosactrin||주사|내분비|rd||
+tetracycline hcl||경구|항감염|d||
+thalidomide||경구|항암|d||
+thiamine hcl|티아민|경구/주사|비타민|d||
+thioctic acid||주사|비타민|d||
+thiopental sodium|치오펜탈|주사|중추신경|d||
+timolol||외용|안과|d||
+tirofiban hcl hydrate|티로피반|주사|혈액응고|d||
+tofacitinib||경구|면역억제|d||
+topotecan||주사|항암|d||
+tramadol hcl||경구|마약|d||
+traniast||경구|알레르기|d||
+tretinoin||경구/외용|항암|d||
+triamcinolone acetonide|트리암시놀론|주사|내분비|d||
+triazolam||경구|중추신경|d||
+trihexyphenidyl hcl||경구|중추신경|d||
+trypan blue||주사|안과수술|d||
+ubidecarenone||경구|비타민|d||
+vaseline||외용|피부|d||
+verapamil hcl|베라파밀|경구/주사|심혈관|d||
+vitamin b complex||경구|비타민|d||
+vitamin k|비타민K|주사|비타민|d||
+warfarin sodium|와파린|경구|혈액응고|d||
+zidovudine||주사|항감염|d||
+zinc||주사|전해질|rd||
+azacitidine||주사|항암|||
+cabazitaxel||주사|항암|||
+capecitabine||경구|항암|||
+cidofovir||주사|항감염|||
+clofarabine||주사|항암|||
+cyclophosphamide|사이클로포스파미드|경구/주사|항암|||
+dasatinib||경구|항암|||
+decitabine||주사|항암|||
+amphotericin b (liposomal)||주사|항감염|r|재구성 AQ 12ml · D5W 200ml / 1–2시간 · 조제후 실온 24h 냉장 48h|최대 1–2 mg/ml
+amikacin|아미카신|주사|항감염|r|NS·D5W 100ml / 30–60분 (소아 5mg/ml 1–2시간) · 실온 24h 냉장 48h|IM 가능 · 최대 10 mg/ml
+moxifloxacin|목시플록사신|주사|항감염|r|premix 250ml / 60분 이상|
+azithromycin|아지트로마이신|주사|항감염|r|재구성 AQ 4.8ml · NS 500ml 3시간 또는 NS 250ml 1시간 · 1mg/ml(3h)·2mg/ml(1h)|
+aztreonam|아즈트레오남|주사|항감염|r|NS·D5W 100ml / 20–60분 · Direct IV 6–10ml 3–5분 · 실온 24h 냉장 48h|최대 20 mg/ml
+ampicillin/sulbactam|암피실린술박탐|주사|항감염|r|재구성 AQ 1.6ml(750mg)·3.2ml(1.5g) · NS 100ml / 15–30분 · 희석 실온 8h 냉장 48h|IM 0.5–2% lidocaine · 최대 45 mg/ml
+benzathine penicillin g|벤자틴페니실린|주사|항감염|r|반드시 IM|
+cefazolin|세파졸린|주사|항감염|r|재구성 AQ·NS·D5W 2.6ml · NS 50ml / 30–60분 · Direct IV 3–5분 · 실온·냉장 48h|IM 0.5% lidocaine
+cefotaxime|세포탁심|주사|항감염|r|재구성 2.5ml · NS 40ml / 20분 (2g은 NS 100ml 50–60분) · Direct IV 3–5분 · 실온 12h 냉장 24h|IM AQ 2ml
+cefuroxime|세푸록심|주사|항감염|r|재구성 9.5ml · NS 50ml / 15–30분 · Direct IV 3–5분 · 실온 5h 냉장 48h|
+ceftizoxime|세프티족심|주사|항감염|r|재구성 4.5ml · NS 50ml / 30–120분 · Direct IV 3–5분 · 실온 12h 냉장 48h|IM AQ·lidocaine 3ml
+linezolid|리네졸리드|주사|항감염|r|premix 300ml / 30–120분 (희석 없이)|
+fluconazole|플루코나졸|주사|항감염|r|premix 50–100ml / 1–2시간 (희석 없이)|
+flomoxef||주사|항감염|r|재구성 5ml · NS 50ml / 30분 · Direct IV 3–5분 · 실온 6h 냉장 24h|
+foscarnet|포스카네트|주사|항감염|r|premix · 중심정맥 희석없이 1–2시간 / 말초 NS 250ml 1–2시간 · 실온·냉장 24h|60mg/kg 1시간 · 90mg/kg 2시간 · 최대 12 mg/ml
+amphotericin b (conventional)||주사|항감염|r|재구성 AQ 10ml · D5W 500ml / 6시간 · 실온 24h 냉장 48h|말초 0.1 mg/ml · 중심 0.25 mg/ml`;
+const RX = RX_RAW.trim().split('\n').map((s, i) => {
+  const p = s.split('|');
+  return {id:'rx:' + i, kind:'rx', no:'', en:p[0], ko:p[1] || '', form:p[2] || '',
+          cat:p[3] || '', flag:p[4] || '', mix:p[5] || '', warn:p[6] || ''};
+});
+const ALL = DRUGS.concat(RX);
+
 
 /* ─────────── 상태 ─────────── */
-const state = {sex:'M', ht:170, wt:65, cat:'all', q:'', mine:new Set(), fine:false, timers:{}};
+const state = {sex:'M', ht:170, wt:65, cat:'all', q:'', mine:new Set(), fine:false, timers:{}, rxMore:0};
 const st = {};           // 약물별 {ci, rate, want, open, auto}
 const refs = {};         // 약물별 DOM 참조
 
@@ -1006,7 +1676,7 @@ function loadMine(){
     const raw = localStorage.getItem(LS_KEY);
     const arr = raw ? JSON.parse(raw) : [];
     if (Array.isArray(arr)) arr.forEach(id => {
-      if (typeof id === 'string' && DRUGS.some(d => d.id === id)) state.mine.add(id);
+      if (typeof id === 'string' && ALL.some(d => d.id === id)) state.mine.add(id);
     });
   }catch(e){ /* 저장소를 못 쓰는 환경이면 선택 없이 동작 */ }
 }
@@ -1234,7 +1904,7 @@ function build(){
     g.appendChild(el);
   });
   syncStar();
-  $('#filters button[data-cat=all]').textContent = '전체 ' + DRUGS.length;
+  $('#filters button[data-cat=all]').textContent = '전체 ' + ALL.length;
 }
 
 /* ─────────── ★ 내 환자 표시 ─────────── */
@@ -1424,30 +2094,74 @@ $('#wt').addEventListener('input', e => {
   if (v !== null && v > 0){ state.wt = v; updateAll(); }
 });
 
-$('#q').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); applyFilter(); });
+$('#q').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); state.rxMore = 0; applyFilter(); });
 
 $('#filters').addEventListener('click', e => {
   const b = e.target.closest('button[data-cat]');
   if (!b) return;
   state.cat = b.dataset.cat;
+  state.rxMore = 0;
   $$('#filters button').forEach(x => x.classList.toggle('on', x === b));
   applyFilter();
 });
+
+/* 검색어에 용량까지 들어온 경우 ("노르핀 0.1", "헤파린 800", "노르핀 영점이") */
+const KOR_DIGIT = {영:'0', 공:'0', 일:'1', 이:'2', 삼:'3', 사:'4', 오:'5', 육:'6', 칠:'7', 팔:'8', 구:'9'};
+function parseDoseQuery(raw){
+  let s = String(raw || '').toLowerCase().trim();
+  s = s.replace(/영점\s*([영공일이삼사오육칠팔구])?/g, (m, d) => '0.' + (d ? KOR_DIGIT[d] : ''));
+  const re = /(\d+(?:\.\d+)?)\s*(mcg\/kg\/min|mcg\/kg\/hr|mg\/kg\/hr|mcg\/min|mg\/min|iu\/hr|cc\/hr|ml\/hr|마이크로|밀리그램|밀리|유닛|그램)?/g;
+  let m, last = null;
+  while ((m = re.exec(s))){
+    const after = s.slice(m.index + m[0].length);
+    if (/^\s*%/.test(after)) continue;                 // 20% 같은 농도 표기는 용량이 아님
+    last = {v: +m[1], start: m.index, end: m.index + m[0].length};
+  }
+  if (!last || !isFinite(last.v)) return {name: s, dose: null};
+  const name = (s.slice(0, last.start) + ' ' + s.slice(last.end)).replace(/\s+/g, ' ').trim();
+  return {name: name || s, dose: last.v};
+}
+function keyHit(d, q){
+  const el = refs[d.id] && refs[d.id].el;
+  const k = el ? el.dataset.key : (d.en + ' ' + (d.ko || '') + ' ' + (d.cat || '')).toLowerCase();
+  return k.includes(q) || k.replace(/\s+/g, '').includes(q.replace(/\s+/g, ''));
+}
 
 function applyFilter(){
   let shown = 0;
   const shownDrugs = [];
   const mineOnly = state.cat === 'star';
+  let q = state.q, qDose = null;
+  if (q && !mineOnly){
+    const direct = DRUGS.some(d => keyHit(d, q)) || RX.some(d => rxHit(d, q));
+    if (!direct){
+      const pd = parseDoseQuery(q);
+      if (pd.dose !== null && pd.name && pd.name !== q){ q = pd.name; qDose = pd.dose; }
+    }
+  }
+  const qName = q;
   DRUGS.forEach(d => {
     const el = refs[d.id].el;
     const okCat = mineOnly ? state.mine.has(d.id) :
       (state.cat === 'all' ||
        (state.cat === 'other' ? (d.cat === 'nmb' || d.cat === 'etc') : d.cat === state.cat));
-    const okQ = !state.q || el.dataset.key.includes(state.q);
+    const okQ = !qName || el.dataset.key.includes(qName) ||
+      el.dataset.key.replace(/\s+/g, '').includes(qName.replace(/\s+/g, ''));
     const show = okCat && okQ;
     el.style.display = show ? '' : 'none';
     if (show){ shown++; shownDrugs.push(d); }
   });
+
+  // 검색어에 용량이 함께 들어오면 그 카드의 '원하는 용량'에 넣고 mL/hr 계산
+  if (qDose !== null){
+    const t = shownDrugs.filter(d => !d.kind && d.concs);
+    if (t.length === 1){
+      const d = t[0], R = refs[d.id];
+      const v = String(qDose);
+      st[d.id].want = v; R.want.value = v; renderWant(d);
+      R.wres.classList.remove('flash'); void R.wres.offsetWidth; R.wres.classList.add('flash');
+    }
+  }
 
   // 검색 결과가 1~2개로 좁혀지면 단계별 용량표를 바로 펼침
   if (state.q && shown >= 1 && shown <= 2){
@@ -1465,14 +2179,113 @@ function applyFilter(){
   ivn.hidden = !note;
   $('#dialNote').hidden = !(ks.has('dial') && (state.cat === 'dial' || (state.q && shown <= 3)));
 
+  const rxN = applyRx(mineOnly, qName);      // 약전 전체 목록
   let msg = $('#grid .empty');
-  if (!shown){
+  if (!shown && !rxN){
     if (!msg){ msg = document.createElement('div'); msg.className = 'empty'; $('#grid').appendChild(msg); }
     msg.textContent = (mineOnly && !state.mine.size)
       ? '약물 카드의 ★을 눌러 이 환자가 쓰는 약물만 모아 보세요'
       : '해당 약물 없음';
   } else if (msg) msg.remove();
 }
+
+/* ══════════ 약전 전체 목록 카드 ══════════
+   첫 화면(검색어 없음 · 전체)에서는 앞쪽 120종만, 검색하면 바로 그 결과만.
+   카드는 필요할 때만 만들어 DOM을 가볍게 유지한다. */
+const RXLIMIT = 120;
+let rxKeyCache = '';
+function rxBadges(f){
+  if (f === 'f')  return [['🧊냉동', 'cold']];
+  if (f === 'rd') return [['❄️냉장', 'cold'], ['🌑차광', 'cold']];
+  if (f === 'r')  return [['❄️냉장', 'cold']];
+  if (f === 'd')  return [['🌑차광', 'cold']];
+  return [];
+}
+function rxHit(d, q){
+  if (!q) return true;
+  const hay = (d.en + ' ' + d.ko + ' ' + d.cat).toLowerCase();
+  if (hay.includes(q)) return true;
+  const flat = hay.replace(/\s+/g, '');
+  return flat.includes(q.replace(/\s+/g, ''));
+}
+function rxCard(d){
+  const el = document.createElement('article');
+  el.className = 'card simple cat-' + (d.cat || 'etc');
+  el.dataset.id = d.id;
+  el.dataset.cat = d.cat;
+  el.dataset.key = (d.en + ' ' + d.ko + ' ' + d.cat).toLowerCase();
+  const bgs = rxBadges(d.flag);
+  el.innerHTML =
+    '<div class="chead"><span class="no">'+ d.form +'</span>' +
+    '<span class="en">' + d.en + '</span><span class="ko">' + d.ko + '</span>' +
+    '<button type="button" class="star" aria-pressed="false"><span class="ic">★</span><span>내 환자</span></button></div>' +
+    '<div class="ef">' + d.cat + '</div>' +
+    (bgs.length ? '<div class="bgs">' + bgs.map(b => '<span class="' + b[1] + '">' + b[0] + '</span>').join('') + '</div>' : '') +
+    (d.mix ? '<div class="mix ivmix"><div class="ivrow"><b>조제·투여</b><span>' + d.mix + '</span></div></div>' : '') +
+    (d.warn ? '<div class="ivw">' + d.warn + '</div>' : '') +
+    '<div class="trow"><button type="button" class="tbtn" title="교체·종료 예정 시각 설정">' +
+      '<span class="ic">⏱</span><span class="tl">교체 예정</span></button><div class="tmenu" hidden></div></div>';
+  const star = el.querySelector('.star');
+  star.addEventListener('click', e => {
+    e.stopPropagation();
+    if (state.mine.has(d.id)) state.mine.delete(d.id); else state.mine.add(d.id);
+    saveMine(); paintStar(d); syncStar(); applyFilter();
+  });
+  refs[d.id] = {el, star, ...wireTimer(d, el)};
+  paintStar(d);
+  return el;
+}
+function applyRx(mineOnly, qName){
+  const g = $('#rxgrid'), n = $('#rxNote');
+  let list;
+  if (mineOnly) list = RX.filter(d => state.mine.has(d.id));
+  else if (state.q) list = RX.filter(d => rxHit(d, qName));
+  else if (state.cat === 'all' && state.rxOpen) list = RX;
+  else list = [];
+  const showNote = (state.cat === 'all') || mineOnly || !!state.q;
+  if (!list.length){
+    g.hidden = true;
+    if (rxKeyCache !== ''){ g.innerHTML = ''; rxKeyCache = ''; }
+  } else {
+    const key = list.length + ':' + list.slice(0, 3).map(d => d.id).join(',') + ':' + (state.rxMore || 0);
+    const top = Math.min(list.length, RXLIMIT + (state.rxMore || 0));
+    if (key !== rxKeyCache){
+      rxKeyCache = key;
+      g.innerHTML = '';
+      for (let i = 0; i < top; i++) g.appendChild(rxCard(list[i]));
+    }
+    g.hidden = false;
+  }
+  if (!showNote || (state.q && !list.length)){ n.hidden = true; return list.length; }
+  n.hidden = false;
+  const shownN = Math.min(list.length, RXLIMIT + (state.rxMore || 0));
+  const rest = list.length - shownN;
+  let t = '';
+  if (state.q) t = '<b>약전 ' + RX.length + '종</b>에서 ' + list.length + '건';
+  else if (mineOnly) t = '<b>내 환자</b> 약전 ' + list.length + '건';
+  else t = '<b>약전 ' + RX.length + '종</b> · 검색창에 약 이름을 입력하면 바로 찾아요';
+  if (rest > 0) t += ' · <button type="button" id="rxMore" class="linkmore">' + rest + '종 더 보기</button>';
+  if (!state.q && !mineOnly && !state.rxOpen) t += ' · <button type="button" id="rxOpen" class="linkmore">약전 전체 보기</button>';
+  n.innerHTML = t;
+  const mb = $('#rxMore');
+  if (mb) mb.addEventListener('click', () => { state.rxMore = (state.rxMore || 0) + RXLIMIT; applyFilter(); });
+  const ob = $('#rxOpen');
+  if (ob) ob.addEventListener('click', () => { state.rxOpen = true; state.rxMore = 0; applyFilter(); });
+  return list.length;
+}
+
+$('#shareBtn').addEventListener('click', async e => {
+  e.stopPropagation();
+  const url = shareUrl();
+  const b = e.currentTarget, lbl = b.textContent;
+  const done = () => { b.textContent = '복사됨 ✓'; setTimeout(() => { b.textContent = lbl; }, 1800); };
+  try{
+    await navigator.clipboard.writeText(url);
+    done();
+  }catch(err){
+    try{ window.prompt('링크를 복사하세요 (Ctrl+C)', url); }catch(e2){}
+  }
+});
 
 $('#starReset').addEventListener('click', e => {
   e.stopPropagation();
@@ -1606,7 +2419,7 @@ const ALIAS = {
   norepi:['norepinephrine','noradrenaline','levophed','norpin','노르핀','노르에피네프린','노르아드레날린','레보펠','norepi','norad'],
   phenyl:['phenylephrine','neosynephrine','페닐레프린','페닐레프린염산염','네오시네프린','페닐에프린'],
   prop:  ['propofol','fresofol','fresofol mct','fresofolmct','diprivan','프로포폴','프레조폴','디프리반','프로포폴유제'],
-  ins:   ['insulin','regular insulin','humulin','humulin r','novolin','인슐린','레귤러인슐린','휴물린','노보린'],
+  ins:   ['insulin','regular insulin','humulin','humulin r','hurnulin','novolin','인슐린','레귤러인슐린','휴물린','노보린'],
   remi:  ['remifentanil','ultiva','ultian','remiva','레미펜타닐','레미펜타닐염산염','레미바','울티바','울티안'],
   rocu:  ['rocuronium','esmeron','rocumeron','로쿠로늄','로쿠로늄브롬화물','에스메론','로쿠메론'],
   vecu:  ['vecuronium','norcuron','베쿠로늄','베쿠로늄브롬화물','베카론','노큐론'],
@@ -1638,7 +2451,10 @@ const ALIAS = {
   legal: ['legalon','silibinin','레가론','실리마린'],
   godex: ['godex','godex cap','고덱스'],
   atrovent: ['atrovent','ipratropium','mucomyst','acetylcysteine','아트로벤트','이프라트로피움','뮤코미스트','아세틸시스테인'],
-  furo:  ['furosemide','lasix','푸로세미드','라식스','후로세미드']
+  furo:  ['furosemide','lasix','푸로세미드','라식스','후로세미드'],
+  nicard:['nicardipine','perdipine','페르디핀','니카르디핀','카르디핀'],
+  dilt:  ['diltiazem','herben','헤르벤','딜티아젬'],
+  dexmed:['dexmedetomidine','precedex','프리세덱스','덱스메데토미딘']
 };
 
 const SCAN = {libP:null, workers:{}, running:false, added:[], raw:''};
@@ -1710,9 +2526,10 @@ function matchDrugs(raw){
   const compact = tokens.join('');
   const pairs = [];
   for (let i = 0; i < tokens.length - 1; i++) pairs.push(tokens[i] + tokens[i + 1]);
-  return DRUGS.filter(d => {
-    const list = (ALIAS[d.id] || [d.en, d.ko]).map(ocrNorm);
-    return list.some(a => aliasHit(d.id, a, tokens, compact, pairs));
+  return ALL.filter(d => {
+    const base = String(d.en || '').split(/[\[(]/)[0].trim();
+    const list = (ALIAS[d.id] || []).concat([d.en], [base], [d.ko]).filter(Boolean).map(ocrNorm);
+    return list.some(a => a && aliasHit(d.id, a, tokens, compact, pairs));
   });
 }
 
@@ -1848,10 +2665,178 @@ async function prepImage(file){
   return c.toDataURL('image/png');
 }
 
+
 async function recognize(url, lang){
   const w = await getWorker(lang);
   const res = await w.recognize(url);
-  return (res && res.data && res.data.text) || '';
+  const data = (res && res.data) || {};
+  return {text: data.text || '', lines: Array.isArray(data.lines) ? data.lines : []};
+}
+
+/* 처방화면의 구분 열 'DC' = 처방 중단(삭제)된 약 — 그 행과 바로 ஜ 수액 줄은 건너뛴다.
+   구분 열이 없는 일반 사진(약봉봉지·모니터·라벨)에는 DC가 없으므로 그대로 통과한다. */
+function dropDcRows(lines){
+  if (!lines || !lines.length) return {text:'', removed:0};
+  const W = Math.max(...lines.map(l => l.bbox.x1)) || 1;
+  const bare = t => String(t || '').replace(/\s+/g, '').toUpperCase();
+  const marks = [];
+  lines.forEach(l => {
+    const b = bare(l.text);
+    const lead = /^(DC|D\.C|OC)/.test(b) && b.length <= 3;          // 토큰이 DC 뿐
+    const withName = /^(DC|D\.C|OC)[A-Z]/.test(b) && l.bbox.x0 < W * 0.34; // 'DCEpiNEPHrine…' 붙어버린 경우
+    if ((lead || withName) && l.bbox.x0 < W * 0.30) marks.push(l);
+  });
+  if (!marks.length) return {text: lines.map(l => l.text).join('\n'), removed:0};
+  const hs = lines.map(l => l.bbox.y1 - l.bbox.y0).sort((a, b) => a - b);
+  const rowH = hs[Math.floor(hs.length / 2)] || 18;
+  const kill = new Set();
+  marks.forEach(m => {
+    const my = (m.bbox.y0 + m.bbox.y1) / 2;
+    kill.add(m);
+    lines.forEach(l => {
+      const ly = (l.bbox.y0 + l.bbox.y1) / 2;
+      if (Math.abs(ly - my) <= rowH * 0.8) kill.add(l);                        // 같은 줄(약물명)
+      else if (ly > my && ly - my <= rowH * 1.5 && l.bbox.x0 > m.bbox.x0 + rowH) kill.add(l); // 다음 줄(수액)
+    });
+  });
+  const kept = lines.filter(l => !kill.has(l)).map(l => l.text);
+  return {text: kept.join('\n'), removed: kill.size};
+}
+
+
+
+/* 처방화면 왼쪽 '구분' 열의 빨간 DC 표시를 픽셀에서 찾아, 그 행의 y(0~1 비율)를 얻는다.
+   본문 OCR이 DC 글자를 놓쳐도 중단 처방을 걸러내기 위한 보조 장치. */
+function findDcRows(file){
+  return new Promise(res => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try{
+        const W = img.width, H = img.height;
+        const sx = Math.round(W * 0.055), sw = Math.max(30, Math.round(W * 0.048));
+        const K = 3;
+        const c = document.createElement('canvas');
+        c.width = sw * K; c.height = H * K;
+        const x = c.getContext('2d');
+        x.imageSmoothingEnabled = true;
+        x.drawImage(img, sx, 0, sw, H, 0, 0, c.width, c.height);
+        // 대비 올려 글자만 남기기
+        const id = x.getImageData(0, 0, c.width, c.height), d = id.data;
+        for (let i = 0; i < d.length; i += 4){
+          const g = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11);
+          const v = g < 135 ? 0 : 255;
+          d[i] = d[i + 1] = d[i + 2] = v;
+        }
+        x.putImageData(id, 0, 0);
+        window.__origH = H;
+        window.__dcStrip = c.toDataURL('image/png');
+        res(window.__dcStrip);
+      }catch(e){ res(''); }
+      finally{ URL.revokeObjectURL(url); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); res(''); };
+    img.src = url;
+  });
+}
+async function detectDc(file){
+  const strip = await findDcRows(file);
+  if (!strip) return [];
+  try{
+    const w = await getWorker('eng');
+    const r = await w.recognize(strip);
+    const ls = (r && r.data && r.data.lines) || [];
+    window.__dcLines = ls.map(l => [l.text, Math.round((l.bbox.y0 + l.bbox.y1) / 6)]);
+    return ls.filter(l => /\b(DC|OC|BC)\b/.test(String(l.text || '').toUpperCase()))
+      .map(l => ((l.bbox.y0 + l.bbox.y1) / 6) / Math.max(1, window.__origH || 1));
+  }catch(e){ return []; }
+}
+/* 처방화면 한 행 = 약물 + 수액 + 속도 + 계산속도(PH)
+   살아있는 행에서만 약물별 'PH'(mL/hr) 와 용량을 뽑아 카드에 자동 입력한다. */
+function parseRxRows(lines){
+  const out = [];
+  if (!lines || !lines.length) return out;
+  const hs = lines.map(l => l.bbox.y1 - l.bbox.y0).sort((a, b) => a - b);
+  const rowH = hs[Math.floor(hs.length / 2)] || 18;
+  const bands = [];
+  lines.slice().sort((a, b) => a.bbox.y0 - b.bbox.y0).forEach(l => {
+    const cy = (l.bbox.y0 + l.bbox.y1) / 2;
+    let b = null;
+    for (const x of bands){ if (Math.abs(x.cy - cy) <= rowH * 0.65){ b = x; break; } }
+    if (!b){ b = {cy, lines:[]}; bands.push(b); }
+    b.lines.push(l);
+  });
+  bands.sort((a, b) => a.cy - b.cy);
+  const gaps = [];
+  for (let i = 1; i < bands.length; i++) gaps.push(bands[i].cy - bands[i - 1].cy);
+  gaps.sort((a, b) => a - b);
+  const gap = gaps[Math.floor(gaps.length / 2)] || rowH * 2;
+
+  const rows = bands.map(b => {
+    const t = b.lines.slice().sort((x, y) => x.bbox.x0 - y.bbox.x0).map(l => l.text).join(' ');
+    const left = b.lines.filter(l => l.bbox.x0 < 0.10 * (Math.max(...lines.map(x => x.bbox.x1)) || 1));
+    const yMax = Math.max(...lines.map(l => l.bbox.y1)) || 1;
+    const yNorm = b.cy / yMax;
+    const nearDc = (SCAN.dcN || []).some(n => Math.abs(n - yNorm) <= 0.022);
+    const dc = nearDc || /(^|\s)DC(\s|$)/.test(t) || /^DC[A-Z]/.test(t.replace(/\s+/g, '')) ||
+               left.some(l => /^DC$/i.test(l.text.replace(/[^A-Za-z]/g, '')));
+    const hit = matchDrugs(t);
+    const ph = t.match(/(\d+(?:\.\d+)?)\s*P\s*H\b/i);
+    const cc = t.match(/(\d+(?:\.\d+)?)\s*(?:cc|mL)\s*\/\s*(?:hr|h)\b/i);
+    const du = t.match(/(\d+(?:\.\d+)?)\s*(mcg\/kg\/min|mcg\/kg\/hr|mg\/kg\/hr|mcg\/min|mg\/min|iu\/hr|unit\/hr)/i);
+    return {y: b.cy, dc, ids: hit.map(d => d.id),
+            ph: ph ? +ph[1] : (cc ? +cc[1] : null),
+            dose: du ? +du[1] : null, unit: du ? du[2].toLowerCase() : ''};
+  });
+
+  // DC 표시가 수액 줄에 찍히는 경우가 많아, 위쪽 가장 가까운 약물 줄을 중단으로 본다
+  const dead = new Set();
+  rows.forEach((r, i) => {
+    if (!r.dc) return;
+    if (r.ids.length){ r.ids.forEach(id => dead.add(id)); return; }
+    for (let j = i - 1; j >= 0; j--){
+      if (!rows[j].ids.length) continue;
+      if (r.y - rows[j].y <= gap * 3.6) rows[j].ids.forEach(id => dead.add(id));
+      break;
+    }
+  });
+  const live = new Set();
+  rows.forEach(r => { if (!r.dc) r.ids.forEach(id => live.add(id)); });
+  rows.forEach(r => {
+    if (r.dc || !r.ids.length) return;
+    r.ids.forEach(id => { if (live.has(id) && !(dead.has(id) && !live.has(id))) out.push({id, ph:r.ph, dose:r.dose, unit:r.unit}); });
+  });
+  SCAN.dead = [...dead].filter(id => !live.has(id));
+  return out;
+}
+function applyScanRates(rows){
+  let n = 0;
+  (rows || []).forEach(r => {
+    const d = ALL.find(x => x.id === r.id);
+    if (!d || d.kind) return;                 // 지속주입 계산 카드만
+    const s = st[d.id], R = refs[d.id];
+    if (!s || !R || !R.rate || !d.concs) return;
+    const rng = d.concs[s.ci].rng || d.rng;
+    let mlhr = r.ph;
+    if ((mlhr === null || !isFinite(mlhr)) && r.dose !== null){
+      if (r.unit === rng.du.toLowerCase()) mlhr = rateFor(r.dose, rng, concML(d, s.ci), state.wt);
+    }
+    if (mlhr === null || !isFinite(mlhr) || mlhr <= 0) return;
+    // OCR이 소수점을 놓친 경우(4.65 → 465): 범위 안으로 들어오는 해석을 고른다
+    const cm2 = concML(d, s.ci);
+    const inRange = v => {
+      const dz = doseFor(v, rng, cm2, state.wt);
+      return dz !== null && dz >= rng.min * 0.98 && dz <= rng.max * 1.02;
+    };
+    if (!inRange(mlhr)){
+      const alt = [mlhr / 10, mlhr / 100, mlhr * 10].find(inRange);
+      if (alt) mlhr = alt;
+    }
+    const v = nr(mlhr);
+    s.rate = v; R.rate.value = v; render(d);
+    n++;
+  });
+  return n;
 }
 
 /* ── 스캔 실행 ── */
@@ -1871,19 +2856,30 @@ async function scanFile(file){
   setScanBar(0.02, '사진 준비 중');
   try{
     const url = await prepImage(file);
+    try{ const im0 = new Image(); im0.src = url; await new Promise(r => { im0.onload = r; im0.onerror = r; }); window.__ocrH = im0.height || 1; }catch(e){}
     setScanBar(0.08, '엔진 불러오는 중');
     await loadTesseract();
-    let text = await recognize(url, 'eng');
+    const r1 = await recognize(url, 'eng');
+    let text = r1.text, lines = r1.lines;
     let found = matchDrugs(text);
     if (!found.length){                       // 영문에서 못 찾으면 한글까지
       setScanBar(0.6, '한글 이름도 확인 중');
-      const text2 = await recognize(url, 'eng+kor');
-      const found2 = matchDrugs(text2);
-      if (found2.length || text2.replace(/\s/g, '').length > text.replace(/\s/g, '').length){
-        text = text2; found = found2;
+      const r2 = await recognize(url, 'eng+kor');
+      const found2 = matchDrugs(r2.text);
+      if (found2.length || r2.text.replace(/\s/g, '').length > text.replace(/\s/g, '').length){
+        text = r2.text; lines = r2.lines; found = found2;
       }
     }
-    finishScan(text, found);
+    // 구분 열 'DC'(처방 중단) 약물은 ★ 내 환자에서 제외
+    SCAN.dcN = await detectDc(file);
+    const dc = dropDcRows(lines);
+    if (dc.removed){
+      text = dc.text;
+      found = matchDrugs(text);
+      SCAN.dc = dc.removed;
+    } else SCAN.dc = 0;
+    const rows = parseRxRows(lines);
+    finishScan(text, found, rows);
   }catch(err){
     SCAN.raw = '';
     showScan({state:'error', title:'스캔을 하지 못했어요',
@@ -1894,7 +2890,16 @@ async function scanFile(file){
   }
 }
 
-function finishScan(text, found){
+function finishScan(text, found, rows){
+  if (SCAN.dead && SCAN.dead.length){
+    const deadSet = new Set(SCAN.dead);
+    found = found.filter(d => !deadSet.has(d.id));
+    if (!found.length){
+      showScan({state:'done', title:'처방 중단(DC) 약물만 있었어요',
+                msg:'살아있는 처방이 없어 ★ 내 환자에 아무것도 담지 않았어요', rawOpen:true});
+      return;
+    }
+  }
   SCAN.raw = text || '';
   if (!found.length){
     showScan({state:'done', title:'약물 이름을 찾지 못했어요',
@@ -1906,17 +2911,57 @@ function finishScan(text, found){
   SCAN.added = ids.filter(id => !state.mine.has(id));
   ids.forEach(id => state.mine.add(id));
   saveMine();
-  DRUGS.forEach(paintStar);
+  ALL.forEach(paintStar);
   syncStar();
+  const rated = applyScanRates(rows);
   state.q = '';
   $('#q').value = '';
   state.cat = 'star';
   $$('#filters button').forEach(b => b.classList.toggle('on', b.dataset.cat === 'star'));
   applyFilter();
-  showScan({state:'done', title: found.length + '종 감지 · ★ 내 환자에 추가했어요', list: found});
+  const msgs = [];
+  if (SCAN.dc) msgs.push('처방 중단(DC) ' + SCAN.dc + '줄은 빼고 담았어요');
+  if (rated) msgs.push('<b>속도 ' + rated + '건 자동 입력됨</b> · 처방과 한 번 대조하세요');
+  showScan({state:'done', title: found.length + '종 감지 · ★ 내 환자에 추가했어요',
+            msg: msgs.join('<br>'), list: found});
 }
 
 /* ── 스캔 진입점 : 버튼 · 파일 · Ctrl+V · 끌어다 놓기 ── */
+/* ── 🎤 음성 검색 (verbal order) ── */
+const MIC = {rec:null};
+function micMsg(t){
+  const m = $('#micMsg');
+  m.textContent = t; m.hidden = false;
+  clearTimeout(m._t); m._t = setTimeout(() => { m.hidden = true; }, 2400);
+}
+function setMic(on){
+  const b = $('#micBtn');
+  b.classList.toggle('listening', on);
+  b.querySelector('.micl').textContent = on ? '듣는 중' : '음성';
+}
+$('#micBtn').addEventListener('click', () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR){ micMsg('이 브라우저는 음성 인식을 지원하지 않아요 (Chrome 권장)'); return; }
+  if (MIC.rec){ try{ MIC.rec.stop(); }catch(e){} return; }
+  const rec = new SR();
+  rec.lang = 'ko-KR'; rec.interimResults = true; rec.maxAlternatives = 3; rec.continuous = false;
+  MIC.rec = rec;
+  rec.onstart = () => setMic(true);
+  rec.onresult = e => {
+    let txt = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) txt += e.results[i][0].transcript;
+    txt = txt.trim();
+    if (!txt) return;
+    state.q = txt.toLowerCase(); state.rxMore = 0; state.rxOpen = false;
+    $('#q').value = txt;
+    applyFilter();
+  };
+  rec.onerror = ev => { setMic(false); MIC.rec = null;
+    micMsg(ev && ev.error === 'not-allowed' ? '마이크 권한을 허용해 주세요' : '음성을 듣지 못했어요 · 다시 눌러 주세요'); };
+  rec.onend = () => { setMic(false); MIC.rec = null; };
+  try{ rec.start(); }catch(err){ setMic(false); MIC.rec = null; micMsg('음성 인식을 시작하지 못했어요'); }
+});
+
 $('#scanBtn').addEventListener('click', () => $('#scanFile').click());
 $('#scanFile').addEventListener('change', e => {
   const f = e.target.files && e.target.files[0];
@@ -1936,7 +2981,7 @@ $('#scanClear').addEventListener('click', () => {
   SCAN.added = [];
   SCAN.raw = '';
   saveMine();
-  DRUGS.forEach(paintStar);
+  ALL.forEach(paintStar);
   syncStar();
   $('#scanBox').hidden = true;
   $('#scanBox').dataset.state = 'idle';
@@ -2004,13 +3049,50 @@ function applyUrlParams(){
     state.sex = sex;
     $$('#sex button').forEach(b => b.classList.toggle('on', b.dataset.sex === sex));
   }
+  const pairs = [];
   if (p.has('mine')){
-    const ids = String(p.get('mine') || '').split(/[,\s]+/)
-      .map(s => s.trim().toLowerCase()).filter(id => DRUGS.some(d => d.id === id));
+    const toks = String(p.get('mine') || '').split(/[,\s]+/).map(s => s.trim()).filter(Boolean);
+    const ids = [];
+    toks.forEach(t => {
+      const [rawId, rawRate] = t.split('@');
+      const id = rawId.toLowerCase();
+      if (!ALL.some(d => d.id === id)) return;
+      ids.push(id);
+      if (rawRate !== undefined && rawRate !== '') pairs.push([id, num(rawRate)]);
+    });
     state.mine = new Set(ids);
     state.cat = 'star';
     $$('#filters button').forEach(b => b.classList.toggle('on', b.dataset.cat === 'star'));
   }
+  if (p.has('rates')){
+    String(p.get('rates') || '').split(/[,\s]+/).map(s => s.trim()).filter(Boolean).forEach(t => {
+      const m = t.split(/[:@]/);
+      if (m.length === 2) pairs.push([m[0].toLowerCase(), num(m[1])]);
+    });
+  }
+  applyUrlRates(pairs);
+}
+/* 링크로 받은 펌프 속도를 카드에 채운다 */
+function applyUrlRates(pairs){
+  pairs.forEach(([id, r]) => {
+    const d = ALL.find(x => x.id === id), R = refs[id], s = st[id];
+    if (!d || !R || !s || !R.rate || r === null || !isFinite(r) || r <= 0) return;
+    const v = nr(r);
+    s.rate = v; R.rate.value = v; render(d);
+  });
+}
+/* 지금 화면 그대로(★ 내 환자 · 체중·키·성별 · 펌프 속도)를 링크로 */
+function shareUrl(){
+  const base = (location.protocol === 'file:')
+    ? 'https://k42242835-hue.github.io/CPCR-record/micu.html'
+    : location.origin + location.pathname;
+  const q = ['w=' + state.wt, 'h=' + state.ht, 'sex=' + state.sex];
+  const items = [...state.mine].map(id => {
+    const s = st[id];
+    return (s && s.rate) ? id + '@' + s.rate : id;
+  });
+  if (items.length) q.push('mine=' + items.join(','));
+  return base + '?' + q.join('&');
 }
 
 /* ─────────── 시작 ─────────── */
