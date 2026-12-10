@@ -168,6 +168,49 @@
   }
   #dropHint.on{display:flex}
 
+  /* ── 📷 스캔 방식 선택 (카메라 / 갤러리) ── */
+  .scanpick{
+    position:fixed; inset:0; z-index:95; display:flex; align-items:flex-end; justify-content:center;
+    background:rgba(4,10,18,.72); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+    animation:pickfade .14s ease-out;
+  }
+  .scanpick[hidden]{display:none}
+  .scanpick .sheet{
+    width:100%; max-width:430px; background:#0f1b2c; border:1px solid #1d3f52; border-bottom:0;
+    border-radius:16px 16px 0 0; padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));
+    display:flex; flex-direction:column; gap:8px; box-shadow:0 -12px 40px rgba(0,0,0,.55);
+    animation:pickup .18s cubic-bezier(.2,.9,.3,1);
+  }
+  .scanpick .phead{display:flex; align-items:baseline; gap:7px; padding:2px 4px 4px; flex-wrap:wrap}
+  .scanpick .phead b{font-size:.88rem; font-weight:900; color:#cffafe; letter-spacing:-.3px}
+  .scanpick .phead span{font-size:.68rem; font-weight:800; color:#64748b}
+  .scanpick .popt{
+    display:flex; align-items:center; gap:10px; width:100%; min-height:58px; text-align:left;
+    background:#122436; border:1px solid #1d3f52; border-radius:12px; padding:9px 12px;
+    font-family:inherit; color:#e6f6fb; cursor:pointer;
+  }
+  .scanpick .popt:active{transform:scale(.985); background:#16303f}
+  .scanpick .popt .em{font-size:1.5rem; line-height:1; flex:none; width:30px; text-align:center}
+  .scanpick .popt b{display:block; font-size:.92rem; font-weight:900; letter-spacing:-.3px; color:#eafcff}
+  .scanpick .popt i{display:block; font-style:normal; font-size:.72rem; font-weight:800; color:#7f97ab; margin-top:2px}
+  .scanpick .popt.primary{border-color:#22d3ee; background:linear-gradient(135deg,#0e7490,#0f766e)}
+  .scanpick .popt.primary b{color:#fff}
+  .scanpick .popt.primary i{color:#bdf3ff}
+  .scanpick .pcancel{
+    width:100%; min-height:46px; background:transparent; border:1px solid #28354d; border-radius:12px;
+    color:#94a3b8; font-family:inherit; font-size:.86rem; font-weight:900; cursor:pointer;
+  }
+  .scanpick .pcancel:active{transform:scale(.985)}
+  @keyframes pickfade{from{opacity:0} to{opacity:1}}
+  @keyframes pickup{from{transform:translateY(18px)} to{transform:none}}
+  @media (min-width:520px){
+    .scanpick{align-items:center}
+    .scanpick .sheet{border-radius:16px; border-bottom:1px solid #1d3f52}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .scanpick, .scanpick .sheet{animation:none}
+  }
+
   /* ── 카드 ── */
   #grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:10px}
   .card{
@@ -509,7 +552,7 @@
 
 <div class="wrap tools">
   <input id="q" type="search" placeholder="약물 검색 (norepi / 노르핀 / 케타민)" autocomplete="off" />
-  <button type="button" id="scanBtn" class="scanbtn" title="모니터·약 라벨 사진으로 약물 찾기 · Ctrl+V 붙여넣기 · 끌어다 놓기">
+  <button type="button" id="scanBtn" class="scanbtn" title="모니터·약 라벨 사진으로 약물 찾기 — 카메라로 찍기 / 갤러리에서 고르기">
     <span class="ico">📷</span>사진 스캔
   </button>
   <button type="button" id="micBtn" class="scanbtn mic" title="음성으로 약 이름 찾기 (verbal order)">
@@ -517,6 +560,7 @@
   </button>
   <div id="micMsg" hidden></div>
   <input type="file" id="scanFile" accept="image/*" hidden>
+  <input type="file" id="scanCam" accept="image/*" capture="environment" hidden>
   <div class="filters" id="filters">
     <button data-cat="star" id="starFilter" title="★ 표시한 약물만 보기">★ 내 환자 (<b id="starN">0</b>)</button>
     <button id="starReset" class="reset" hidden>초기화</button>
@@ -548,6 +592,21 @@
 </div>
 <div id="dropHint">여기에 놓으면 약물 사진을 스캔합니다</div>
 
+<div class="scanpick" id="scanPick" hidden role="dialog" aria-modal="true" aria-labelledby="scanPickTtl">
+  <div class="sheet">
+    <div class="phead"><b id="scanPickTtl">📷 사진 스캔</b><span>사진은 브라우저 밖으로 나가지 않아요</span></div>
+    <button type="button" class="popt primary" id="scanPickCam">
+      <span class="em">📸</span>
+      <span><b>카메라로 바로 찍기</b><i>모니터·약 라벨을 지금 촬영</i></span>
+    </button>
+    <button type="button" class="popt" id="scanPickGal">
+      <span class="em">🖼️</span>
+      <span><b>사진 불러오기</b><i>갤러리에서 고르기</i></span>
+    </button>
+    <button type="button" class="pcancel" id="scanPickCancel" data-close>취소</button>
+  </div>
+</div>
+
 <p class="ivnote wrap" id="ivNote" hidden></p>
 <div class="ivnote wrap" id="dialNote" hidden>
   <b>CRRT 투석액 비교</b> · 전해질 mmol/L
@@ -571,7 +630,7 @@
   📷 사진 스캔 · Ctrl+V · 끌어다 놓기 — 사진은 브라우저 밖으로 나가지 않아요<br>
   출처 · 지속주입 고위험의약품 표준처방 (2026.12) · 전자의약품집 약전 (2026.09/2026.01 판) · 표준 참고용<br>
   계산은 입력 체중 기준 · 화면 값은 참고용, 처방·병원 프로토콜 우선<br>
-  <span style="opacity:.72">ver 2026-12-10 · 구분 열 DC 정확 판정 · 지속주입 6종 추가 · 행별 속도 자동 입력</span>
+  <span style="opacity:.72">ver 2026-12-10 · 카메라/갤러리 선택 스캔 · 구분 열 DC 정확 판정 · 행별 속도 자동 입력</span>
 </footer>
 
 <script>
@@ -889,6 +948,18 @@ const DRUGS = [
    fine:[0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.4],
    note:'4 mcg/ml · 0.3 = 4.65 mL/hr (@62kg) · 서맥·저혈압'},
 
+
+  {no:52, id:'midaz', en:'Midazolam', ko:'미다졸람', cat:'sed',
+   key:'midazolam 미다졸람 미다졸 벤조디아제핀 도르미쿰',
+   brand:'Midazolam inj 15 mg (4 AMP = 60 mg) + D5W 60 ml',
+   ef:'진정제 · 벤조디아제핀 (기억소실·호흡억제)',
+   bu:'mg',
+   concs:[{a:60, au:'mg', v:60, dil:'D5W', tag:'기본', extra:' (1mg/ml)', sw:'NS 가능'},
+          {a:50, au:'mg', v:50, dil:'D5W', tag:'1mg/ml', sw:'NS 가능'}],
+   rng:{min:0.02, max:0.2, du:'mg/kg/hr', kg:true, per:'hr'},
+   steps:[0.02, 0.04, 0.06, 0.1, 0.15, 0.2],
+   fine:[0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.1, 0.12, 0.15, 0.2],
+   note:'1 mg/ml · 0.06 = 4.74 mL/hr (@79kg) · 호흡억제·저혈압'},
 
   /* ─────────── 일반 IV · 항생제 · 전해질 (표준 기준) ───────────
      지속주입이 아닌 1회·간헐 투여약. 계산기 대신 믹스·용량·주입시간·주의를 보여줌.
@@ -2747,7 +2818,7 @@ const ALIAS = {
   hydro: ['hydromorphone','dilaudid','히드로몰폰','히드로몰폰염산염','달리드','딜라우디드'],
   ket:   ['ketamine','ketalar','케타민','케타민염산염','케타라','ket'],
   mor:   ['morphine','morphine sulfate','모르핀','모르핀황산염','몰핀','mor'],
-  norepi:['norepinephrine','noradrenaline','levophed','norpin','노르핀','노르에피네프린','노르아드레날린','레보펠','norepi','norad'],
+  norepi:['norepinephrine','noradrenaline','levophed','norpin','norin','노르핀','노르에피네프린','노르아드레날린','레보펠','norepi','norad'],
   phenyl:['phenylephrine','neosynephrine','페닐레프린','페닐레프린염산염','네오시네프린','페닐에프린'],
   prop:  ['propofol','fresofol','fresofol mct','fresofolmct','diprivan','프로포폴','프레조폴','디프리반','프로포폴유제'],
   ins:   ['insulin','regular insulin','humulin','humulin r','hurnulin','novolin','인슐린','레귤러인슐린','휴물린','노보린'],
@@ -2791,7 +2862,8 @@ const ALIAS = {
   milri: ['milrinone','primacor','프리마코','밀리논'],
   winuf: ['winuf','위누프'],
   fravasol:['fravasol','프라바솔'],
-  pantoci:['pantoloc','pantoprazole','판토록','판토프라졸']
+  pantoci:['pantoloc','pantoprazole','판토록','판토프라졸'],
+  midaz: ['midazolam','midazolam hcl','dormicum','미다졸람','미다졸람염산염','도르미쿰','미다졸']
 };
 
 /* 상품명 별칭 — 처방화면에는 이 약들이 상품명으로만 찍힌다.
@@ -3025,9 +3097,15 @@ async function prepImage(file){
     t = t < 0 ? 0 : t > 255 ? 255 : t;
     lut[v] = inv ? 255 - t : t;
   }
-  for (let i = 0; i < px.length; i += 4){ const g = lut[px[i]]; px[i] = px[i + 1] = px[i + 2] = g; }
+  let mid = 0;
+  for (let i = 0; i < px.length; i += 4){
+    const g = lut[px[i]];
+    px[i] = px[i + 1] = px[i + 2] = g;
+    if (g > 90 && g < 200) mid++;
+  }
   ctx.putImageData(img, 0, 0);
-  return {url: c.toDataURL('image/png'), w, h};
+  // 모아레(사선 도트 무늬)가 강한 사진인지 — 중간 회색 비율로 판단한다 (깨끗한 화면 사진은 0.15 안팎)
+  return {url: c.toDataURL('image/png'), w, h, moire: mid / (w * h)};
 }
 
 
@@ -3049,24 +3127,35 @@ const ROW_OCR = {
   xRate0: 0.340, xRate1: 0.560,    // 속도 · 속도단위
   xPh0: 0.480, xPh1: 0.560,        // 계산속도(PH)
   wlMix: '0123456789. mgiucBAGVTPL',
-  wlRate: '0123456789./ mcghrPkiu'
+  wlRate: '0123456789./ mcghrPkiu',
+  wlWide: '0123456789./ PHmcghrkiuMCGKIA'
 };
 const ROW_OCR_DEF = Object.assign({}, ROW_OCR);
-/* 사진마다 표의 열 위치가 다르다(찍은 각도·확대). OCR 이 찾은 'PH' 글자의 x 를 기준으로
-   계산속도 · 속도 · 투여량 열을 다시 잡는다 — 늘 같은 자리에 잘라야 숫자가 온전히 들어온다. */
+/* 사진마다 표의 열 위치가 다르다(찍은 각도·확대). 계산속도(PH) 열을 기준으로
+   속도 · 투여량 열을 다시 잡는다 — 늘 같은 자리에 잘라야 숫자가 온전히 들어온다. */
 function setRowCols(words, W){
   Object.assign(ROW_OCR, ROW_OCR_DEF);
   const xs = [];
   (words || []).forEach(w => {
     if (!w || !w.bbox) return;
+    // 'PH' · 'LPH' · 'IPH' · '1PH' 처럼 앞글자가 묻혀 읽혀도 계산속도 글씨로 본다
     const t = String(w.text || '').replace(/[^A-Za-z]/g, '').toUpperCase();
-    if (t !== 'PH') return;
+    if (t.length > 5 || !/PH$/.test(t)) return;
     xs.push((w.bbox.x0 + w.bbox.x1) / 2 / W);
   });
   if (!xs.length) return false;
+  // 한두 개 튀는 값에 흔들리지 않게 같은 열(2% 이내)에 모인 것 중 가장 많은 묶음을 쓴다
   xs.sort((a, b) => a - b);
-  const px = xs[Math.floor(xs.length / 2)];         // 'PH' 글자 x 중심
-  if (!(px > 0.25 && px < 0.95)) return false;
+  const cols = [];
+  xs.forEach(x => {
+    const last = cols[cols.length - 1];
+    if (last && x - last[last.length - 1] <= 0.02) last.push(x);
+    else cols.push([x]);
+  });
+  cols.sort((a, b) => (b.length - a.length) || (b[0] - a[0]));
+  const pick = cols[0];
+  const px = pick[Math.floor(pick.length / 2)];         // 'PH' 글자 x 중심
+  if (!(px > 0.25 && px < 0.98)) return false;
   ROW_OCR.xMix0 = Math.max(0.03, Math.round((px - 0.25) * 1000) / 1000);
   ROW_OCR.xMix1 = Math.max(ROW_OCR.xMix0 + 0.06, Math.round((px - 0.115) * 1000) / 1000);
   ROW_OCR.xRate0 = Math.max(ROW_OCR.xMix0 + 0.02, Math.round((px - 0.15) * 1000) / 1000);   // 속도(용량) 열
@@ -3074,6 +3163,43 @@ function setRowCols(words, W){
   ROW_OCR.xPh0 = Math.max(ROW_OCR.xRate0 + 0.02, Math.round((px - 0.065) * 1000) / 1000);   // 계산속도 열
   ROW_OCR.xPh1 = Math.min(0.998, Math.round((px + 0.035) * 1000) / 1000);
   SCAN.xPH = px;
+  return true;
+}
+/* PH 열 중심 x → 각 숫자 열 경계 (표준 여백). calibrateCols 가 사진마다 실측해 덮어쓴다. */
+function setColsFromPh(px){
+  ROW_OCR.xPh0 = Math.max(0.10, Math.round((px - 0.065) * 1000) / 1000);
+  ROW_OCR.xPh1 = Math.min(0.998, Math.round((px + 0.035) * 1000) / 1000);
+  ROW_OCR.xRate1 = Math.max(ROW_OCR.xPh0 + 0.03, Math.round((px - 0.020) * 1000) / 1000);
+  ROW_OCR.xRate0 = Math.max(0.03, Math.round((px - 0.225) * 1000) / 1000);
+  ROW_OCR.xMix1 = Math.max(0.06, Math.round((px - 0.235) * 1000) / 1000);
+  ROW_OCR.xMix0 = Math.max(0.02, Math.round((px - 0.470) * 1000) / 1000);
+  SCAN.xPH = px;
+}
+/* 사진마다 확대·잘린 범위가 달라 고정 여백이 안 맞는다 → 실제 행 하나를 넓게 잘라
+   'PH' 글씨와 용량 단위가 놓인 x 를 재서 열 경계를 맞춘다 (2026-12-10 32012 사진 대응) */
+async function calibrateCols(url, W, H){
+  const bands = (SCAN.rowBands || []).slice(0, 3);
+  if (!bands.length) return false;
+  const img = await imgEl(url);
+  const w = await getWorker('eng', 'roweng');
+  const px0 = (ROW_OCR.xPh0 + ROW_OCR.xPh1) / 2 || 0.52;
+  let phx = 0;
+  for (const b of bands){
+    const y0 = Math.max(0, b.cy - 0.030), y1 = Math.min(1, b.cy + 0.032);
+    const x0 = Math.max(0.02, px0 - 0.55), x1 = Math.min(0.995, px0 + 0.12);
+    for (const bin of [true, false]){
+      let r;
+      try { r = await cropReadWords(w, img, W, H, x0, x1, y0, y1, 3, ROW_OCR.wlWide, bin); }
+      catch(e){ continue; }
+      const phw = (r.words || []).find(v => /PH$/.test(String(v.text || '').replace(/[^A-Za-z]/g, '').toUpperCase()));
+      if (!phw) continue;
+      const cx = (phw.x0 + phw.x1) / 2;
+      if (cx > 0.25 && cx < 0.985){ phx = cx; break; }
+    }
+    if (phx) break;
+  }
+  if (!phx) return false;
+  setColsFromPh(phx);
   return true;
 }
 function imgEl(url){
@@ -3110,27 +3236,94 @@ function rowCropCanvas(img, W, H, x0, x1, y0, y1, SC, bin){
     px[i] = px[i+1] = px[i+2] = v;
   }
   if (bin){
-    // 지역 평균보다 확실히 어두운 픽셀만 글자로 본다 — 옅은 격자선·모니터 반사를 지운다
-    const Wc = c.width, Hc = c.height, R0 = Math.max(4, Math.round(Wc * 0.012));
-    const integ = new Float64Array((Wc + 1) * (Hc + 1));
+    /* 글씨만 남긴다 (2026-12-10 실측)
+       모니터 사진에는 사선 도트 무늬(모아레)가 깔린다 — 글씨는 거의 검정(0~50),
+       무늬·격자선은 중간 회색(130~190)이라, 중간 회색을 지우는 임계 하나로 갈린다.
+       예전엔 '지역 평균보다 12 이상 어두운 픽셀'을 글씨로 봤는데, 그 기준은 회색 무늬를
+       글씨로 남겨 사진 전체·행 크롭 OCR 이 'i·|·H' 쓰레기로 도배됐다. */
+    const hist = new Uint32Array(256);
+    for (let p = 0, i = 0; p < n; p++, i += 4) hist[px[i]]++;
+    let tot = 0;
+    for (let v = 0; v < 256; v++) tot += v * hist[v];
+    let acc = 0, med = 255, lo2 = 0;
+    for (let v = 0; v < 256; v++){ acc += hist[v]; if (acc >= n * 0.5){ med = v; break; } }
+    acc = 0;
+    for (let v = 0; v < 256; v++){ acc += hist[v]; if (acc >= n * 0.002){ lo2 = v; break; } }
+    let sumB = 0, wB = 0, best = -1, otsuV = 128;
+    for (let v = 0; v < 256; v++){
+      wB += hist[v]; if (!wB) continue;
+      const wF = n - wB; if (!wF) break;
+      sumB += v * hist[v];
+      const mB = sumB / wB, mF = (tot - sumB) / wF;
+      const bt = wB * wF * (mB - mF) * (mB - mF);
+      if (bt > best){ best = bt; otsuV = v; }
+    }
+    // 중간 회색 위쪽으로 문턱이 올라가지 않게 Otsu 를 중앙값 기준으로 묶어 둔다
+    const thr = Math.max(40, Math.min(otsuV, lo2 + (med - lo2) * 0.55));
+    const Wc = c.width, Hc = c.height;
+    const raw = new Uint8Array(Wc * Hc);
+    for (let p = 0, i = 0; p < raw.length; p++, i += 4) raw[p] = px[i] < thr ? 1 : 0;
+    // 중앙값(3x3 다수결) — 무늬 점을 지우고 글씨 획은 살린다
+    const B = new Uint8Array(Wc * Hc);
     for (let y = 0; y < Hc; y++){
-      let rs = 0;
       for (let x = 0; x < Wc; x++){
-        rs += px[(y * Wc + x) * 4];
-        integ[(y + 1) * (Wc + 1) + (x + 1)] = integ[y * (Wc + 1) + (x + 1)] + rs;
+        let cnt = 0, tot = 0;
+        for (let dy = -1; dy <= 1; dy++){
+          const ny = y + dy; if (ny < 0 || ny >= Hc) continue;
+          for (let dx = -1; dx <= 1; dx++){
+            const nx = x + dx; if (nx < 0 || nx >= Wc) continue;
+            tot++;
+            if (raw[ny * Wc + nx]) cnt++;
+          }
+        }
+        B[y * Wc + x] = cnt * 2 >= tot ? 1 : 0;
       }
     }
+    // 모아레 잔부스러기(이웃이 2개 미만인 외톨이 점) 지우기 — 글씨 획은 살아남는다
+    const B2 = new Uint8Array(B);
     for (let y = 0; y < Hc; y++){
-      const ya = Math.max(0, y - R0), yb = Math.min(Hc - 1, y + R0);
       for (let x = 0; x < Wc; x++){
-        const xa = Math.max(0, x - R0), xb = Math.min(Wc - 1, x + R0);
-        const sum = integ[(yb + 1) * (Wc + 1) + (xb + 1)] - integ[ya * (Wc + 1) + (xb + 1)]
-                  - integ[(yb + 1) * (Wc + 1) + xa] + integ[ya * (Wc + 1) + xa];
-        const mean = sum / ((xb - xa + 1) * (yb - ya + 1));
-        const i = (y * Wc + x) * 4;
-        const v = px[i] < mean - 12 ? 0 : 255;
-        px[i] = px[i + 1] = px[i + 2] = v;
+        const p = y * Wc + x;
+        if (!B[p]) continue;
+        let nb = 0;
+        for (let dy = -1; dy <= 1 && nb < 2; dy++){
+          const ny = y + dy; if (ny < 0 || ny >= Hc) continue;
+          for (let dx = -1; dx <= 1; dx++){
+            if (!dx && !dy) continue;
+            const nx = x + dx; if (nx < 0 || nx >= Wc) continue;
+            if (B[ny * Wc + nx]){ nb++; if (nb >= 2) break; }
+          }
+        }
+        if (nb < 2) B2[p] = 0;
       }
+    }
+    for (let p = 0, i = 0; p < B.length; p++, i += 4){
+      const v = B2[p] ? 0 : 255;
+      px[i] = px[i + 1] = px[i + 2] = v;
+    }
+    // 표의 긴 격자선(가로·세로) 지우기 — 글씨 획은 짧아서 살아남는다.
+    //   격자선이 남으면 OCR 이 줄을 합쳐 버려 숫자가 통째로 깨진다 (2026-12-10 32012 실측)
+    for (let y = 0; y < Hc; y++){
+      let x = 0;
+      while (x < Wc){
+        if (!B2[y * Wc + x]){ x++; continue; }
+        let e = x; while (e + 1 < Wc && B2[y * Wc + e + 1]) e++;
+        if (e - x + 1 > Wc * 0.55) for (let k = x; k <= e; k++) B2[y * Wc + k] = 0;
+        x = e + 1;
+      }
+    }
+    for (let x = 0; x < Wc; x++){
+      let y = 0;
+      while (y < Hc){
+        if (!B2[y * Wc + x]){ y++; continue; }
+        let e = y; while (e + 1 < Hc && B2[(e + 1) * Wc + x]) e++;
+        if (e - y + 1 > Hc * 0.55) for (let k = y; k <= e; k++) B2[k * Wc + x] = 0;
+        y = e + 1;
+      }
+    }
+    for (let p = 0, i = 0; p < B.length; p++, i += 4){
+      const v = B2[p] ? 0 : 255;
+      px[i] = px[i + 1] = px[i + 2] = v;
     }
   }
   ctx.putImageData(id, 0, 0);
@@ -3139,7 +3332,7 @@ function rowCropCanvas(img, W, H, x0, x1, y0, y1, SC, bin){
 /* 처방명(약 이름) 열만 따로 잘라 읽는다 — 표 전체를 한 번에 읽으면 이름이 뭉개지지만,
    이름 열만 크게 잘라 읽으면 'Norpin inj (20mg)' 처럼 제대로 읽힌다. 줄 위치도 함께 받아
    행(row)에 그대로 붙인다. */
-async function readNameCol(url, W, H, x0, x1, y0, y1){
+async function readNameCol(url, W, H, x0, x1, y0, y1, bin){
   const out = {text: '', lines: []};
   try{
     const img = await imgEl(url);
@@ -3150,7 +3343,7 @@ async function readNameCol(url, W, H, x0, x1, y0, y1){
       const pxW = Math.max(40, (x1 - x0) * W), pxH = Math.max(40, (b - a) * H);
       let sc = Math.min(5, Math.max(1.6, 1500 / pxW));
       if (pxW * pxH * sc * sc > 7e6) sc = Math.max(1.4, Math.sqrt(7e6 / (pxW * pxH)));
-      const c = rowCropCanvas(img, W, H, x0, x1, a, b, sc);
+      const c = rowCropCanvas(img, W, H, x0, x1, a, b, sc, !!bin);
       await w.setParameters({tessedit_pageseg_mode: '6', tessedit_char_whitelist: ''});
       const r = await w.recognize(c.toDataURL('image/png'));
       const d = (r && r.data) || {};
@@ -3166,11 +3359,42 @@ async function readNameCol(url, W, H, x0, x1, y0, y1){
   }catch(e){ /* 이름 열을 못 읽어도 나머지 인식 결과로 계속 */ }
   return out;
 }
-async function cropRead(w, img, W, H, x0, x1, y0, y1, SC, wl, bin){
+/* 이름 열을 두 가지 방식(그냥 / 이진화)으로 읽은 결과를 줄 단위로 합친다.
+   같은 줄은 약이 잡히거나 글자가 긴 쪽을 채택 — 모아레가 심한 사진에서 이진화 쪽이 더 잘 읽힌다 */
+function mergeNameReads(a, b){
+  const lines = [];
+  const score = x => (x.ids && x.ids.length ? 10 : 0) + Math.min(24, String(x.text || '').replace(/[^A-Za-z0-9가-힣]/g, '').length);
+  (a.lines || []).concat(b.lines || []).forEach(l => {
+    const t = String(l.text || '').trim();
+    if (!t) return;
+    const cand = {y: l.y, text: t, ids: matchDrugs(t).map(d => d.id)};
+    const near = lines.find(x => Math.abs(x.y - cand.y) <= 0.006);
+    if (!near){ lines.push(cand); return; }
+    if (score(cand) > score(near)) Object.assign(near, cand);
+  });
+  lines.sort((x, y) => x.y - y.y);
+  return {text: lines.map(l => l.text).join('\n'), lines};
+}
+async function cropRead(w, img, W, H, x0, x1, y0, y1, SC, wl, bin, psm){
+  const c = rowCropCanvas(img, W, H, x0, x1, y0, y1, SC, bin);
+  await w.setParameters({tessedit_pageseg_mode: String(psm || 6), tessedit_char_whitelist: wl});
+  const r = await w.recognize(c.toDataURL('image/png'));
+  return String((r && r.data && r.data.text) || '').replace(/\s+/g, ' ').trim();
+}
+/* 크롭 OCR + 단어 위치(원본 사진 기준 x 비율) — 열 위치를 재는 데 쓴다 */
+async function cropReadWords(w, img, W, H, x0, x1, y0, y1, SC, wl, bin){
   const c = rowCropCanvas(img, W, H, x0, x1, y0, y1, SC, bin);
   await w.setParameters({tessedit_pageseg_mode: '6', tessedit_char_whitelist: wl});
   const r = await w.recognize(c.toDataURL('image/png'));
-  return String((r && r.data && r.data.text) || '').replace(/\s+/g, ' ').trim();
+  const d = (r && r.data) || {};
+  const cw = c.width || 1, ch = c.height || 1, dx = x1 - x0;
+  return {text: String(d.text || ''),
+          words: (d.words || []).map(v => ({
+            text: String(v.text || ''),
+            x0: x0 + (v.bbox.x0 / cw) * dx,
+            x1: x0 + (v.bbox.x1 / cw) * dx,
+            y: (v.bbox.y0 + v.bbox.y1) / 2 / ch
+          }))};
 }
 
 const NUM_UNIT = {mc:'mcg', cg:'mcg', ug:'mcg', μg:'mcg', mcg:'mcg', mg:'mg', g:'g',
@@ -3189,7 +3413,7 @@ function parseCrop(txt, want){                                       // want : '
   if (!s) return out;
   const phAt = [];
   let m;
-  const rPH = /(\d+(?:\.\d+)?)\s*[Pp][Hh]?\b/g;
+  const rPH = /(\d+(?:\.\d+)?)\s*[.,:]?\s*[Pp]\s*[Hh]?\b/g;      // '10.43 PH' · '277.P' · '521 P'
   while ((m = rPH.exec(s))){ const v = +m[1]; if (v > 0) out.phs.push(v); phAt.push(m.index); }
   const rCC = /(\d+(?:\.\d+)?)\s*(?:cc|mL|ml)\s*\/\s*(?:hr|h)\b/g;      // '50 cc/hr' 같은 속도 칸
   while ((m = rCC.exec(s))){ const v = +m[1]; if (v > 0 && !out.phs.includes(v)) out.phs.push(v); phAt.push(m.index); }
@@ -3229,38 +3453,128 @@ function parseCrop(txt, want){                                       // want : '
   return out;
 }
 /* 행 y 밴드 → 약물별 {doses, phs, mix} */
+/* 숫자 열의 세로 잉크 분포 — 약 이름 줄과 숫자 줄의 높이가 사진마다(행마다) 조금씩 달라서
+   이름 줄 위치를 그대로 쓰면 PH 줄이 크롭 밖으로 나간다(2026-12-10 32012 케타민 행). */
+function makeInkProbe(img, W, H, x0, x1){
+  try{
+    const sw = 260, sh = Math.max(80, Math.round(sw * H / W));
+    const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+    const x = c.getContext('2d', {willReadFrequently: true});
+    x.drawImage(img, 0, 0, sw, sh);
+    const d = x.getImageData(0, 0, sw, sh).data;
+    const a = Math.max(0, Math.floor(x0 * sw)), b = Math.min(sw - 1, Math.ceil(x1 * sw));
+    const prof = new Float32Array(sh);
+    for (let yy = 0; yy < sh; yy++){
+      let s = 0, n = 0;
+      for (let xx = a; xx <= b; xx++){
+        const i = (yy * sw + xx) * 4;
+        s += 1 - (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) / 255;
+        n++;
+      }
+      prof[yy] = n ? s / n : 0;
+    }
+    const sm = new Float32Array(sh);
+    for (let yy = 0; yy < sh; yy++){
+      let s = prof[yy], n = 1;
+      if (yy){ s += prof[yy - 1]; n++; }
+      if (yy < sh - 1){ s += prof[yy + 1]; n++; }
+      sm[yy] = s / n;
+    }
+    return {sh, prof: sm};
+  }catch(e){ return null; }
+}
+/* 행 중심 후보 주변에서 가장 도드라진 숫자 줄을 찾는다 */
+function refineRowY(probe, cy){
+  if (!probe) return cy;
+  const sh = probe.sh, p = probe.prof;
+  const lo = Math.max(0, Math.round((cy - 0.030) * sh)), hi = Math.min(sh - 1, Math.round((cy + 0.068) * sh));
+  let best = -1, bv = -1e9;
+  for (let y = lo; y <= hi; y++){
+    const v = p[y] - 0.45 * (p[Math.max(0, y - 4)] + p[Math.min(sh - 1, y + 4)]) / 2;
+    if (v > bv){ bv = v; best = y; }
+  }
+  return best < 0 ? cy : best / sh;
+}
+/* 숫자 열의 잉크가 가장 많은 세로 위치 — 약 이름 줄과 숫자 줄이 어긋난 행을 맞춘다.
+   줄 사이 빈칸보다 글자 줄의 잉크가 많으므로 작은 범위 안에서만 찾는다. */
+function bestRowOffset(probe, cy){
+  if (!probe) return 0;
+  const sh = probe.sh, p = probe.prof;
+  const inkAt = y => {
+    const a = Math.max(0, Math.round((y - 0.008) * sh)), b = Math.min(sh - 1, Math.round((y + 0.008) * sh));
+    let s = 0, n = 0;
+    for (let k = a; k <= b; k++){ s += p[k]; n++; }
+    return n ? s / n : 0;
+  };
+  let best = 0, bv = -1;
+  for (const o of [-0.012, 0, 0.012, 0.024, 0.036, 0.048]){
+    const v = inkAt(cy + o);
+    if (v > bv){ bv = v; best = o; }
+  }
+  return best;
+}
 async function readRowNumbers(url, W, H){
   const res = {};
   const bands = (SCAN.rowBands || []).slice();
   if (!bands.length) return res;
   const img = await imgEl(url);
   const w = await getWorker('eng', 'roweng');
+  const probe = makeInkProbe(img, W, H, ROW_OCR.xRate0, ROW_OCR.xPh1);
   const pitch = dcPitch();
   const seen = new Set();
   let budget = 14;                                  // 큰 목록에서 오래 걸리지 않게
-  for (const b of bands){
-    if (seen.has(b.id) || budget <= 0) continue;
-    seen.add(b.id); budget--;
-    // 행 밴드 : OCR 이 잡은 이 행의 줄 범위를 기준으로 다듬는다(격자·이웃 행이 들어오면 숫자가 깨진다)
-    let y0 = b.cy - pitch * 0.64, y1 = b.cy + pitch * 0.72;
-    if (b.y0 !== undefined && b.y1 !== undefined && b.y1 > b.y0){
-      y0 = Math.max(b.y0 - 0.004, b.cy - 0.032);
-      y1 = Math.min(b.y1 + 0.004, b.cy + 0.034);
-      if (y1 - y0 < 0.012){ y0 = b.cy - 0.026; y1 = b.cy + 0.028; }
+  for (const b0 of bands){
+    if (seen.has(b0.id) || budget <= 0) continue;
+    seen.add(b0.id); budget--;
+    const b = b0;
+    // 행 밴드 — 모아레 사진은 이름 줄과 숫자 줄이 어긋나므로 잉크가 가장 많은 위치로 맞춘다.
+    //   깨끗한 화면 사진은 예전 그대로(이름 줄 기준 ±0.033) 쓴다.
+    const moire = SCAN.moire > 0.34;
+    const oy = moire ? bestRowOffset(probe, b.cy) : 0;
+    const cy = b.cy + oy;
+    let y0, y1;
+    if (moire){
+      y0 = cy - 0.021; y1 = cy + 0.023;
+      if (b.y0 !== undefined && b.y1 !== undefined && (b.y1 - b.y0) >= 0.015){
+        y0 = Math.min(y0, b.y0 - 0.006);
+        y1 = Math.max(y1, Math.min(b.y1 + 0.010, cy + 0.032));
+      }
+    } else {
+      y0 = b.cy - pitch * 0.64; y1 = b.cy + pitch * 0.72;
+      if (b.y0 !== undefined && b.y1 !== undefined && b.y1 > b.y0){
+        y0 = Math.max(b.y0 - 0.004, b.cy - 0.032);
+        y1 = Math.min(b.y1 + 0.004, b.cy + 0.034);
+        if (y1 - y0 < 0.012){ y0 = b.cy - 0.026; y1 = b.cy + 0.028; }
+      }
     }
     y0 = Math.max(0, y0); y1 = Math.min(1, y1);
     const mixTxts = [], rateTxts = [], phTxts = [];
-    const mx1 = await cropRead(w, img, W, H, ROW_OCR.xMix0, ROW_OCR.xMix1, y0, y1, 5, ROW_OCR.wlMix);
-    mixTxts.push(mx1);
-    const m1 = parseCrop(mx1, 'mix').mix;
-    if (!(m1 && m1.amt && m1.vol)){                 // 둘 다 읽혔으면 한 번 더 안 돌린다
-      mixTxts.push(await cropRead(w, img, W, H, ROW_OCR.xMix0, ROW_OCR.xMix1, y0, y1, 4, ROW_OCR.wlMix));
+    // 모아레가 심한 사진은 그냥 크롭이 'i·|·H' 쓰레기로 나온다
+    //   → 이진화(중간 회색 무늬 제거) 크롭도 함께 읽고 합친다 (2026-12-10 32012)
+    for (const bin of [false, true]){
+      const t = await cropRead(w, img, W, H, ROW_OCR.xMix0, ROW_OCR.xMix1, y0, y1, 5, ROW_OCR.wlMix, bin);
+      mixTxts.push(t);
+      const m = parseCrop(t, 'mix').mix;
+      if (m && m.amt && m.vol) break;                 // 둘 다 읽혔으면 한 번 더 안 돌린다
     }
     // 속도(용량) 열과 계산속도(PH) 열을 따로 자른다 — 한 번에 넓게 자르면 격자·IVF 글자가 섞여 다 깨진다
-    for (const sc of [5, 7]) rateTxts.push(await cropRead(w, img, W, H, ROW_OCR.xRate0, ROW_OCR.xPh0, y0, y1, sc, ROW_OCR.wlRate));
-    for (const sc of [4, 6]) phTxts.push(await cropRead(w, img, W, H, ROW_OCR.xPh0, ROW_OCR.xPh1, y0, y1, sc, ROW_OCR.wlRate));
-    if (!phTxts.some(t => parseCrop(t, 'rate').phs.length))
-      phTxts.push(await cropRead(w, img, W, H, ROW_OCR.xPh0, ROW_OCR.xPh1, y0, y1, 6, ROW_OCR.wlRate, true));
+    for (const sc of [3, 5]) rateTxts.push(await cropRead(w, img, W, H, ROW_OCR.xRate0, ROW_OCR.xPh0, y0, y1, sc, ROW_OCR.wlRate, true));
+    // 배율은 작은 쪽(3배)이 더 잘 읽히는 사진이 많다 (모아레가 확대하면 글자와 섞인다) — 3·4배를 함께 본다
+    phTxts.push(await cropRead(w, img, W, H, ROW_OCR.xPh0, ROW_OCR.xPh1, y0, y1, 3, ROW_OCR.wlRate, true));
+    phTxts.push(await cropRead(w, img, W, H, ROW_OCR.xPh0, ROW_OCR.xPh1, y0, y1, 4, ROW_OCR.wlRate, true));
+    phTxts.push(await cropRead(w, img, W, H, ROW_OCR.xPh0, ROW_OCR.xPh1, y0, y1, 4, ROW_OCR.wlRate, false));
+    // 넓게 한 번 (투여량~계산속도) — 좁은 크롭이 잘려서 단위(/kg/min)가 사라지면 용량을 못 읽는다.
+    //   넓은 크롭은 배율을 낮춰(2~3배) 글자를 통째로 보게 해서 용량·계산속도를 함께 줍는다
+    const wideTxt = await cropRead(w, img, W, H, ROW_OCR.xMix0, ROW_OCR.xPh1, y0, y1, 3, ROW_OCR.wlWide, true);
+    rateTxts.push(wideTxt);
+    // 한 번도 제대로 못 읽었을 때만 배율을 바꿔 한 번 더 (모아레는 배율마다 다르게 깨진다)
+    if (!rateTxts.some(t => { const p = parseCrop(t, 'rate'); return p.doses.length || p.phs.length; }))
+      rateTxts.push(await cropRead(w, img, W, H, ROW_OCR.xRate0, ROW_OCR.xPh0, y0, y1, 6, ROW_OCR.wlRate, false));
+    // 계산속도는 값이 조금만 틀려도 펌프 설정이 달라진다 → 배율을 하나 더 읽어 후보를 늘린다
+    phTxts.push(await cropRead(w, img, W, H, ROW_OCR.xPh0, ROW_OCR.xPh1, y0, y1, 6, ROW_OCR.wlRate, true));
+    phTxts.push(await cropRead(w, img, W, H, ROW_OCR.xPh0, ROW_OCR.xPh1, y0, y1, 5, ROW_OCR.wlRate, true, 7));
+    (SCAN.rowDbg = SCAN.rowDbg || []).push({id: b.id, cy: +cy.toFixed(3), oy, y0: +y0.toFixed(3), y1: +y1.toFixed(3),
+                                            mix: mixTxts.slice(), rate: rateTxts.slice(), ph: phTxts.slice()});
     // 두 배율 결과를 합치기 (모아레는 배율마다 다르게 깨진다 — 한쪽에서 읽힌 값이 있으면 살린다)
     let mix = null;
     mixTxts.forEach(t => {
@@ -3343,7 +3657,9 @@ function wordsToRows(words, W, H, rows){
   return res;
 }
 
-/* 처방명 열이 시작하는 x — 수액 줄(Dextrose / Normal saline …)이 서는 x 를 쓴다 */
+/* 처방명 열이 시작하는 x — 수액 줄(Dextrose / Normal saline …)이 서는 x 를 쓴다.
+   수액 이름은 처방명 열 안에서 한 칸 들어가 시작하므로, 가장 왼쪽 수액 줄보다 조금 더 왼쪽(0.05)
+   부터 잘라야 약 이름 첫 글자('Humulin'·'KetAMINE')가 잘리지 않는다. */
 function nameX0(words, W){
   const xs = [];
   (words || []).forEach(w => {
@@ -3353,7 +3669,7 @@ function nameX0(words, W){
   });
   if (!xs.length) return 0.085;
   xs.sort((a, b) => a - b);
-  return Math.max(0.04, Math.min(0.30, xs[Math.floor(xs.length / 2)] - 0.012));
+  return Math.max(0.03, Math.min(0.30, xs[0] - 0.05));
 }
 
 /* ── 읽은 믹스(약물량 + 수액량) → 농도 프리셋 고르기 ── */
@@ -3390,7 +3706,7 @@ function pickConc(d, mix){
   if (best < 0) return null;
   if (bestDiff <= 0.06) return {ci: best, exact: true, cm: cmix};
   // 프리셋과 다른 커스텀 믹스 → 그 농도로 카드를 계산 (4배 안쪽일 때만)
-  if (bestDiff <= 0.75 && mix.vol >= 10 && mix.vol <= 2000){
+  if (bestDiff <= 0.75 && mix.vol >= 20 && mix.vol <= 2000){
     d.concs = d.concs.filter(c => !c.scanMix);
     const a = (mix.au === 'g') ? mix.amt * 1000 : mix.amt;
     const au = (mix.au === 'g') ? 'mg' : mix.au;
@@ -3690,6 +4006,34 @@ function concFromDosePh(d, rng, dose, ph){
   if (rng.per === 'min') amt *= 60;
   return amt / ph;                     // bu/mL
 }
+/* 스캔한 처방에서 환자 체중을 되짚는다 — 계산속도(PH)·용량·농도는 같은 체중에서 나온 한 쌍이다.
+   앱 체중이 다르면 속도·용량이 처방과 어긋나므로, 몇 행이 같은 체중을 가리키면 안내로 알려 준다. */
+function inferRxWeight(){
+  const ws = [];
+  const filled = SCAN.filled || {};
+  Object.keys(filled).forEach(id => {
+    const d = ALL.find(x => x.id === id);
+    if (!d || d.kind || !d.concs) return;
+    const f = filled[id];
+    if (!f || !(f.rate > 0) || !(f.dose > 0)) return;
+    const s = st[d.id];
+    if (!s) return;
+    const rr = d.concs[s.ci].rng || d.rng;
+    if (!rr || !rr.kg) return;
+    const cm = concML(d, s.ci);
+    if (!(cm > 0)) return;
+    const per1kg = doseFor(f.rate, rr, cm, 1);    // 1 kg 기준으로 계산한 용량
+    if (!(per1kg > 0)) return;
+    const w = per1kg / f.dose;                    // 처방 용량과의 비 → 환자 체중(kg)
+    if (w > 20 && w < 200) ws.push(w);
+  });
+  if (ws.length < 2) return null;
+  ws.sort((a, b) => a - b);
+  const med = ws[Math.floor(ws.length / 2)];
+  const near = ws.filter(w => Math.abs(w - med) / med <= 0.03).length;
+  if (near >= Math.max(2, Math.ceil(ws.length * 0.6))) return Math.round(med);
+  return null;
+}
 function applyScanRates(rows){
   let nRate = 0, nDose = 0, nMix = 0;
   const done = new Set();
@@ -3724,9 +4068,17 @@ function applyScanRates(rows){
         if (!(v in phIdx)){ phIdx[v] = i; phVars.push(v); }
       });
     });
-    const doseVars = (r.doses || []).filter(v => v > 0 && isFinite(v));
+    const doseVars = [];
+    (r.doses || []).forEach(v => {
+      if (!(v > 0 && isFinite(v))) return;
+      // 용량도 소수점을 놓칠 수 있다 ('0.06' → '6') → 자릿수를 흔들어 본다
+      const vs = String(v).indexOf('.') >= 0 ? [v] : [v, v / 10, v / 100];
+      vs.forEach(x => { if (x > 0 && isFinite(x) && !doseVars.includes(x)) doseVars.push(x); });
+    });
     const nearestDose = dz => doseVars.reduce((a, b) => Math.abs(Math.log(b / dz)) < Math.abs(Math.log(a / dz)) ? b : a);
-    const lockCi = (mixPick && (mixPick.exact || mixPick.custom)) ? s.ci : null;   // 믹스를 제대로 읽었으면 그 농도 고정
+    // 읽은 믹스가 농도 프리셋과 글자 그대로 맞을 때만 그 농도를 고정한다.
+    //   (OCR 이 엉뚱한 커스텀 믹스를 만들면 고정하지 말고 용량·계산속도 짝으로 고르게 둔다)
+    const lockCi = (mixPick && mixPick.exact) ? s.ci : null;
     let best = null;
     (lockCi === null ? d.concs.map((_, i) => i) : [lockCi]).forEach(i => {
       const r2 = d.concs[i].rng || d.rng, c2 = concML(d, i);
@@ -3743,6 +4095,13 @@ function applyScanRates(rows){
           if (dz < r2.min * 0.5 || dz > r2.max * 2) sc += 1.2;
         } else {
           sc = 0;                                                  // 범위 정보가 없는 약(헤파린 등)은 찍힌 그대로
+        }
+        // 그 약의 표준 용량 범위로 될 수 있는 펌프 속도인지 — 소수점을 놓쳐 10배로 읽힌 값(2.77→27.7)을 걸러낸다
+        if (r2.min > 0 && r2.max > r2.min){
+          let lo = rateFor(r2.min, r2, c2, state.wt), hi = rateFor(r2.max, r2, c2, state.wt);
+          if (lo !== null && hi !== null && isFinite(lo) && isFinite(hi) && lo > 0 && hi > lo){
+            if (v < lo * 0.6 || v > hi * 1.6) sc += 0.8;
+          }
         }
         sc += 0.15 * (phIdx[v] || 0);                               // 같은 조건이면 원래 찍힌 값
         if (i !== s.ci) sc += 0.15;                                 // 같은 조건이면 지금 농도 유지
@@ -3812,6 +4171,7 @@ async function scanFile(file){
   SCAN.mix = {};
   SCAN.filled = {};
   SCAN.rowBands = [];
+  SCAN.rowDbg = [];
   SCAN.counts = null;
   SCAN.cand = {};
   ALL.forEach(d => { if (!d.kind) paintMixBadge(d); });
@@ -3824,6 +4184,7 @@ async function scanFile(file){
     const prep = await prepImage(file);
     const url = prep.url;
     window.__ocrW = prep.w; window.__ocrH = prep.h;
+    SCAN.moire = prep.moire || 0;                 // 모아레가 강한 사진만 '열 실측' 새 경로를 쓴다
     setScanBar(0.08, '엔진 불러오는 중');
     await loadTesseract();
     const r1 = await recognize(url, 'eng');
@@ -3832,12 +4193,28 @@ async function scanFile(file){
     // 표 전체를 거의 못 읽은 사진(작게 찍은 넓은 표)은 표 글자 숫자를 믿지 않고 크롭 값만 쓴다
     SCAN.weak = String(r1.text || '').replace(/\s/g, '').length < 300;
     // 처방명 열만 따로 읽어 이름을 정확히 잡는다 (표 전체 OCR 로는 이름이 뭉개질 때가 많다)
-    const nameX1 = Math.max(0.12, ROW_OCR.xMix0 - 0.015);
+    //   열 범위가 뒤집히면(왼쪽 > 오른쪽) 폭 2px 크롭이 돼 글자가 통째로 날아간다 — 2026-12-10 32012 실패 원인
     const nx0 = nameX0(r1.words, prep.w);
-    const nm = await readNameCol(url, prep.w, prep.h, nx0, Math.min(nameX1, nx0 + 0.21), 0.14, 0.92);
+    let nameX1 = Math.max(0.12, ROW_OCR.xMix0 - 0.015);
+    if (nameX1 < nx0 + 0.08) nameX1 = Math.min(0.98, nx0 + 0.21);
+    const nX1 = Math.min(nameX1, nx0 + 0.21);
+    // 그냥 크롭 + 모아레 지운(이진화) 크롭을 둘 다 읽어 줄 단위로 합칩니다
+    const nmA = await readNameCol(url, prep.w, prep.h, nx0, nX1, 0.14, 0.92, false);
+    const nmB = await readNameCol(url, prep.w, prep.h, nx0, nX1, 0.14, 0.92, true);
+    let nm = mergeNameReads(nmA, nmB);
+    let nmRows = nm.lines.map(l => ({y: l.y * prep.h, text: l.text, ids: matchDrugs(l.text).map(d => d.id)}))
+                         .filter(l => l.ids.length && l.ids.length <= 3);   // 한 줄에 여러 약이 섞여 읽힌 줄은 버린다
+    if (!nmRows.length){
+      // 이름을 하나도 못 잡았으면 한 번 더 — 더 왼쪽부터, 더 넓게
+      setScanBar(0.55, '약 이름 다시 읽는 중');
+      const nx0b = Math.max(0.02, nx0 - 0.06);
+      const nm2 = await readNameCol(url, prep.w, prep.h, nx0b, Math.min(0.99, nx0b + 0.26), 0.14, 0.92, true);
+      const rows2 = nm2.lines.map(l => ({y: l.y * prep.h, text: l.text, ids: matchDrugs(l.text).map(d => d.id)}))
+                            .filter(l => l.ids.length && l.ids.length <= 3);
+      if (rows2.length){ nm = nm2; nmRows = rows2; }
+    }
     SCAN.words = r1.words || [];
-    SCAN.nameRows = nm.lines.map(l => ({y: l.y * prep.h, text: l.text, ids: matchDrugs(l.text).map(d => d.id)}))
-                             .filter(l => l.ids.length && l.ids.length <= 3);   // 한 줄에 여러 약이 섞여 읽힌 줄은 버린다
+    SCAN.nameRows = nmRows;
     SCAN.nameText = nm.text;
     let found = matchDrugs(text + '\n' + nm.text);
     if (!found.length){                       // 영문에서 못 찾으면 한글까지
@@ -3854,9 +4231,24 @@ async function scanFile(file){
     // 구분 열 'DC'(처방 중단) 행 — 같은 크기 캔버스에서 색으로 먼저 찾는다
     SCAN.dcN = await detectDcBands(file, prep.w, prep.h);
     let rows = parseRxRows(lines, SCAN.nameRows);
+    // 이름 줄은 읽혔는데 표 전체 OCR 이 쓰레기라 행 밴드가 없으면, 이름 줄 위치로 행 밴드를 만든다
+    if (!SCAN.rowBands.length && SCAN.nameRows.length){
+      const ys = SCAN.nameRows.map(r => r.y).sort((a, b) => a - b);
+      const gaps = [];
+      for (let i = 1; i < ys.length; i++) if (ys[i] - ys[i - 1] > 8) gaps.push(ys[i] - ys[i - 1]);
+      gaps.sort((a, b) => a - b);
+      const pitch = gaps.length ? gaps[Math.floor(gaps.length / 2)] : prep.h * 0.09;
+      SCAN.nameRows.forEach(r => r.ids.forEach(id => {
+        const dd = ALL.find(x => x.id === id);
+        if (dd && !dd.kind && dd.concs)
+          SCAN.rowBands.push({id, cy: r.y / prep.h, y0: (r.y - pitch * 0.42) / prep.h, y1: (r.y + pitch * 0.46) / prep.h});
+      }));
+    }
     // 살아있는 행의 숫자 열만 다시 읽는다 (모아레·격자 때문에 전체 OCR 로는 자주 깨짐)
     if (SCAN.rowBands.length){
       setScanBar(0.86, '속도·용량 다시 읽는 중');
+      // 모아레가 강해 표 전체 OCR 이 깨진 사진만 열 위치를 실측해 다시 잡는다
+      if (SCAN.moire > 0.34){ try { await calibrateCols(url, prep.w, prep.h); } catch(e){} }
       let nums = {};
       try { nums = await readRowNumbers(url, prep.w, prep.h); } catch(e){ nums = {}; }
       rows = mergeRowNums(rows, nums);
@@ -3926,6 +4318,10 @@ function finishScan(text, found, rows){
     if (c.dose) parts.push('<b>용량 ' + c.dose + '건</b>');
     if (c.mix) parts.push('<b>믹스 ' + c.mix + '건</b>');
     msgs.push(parts.join(' · ') + ' 자동 입력됨 · 카드의 📷 배지로 기본/농축 확인, 처방과 한 번 대조하세요');
+    const rw = inferRxWeight();
+    if (rw && Math.abs(rw - state.wt) / rw > 0.03)
+      msgs.push('<em>이 처방은 체중 ' + rw + ' kg 기준</em>으로 보여요 — 체중 칸을 ' + rw +
+                '로 맞추고 다시 스캔하면 속도·용량이 처방과 똑같이 맞습니다');
   }
   showScan({state:'done', title: found.length + '종 감지 · ★ 내 환자에 추가했어요',
             msg: msgs.join('<br>'), list: found});
@@ -3967,11 +4363,34 @@ $('#micBtn').addEventListener('click', () => {
   try{ rec.start(); }catch(err){ setMic(false); MIC.rec = null; micMsg('음성 인식을 시작하지 못했어요'); }
 });
 
-$('#scanBtn').addEventListener('click', () => $('#scanFile').click());
-$('#scanFile').addEventListener('change', e => {
-  const f = e.target.files && e.target.files[0];
-  e.target.value = '';
-  if (f) scanFile(f);
+$('#scanBtn').addEventListener('click', openScanPick);
+function openScanPick(){
+  const p = $('#scanPick');
+  p.hidden = false;
+  try{ $('#scanPickCam').focus({preventScroll:true}); }catch(e){}
+}
+function closeScanPick(){
+  const p = $('#scanPick');
+  if (p.hidden) return;
+  p.hidden = true;
+  try{ $('#scanBtn').focus({preventScroll:true}); }catch(e){}
+}
+/* 모달 안의 버튼 클릭 핸들러에서 곧바로 input.click() — 안드로이드 크롬도 사용자 제스처로 인정 */
+$('#scanPickCam').addEventListener('click', () => { closeScanPick(); $('#scanCam').click(); });
+$('#scanPickGal').addEventListener('click', () => { closeScanPick(); $('#scanFile').click(); });
+$('#scanPick').addEventListener('click', e => {
+  if (e.target === e.currentTarget || (e.target.closest && e.target.closest('[data-close]'))) closeScanPick();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#scanPick').hidden){ e.preventDefault(); closeScanPick(); }
+});
+/* 두 input(카메라 / 갤러리) 모두 같은 스캔 파이프라인 */
+[['#scanFile'], ['#scanCam']].forEach(([sel]) => {
+  $(sel).addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (f) scanFile(f);
+  });
 });
 $('#scanText').addEventListener('click', () => {
   const raw = $('#scanRaw');
