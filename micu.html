@@ -373,19 +373,24 @@
   .rml.hep{color:#7f9dbd}
   .rml i{font-style:normal; font-size:.66rem; font-weight:700; color:#64748b; letter-spacing:0}
 
-  .row{display:flex; align-items:center; gap:6px}
-  .rate{
-    width:5.2em; flex:none; background:#0a1220; border:2px solid #334155; border-radius:9px;
-    color:#fff; font-size:1.25rem; font-weight:900; text-align:center; padding:5px 2px;
+  /* ── 계산기 두 줄 : 위=용량→mL/hr · 아래=속도→용량 (두 칸 크기를 같게) ── */
+  .row{display:flex; align-items:center; gap:6px; min-height:39px}
+  .row + .row{margin-top:5px}
+  .rate,.want{
+    width:4.9em; flex:none; box-sizing:border-box; min-height:39px;
+    background:#0a1220; border:2px solid #334155; border-radius:9px;
+    color:#fff; font-size:1.15rem; font-weight:900; text-align:center; padding:4px 2px;
     font-family:inherit; font-variant-numeric:tabular-nums; outline:none;
   }
-  .rate::placeholder{color:#3f4d63}
+  .rate::placeholder,.want::placeholder{color:#3f4d63}
   .rate:focus{border-color:#64748b}
+  .want:focus{border-color:#3b82f6}
   .u{font-size:.68rem; font-weight:800; color:var(--mut); flex:none}
-  .dose{
+  .dose,.wres{
     margin-left:auto; text-align:right; white-space:nowrap;
-    font-size:1rem; font-weight:900; color:#64748b; font-variant-numeric:tabular-nums;
+    font-size:.98rem; font-weight:900; font-variant-numeric:tabular-nums;
   }
+  .dose{color:#64748b}
   .card.ok .rate{border-color:#15803d}
   .card.ok .dose{color:#4ade80}
   .card.over .rate{border-color:#dc2626; background:#2a0d11}
@@ -393,21 +398,12 @@
   .card.under .rate{border-color:#b45309; background:#251704}
   .card.under .dose{color:#fbbf24}
 
-  /* ── 역방향 계산 : 원하는 용량 → mL/hr ── */
-  .conv{margin-top:-2px}
-  .cl{font-size:.62rem; font-weight:900; color:#8b9bb4; flex:none}
-  .want{
-    width:4.4em; flex:none; background:#0a1220; border:1px solid #2b3a52; border-radius:8px;
-    color:#cfe0f5; font-size:.95rem; font-weight:900; text-align:center; padding:3px 2px;
-    font-family:inherit; font-variant-numeric:tabular-nums; outline:none;
-  }
-  .want::placeholder{color:#3f4d63}
-  .want:focus{border-color:#3b82f6}
-  .wu{font-size:.6rem; color:#7f90a8; font-weight:800; flex:none}
+  /* ── 위 칸 : 원하는 용량 → mL/hr ── */
+  .cl{font-size:.66rem; font-weight:900; color:#8b9bb4; flex:none; letter-spacing:-.2px}
+  .wu{font-size:.66rem; color:#7f90a8; font-weight:800; min-width:0}
   .wres{
-    margin-left:auto; background:transparent; border:0; border-bottom:1px dashed #334155;
-    color:#64748b; font-family:inherit; font-size:.9rem; font-weight:900; padding:2px 1px;
-    font-variant-numeric:tabular-nums; white-space:nowrap; cursor:default;
+    background:transparent; border:0; border-bottom:1px dashed #334155;
+    color:#64748b; font-family:inherit; font-size:.98rem; padding:2px 1px; cursor:default;
   }
   .wres.has{color:#93c5fd; border-bottom-color:#3b82f6; cursor:pointer}
   .wres:active{transform:scale(.97)}
@@ -489,8 +485,9 @@
     .rml{font-size:.88rem}
     .en{font-size:1rem}
     .mix{font-size:.68rem}
-    .want{width:3.7em; font-size:.9rem}
-    .wres{font-size:.84rem}
+    .want{width:4.1em; font-size:1rem}
+    .rate{width:4.1em; font-size:1rem}
+    .wres{font-size:.9rem}
     .srow .sd{font-size:.86rem}
     .srow .sr{font-size:.95rem}
     .dense button{padding:3px 6px; font-size:.56rem}
@@ -630,7 +627,7 @@
   📷 사진 스캔 · Ctrl+V · 끌어다 놓기 — 사진은 브라우저 밖으로 나가지 않아요<br>
   출처 · 지속주입 고위험의약품 표준처방 (2026.12) · 전자의약품집 약전 (2026.09/2026.01 판) · 표준 참고용<br>
   계산은 입력 체중 기준 · 화면 값은 참고용, 처방·병원 프로토콜 우선<br>
-  <span style="opacity:.72">ver 2026-12-10 · 카메라/갤러리 선택 스캔 · 구분 열 DC 정확 판정 · 행별 속도 자동 입력</span>
+  <span style="opacity:.72">ver 2026-12-10 · 용량/속도 순서 변경 · 스캔 보정 · 음성 오인식 보정 · 코티졸루·스모프카비벤·스모프리피드 추가</span>
 </footer>
 
 <script>
@@ -725,7 +722,8 @@ const DRUGS = [
    key:'heparin 헤파린',
    ef:'항응고 · aPTT 목표로 용량 조절',
    bu:'iu',
-   concs:[{a:20000, au:'iu', v:500, dil:'NS', tag:'Hemparinization', extra:' (Hemparinization)', sw:'D5W 가능'}],
+   concs:[{a:20000, au:'iu', v:500, dil:'NS', tag:'Hemparinization', extra:' (Hemparinization)', sw:'D5W 가능'},
+          {a:25000, au:'iu', v:500, dil:'NS', tag:'25,000 iu', extra:' (50 iu/ml)', sw:'D5W 가능'}],
    rng:{min:0, max:0, du:'iu/hr', kg:false, per:'hr'},
    steps:[500, 800, 1000, 1200, 1400],
    fine:[500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400],
@@ -939,10 +937,11 @@ const DRUGS = [
    note:'TPN 단백질 · 중심정맥·말초(10%까지) · 혈당·BUN 확인'},
 
   {no:50, id:'dexmed', en:'Precedex premix (dexmedetomidine)', ko:'프리세덱스(덱스메데토미딘)', cat:'sed',
-   key:'precedex dexmedetomidine dexmed 프리세덱스 덱스메데토미딘 데스메데토미딘',
+   key:'precedex dexmedetomidine dexmed dexmedine 프리세덱스 덱스메데토미딘 데스메데토미딘 덱스메딘',
    ef:'진정제 · α2 작동 (삽관 환자 진정)',
    bu:'mcg',
-   concs:[{a:400, au:'mcg', v:100, dil:'원액', tag:'premix 400 mcg/100 ml'}],
+   concs:[{a:200, au:'mcg', v:50, dil:'NS', tag:'기본', extra:' (4mcg/ml)', sw:'D5W 가능'},
+          {a:400, au:'mcg', v:100, dil:'원액', tag:'premix 400 mcg/100 ml'}],
    rng:{min:0.2, max:1.4, du:'mcg/kg/hr', kg:true, per:'hr'},
    steps:[0.2, 0.3, 0.4, 0.5, 0.7, 1, 1.4],
    fine:[0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.4],
@@ -960,6 +959,44 @@ const DRUGS = [
    steps:[0.02, 0.04, 0.06, 0.1, 0.15, 0.2],
    fine:[0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.1, 0.12, 0.15, 0.2],
    note:'1 mg/ml · 0.06 = 4.74 mL/hr (@79kg) · 호흡억제·저혈압'},
+
+  /* ── 2026-12-10 병동 사진에서 추가 3종 ── */
+  {no:57, id:'cortisolu', en:'Cortisolu (hydrocortisone)', ko:'코티졸루(히드로코르티손)', cat:'etc',
+   key:'cortisolu hydrocortisone 코티졸루 코티솔루 히드로코르티손 히드로코티손 스테로이드',
+   brand:'Cortisolu inj [100mg] 2 VIA (200 mg) + D5W 200 ml',
+   ef:'부신피질호르몬 · 패혈성 쇼크 (지속주입)',
+   bu:'mg',
+   concs:[{a:200, au:'mg', v:200, dil:'D5W', tag:'기본', extra:' (1mg/ml)', sw:'NS 가능'}],
+   rng:{min:5, max:20, du:'mg/hr', kg:false, per:'hr'},
+   steps:[5, 8, 10, 12, 15, 20],
+   fine:[5, 6, 8, 10, 12, 14, 16, 18, 20],
+   note:'1 mg/ml · 10 = 10 mL/hr (240 mg/day) · 혈당·감염 확인'},
+
+  {no:58, id:'smof', en:'Smof Kabiven (중심정맥용)', ko:'스모프카비벤(중심정맥 TPN)', cat:'etc',
+   key:'smof kabiven smofkabiven 스모프카비벤 카비벤 tpn 중심정맥 영양',
+   brand:'Smof Kabiven inj (중심정맥용) 986 ml + Tamipool 1 VIA',
+   ef:'중심정맥 영양(TPN) · 3-chamber (지질 포함)',
+   bu:'mL',
+   concs:[{a:986, au:'mL', v:986, dil:'원액', tag:'Smof Kabiven 986ml'}],
+   mixTxt:'Smof Kabiven 986 ml 1 BAG + Tamipool 1 VIA', mcTxt:'986 ml',
+   concHead:'Smof Kabiven 986 ml + Tamipool 1 VIA',
+   rng:{min:10, max:100, du:'mL/hr', kg:false, per:'hr'},
+   steps:[10, 20, 30, 40, 50, 60, 100],
+   fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+   note:'중심정맥관 전용 · 지질 포함 · 혈당·TG 확인'},
+
+  {no:59, id:'smoflip', en:'SMOFlipid 20%', ko:'스모프리피드 20%(지질)', cat:'etc',
+   key:'smoflipid smoful 스모프리피드 지질 lipid 20%',
+   brand:'SMOFlipid inj 20% [250ml]',
+   ef:'지질 유제 20% · 정맥 지질 보급',
+   bu:'mL',
+   concs:[{a:250, au:'mL', v:250, dil:'원액', tag:'20% 250ml'}],
+   mixTxt:'SMOFlipid 20% 250 ml 1 BTL', mcTxt:'250 ml',
+   concHead:'SMOFlipid 20% 250 ml',
+   rng:{min:10, max:60, du:'mL/hr', kg:false, per:'hr'},
+   steps:[10, 20, 30, 40, 50, 60],
+   fine:[10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60],
+   note:'지질 0.11 g/kg/hr 초과 금지 · TG·간수치 확인'},
 
   /* ─────────── 일반 IV · 항생제 · 전해질 (표준 기준) ───────────
      지속주입이 아닌 1회·간헐 투여약. 계산기 대신 믹스·용량·주입시간·주의를 보여줌.
@@ -2224,11 +2261,13 @@ function build(){
       '<div class="sbadge" hidden></div>' +
       (d.concs.length > 1 ? '<div class="chips" data-role="concs"></div>' : '') +
       '<div class="rng"><div class="rlabel"></div><div class="rml"></div></div>' +
-      '<div class="row"><input class="rate" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="—">' +
-      '<span class="u">mL/hr</span><span class="dose">–</span></div>' +
+      /* 위 : 처방 용량 → 목표 펌프 속도 (구두처방 받을 때) / 아래 : 펌프 속도 → 실제 용량 (역산) */
       '<div class="row conv"><span class="cl">용량</span>' +
       '<input class="want" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="—">' +
       '<span class="u wu"></span><button type="button" class="wres">→ – mL/hr</button></div>' +
+      '<div class="row"><span class="cl">속도</span>' +
+      '<input class="rate" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="—">' +
+      '<span class="u">mL/hr</span><span class="dose">–</span></div>' +
       '<button type="button" class="stopn" aria-expanded="false">단계별 용량표 <span class="ar">▾</span></button>' +
       '<div class="panel" hidden><div class="phead"><div class="ph"></div>' +
       '<div class="dense" role="group" aria-label="단계표 간격">' +
@@ -2508,6 +2547,135 @@ $('#filters').addEventListener('click', e => {
 
 /* 검색어에 용량까지 들어온 경우 ("노르핀 0.1", "헤파린 800", "노르핀 영점이") */
 const KOR_DIGIT = {영:'0', 공:'0', 일:'1', 이:'2', 삼:'3', 사:'4', 오:'5', 육:'6', 칠:'7', 팔:'8', 구:'9'};
+
+/* ── 음성인식·검색 오인식 보정 (2026-12-10 성제 님: "노르핀을 자꾸 노루핀이라고 해") ──
+   말로 부른 약 이름이 비슷한 다른 발음으로 적히는 경우를 표준 한글 이름으로 되돌린다.
+   (표준 이름은 카드의 key·별칭에 들어 있는 말로 맞춘다) */
+const KOR_FIX = {
+  '노루핀':'노르핀','노르삔':'노르핀','노레핀':'노르핀','노르펜':'노르핀','노루펜':'노르핀',
+  '노핀':'노르핀','놀핀':'노르핀','노르피':'노르핀','노루삔':'노르핀',
+  '노르에피네피린':'노르에피네프린','노르에피네프링':'노르에피네프린','노르에피네프린':'노르에피네프린',
+  '에피네피린':'에피네프린','에피네프링':'에피네프린','에피네플린':'에피네프린','에피네후린':'에피네프린',
+  '에피네프리':'에피네프린',
+  '도바민':'도파민','도파밍':'도파민','도파미':'도파민',
+  '도브타민':'도부타민','도부타밍':'도부타민','독부타민':'도부타민','도부타미':'도부타민',
+  '아미오달론':'아미오다론','아미오다롱':'아미오다론','아미오다로':'아미오다론',
+  '코다롱':'코다론','코다론주':'코다론','코다로':'코다론',
+  '바소프레싱':'바소프레신','바소프레씬':'바소프레신','바소프레시':'바소프레신','바소프레신주':'바소프레신',
+  '프리세댁스':'프리세덱스','프레세덱스':'프리세덱스','프리세덱':'프리세덱스','프레세덱쓰':'프리세덱스',
+  '프리세덱쓰':'프리세덱스','프리세덱스주':'프리세덱스','프리세덱수':'프리세덱스',
+  '프로포포':'프로포폴','프레소폴':'프로포폴','프로포폴주':'프로포폴','프로포폴유제':'프로포폴',
+  '레미와':'레미바','레미바주':'레미바','레미펜타닐주':'레미펜타닐','레미펜타닐':'레미펜타닐',
+  '울티아':'울티안','울티바':'울티안','울티안주':'울티안',
+  '미다조람':'미다졸람','미다졸랑':'미다졸람','미다졸람주':'미다졸람','도미컴':'도르미쿰','도르미컴':'도르미쿰',
+  '페르디피':'페르디핀','페르디핑':'페르디핀','페르디핀주':'페르디핀',
+  '케타밍':'케타민','케타민주':'케타민','케타미':'케타민',
+  '헬벤':'헤르벤','헤르벤주':'헤르벤','헬븐':'헤르벤',
+  '베카롱':'베카론','베카론주':'베카론','베쿠로니움':'베쿠로늄','베쿠로니웅':'베쿠로늄',
+  '로쿠로니움':'로쿠로늄','로쿠메롱':'로쿠메론','로쿠메론주':'로쿠메론',
+  '시스아트라큐리움주':'시스아트라큐리움','님벡스주':'님벡스',
+  '프리마콘':'프리마코','프리마코주':'프리마코','밀리논주':'밀리논',
+  '헤파링':'헤파린','헤파린주':'헤파린','해파린':'헤파린',
+  '판토락':'판토록','판토록주':'판토록','판토프라졸주':'판토프라졸',
+  '휴물린 r':'휴물린알','휴물린알':'휴물린알','휴뮬린':'휴물린알','휴물린':'휴물린알','휴물린주':'휴물린알',
+  '인슐링':'인슐린','인슐린주':'인슐린',
+  '모르핑':'모르핀','모르핀주':'모르핀','몰핑':'모르핀',
+  '펜타닐주':'펜타닐','펜타닐':'펜타닐','펜타닐시트레이트':'펜타닐',
+  '히드로몰폰주':'히드로몰폰','히드로몰픈':'히드로몰폰',
+  '니트로링구알주':'니트로링구알','니트로글리세린주':'니트로글리세린','나이트로글리세린':'니트로글리세린',
+  '에스몰롤주':'에스몰롤','페닐레프린주':'페닐레프린','페닐에프린':'페닐레프린',
+  '코티졸루주':'코티졸루','코티솔루주':'코티졸루','히드로코르티손주':'히드로코르티손',
+  '스모프카비벤주':'스모프카비벤','스모프키비벤':'스모프카비벤',
+  '스모프리피드주':'스모프리피드','스모프리피드20':'스모프리피드',
+  '콤비플렉스주':'콤비플렉스','타미풀주':'타미풀','위누프주':'위누프'
+};
+/* 한글 음성·검색어 → 표준 이름 (띄어쓰기 무시, 단어 단위로 바꿈) */
+function korFixQuery(s){
+  let raw = String(s || '');
+  if (!/[가-힣]/.test(raw)) return raw;
+  // 두 단어로 갈라 적힌 말을 먼저 붙인다 (예: ‘휴물린 알’, ‘휴물린 r’)
+  raw = raw.replace(/휴물린\s*알/gi, '휴물린알').replace(/휴물린\s*r\b/gi, '휴물린알');
+  // 띄어쓰기를 살린 채 단어별로 치환하고, 붙여 쓴 형태도 함께 본다
+  const words = raw.split(/\s+/);
+  const out = words.map(w => {
+    const lw = w.toLowerCase();
+    if (KOR_FIX[lw]) return KOR_FIX[lw];
+    const flat = lw.replace(/\s+/g, '');
+    if (KOR_FIX[flat]) return KOR_FIX[flat];
+    // '노루핀0.04' 처럼 숫자가 붙어 있으면 떼어서 본다
+    const m = flat.match(/^([가-힣]+)([\d.].*)$/);
+    if (m && KOR_FIX[m[1]]) return KOR_FIX[m[1]] + m[2];
+    return w;
+  });
+  let res = out.join(' ');
+  // 두 단어로 갈라 적힌 말 (예: '휴물린 알')
+  res = res.replace(/휴물린\s*알/gi, '휴물린알').replace(/휴물린\s*r/gi, '휴물린알');
+  return res;
+}
+
+/* ── 자모 유사도로 가장 가까운 지속주입 약 찾기 ──
+   보정 사전(KOR_FIX)에 없는 오인식은 초·중·종성 차이로 잡는다.
+   모음 ㅡ/ㅜ · ㅐ/ㅔ, 자음 ㄱ/ㅋ · ㄴ/ㅇ 받침처럼 한 글자 차이는 가볍게 본다.
+   ※ 대상은 지속주입 카드만 — 일반 약전 600종으로 새지 않게 한다. */
+const JAMO_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const JAMO_JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+const JAMO_JONG = ' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+const JAMO_SIM = {};
+[['ㅡ','ㅜ'],['ㅓ','ㅗ'],['ㅐ','ㅔ'],['ㅒ','ㅖ'],['ㅚ','ㅙ'],['ㅟ','ㅢ'],['ㅏ','ㅓ'],['ㅗ','ㅜ'],['ㅕ','ㅑ'],
+ ['ㄱ','ㅋ'],['ㄷ','ㅌ'],['ㅂ','ㅍ'],['ㅈ','ㅊ'],['ㅅ','ㅆ'],['ㄴ','ㅇ'],['ㄹ','ㄴ'],['ㅁ','ㅂ'],['ㄹ','ㅇ'],
+ ['ㄱ','ㄲ'],['ㄷ','ㄸ'],['ㅂ','ㅃ'],['ㅅ','ㅆ'],['ㅈ','ㅉ']].forEach(([a, b]) => { JAMO_SIM[a + b] = 1; JAMO_SIM[b + a] = 1; });
+function jamoOf(s){
+  const out = [];
+  for (const ch of String(s || '')){
+    const c = ch.charCodeAt(0);
+    if (c >= 0xAC00 && c <= 0xD7A3){
+      const i = c - 0xAC00;
+      out.push(JAMO_CHO[Math.floor(i / 588)], JAMO_JUNG[Math.floor((i % 588) / 28)], JAMO_JONG[i % 28]);
+    } else if (/[a-z0-9]/.test(ch)) out.push(ch);
+  }
+  return out.filter(x => x && x !== ' ');
+}
+function jamoDist(a, b){
+  const al = a.length, bl = b.length;
+  if (Math.abs(al - bl) > 6) return 99;
+  let prev = new Array(bl + 1), cur = new Array(bl + 1);
+  for (let j = 0; j <= bl; j++) prev[j] = j;
+  for (let i = 1; i <= al; i++){
+    cur[0] = i;
+    for (let j = 1; j <= bl; j++){
+      const cost = a[i - 1] === b[j - 1] ? 0 : (JAMO_SIM[a[i - 1] + b[j - 1]] ? 0.45 : 1);
+      const v = prev[j] + 1, w = cur[j - 1] + 1, x = prev[j - 1] + cost;
+      cur[j] = v < w ? (v < x ? v : x) : (w < x ? w : x);
+    }
+    const t = prev; prev = cur; cur = t;
+  }
+  return prev[bl];
+}
+/* 한글 검색어 → 가장 가까운 지속주입 카드 id (확실할 때만) */
+function fuzzyInfusionId(q){
+  const s = String(q || '').replace(/\s+/g, '');
+  if (!/[가-힣]/.test(s) || /\d/.test(s)) return null;
+  const qj = jamoOf(s);
+  if (qj.length < 4) return null;                 // 두 글자 미만은 믿지 않는다
+  let best = null, second = null;
+  DRUGS.forEach(d => {
+    if (d.kind || !d.concs) return;               // 지속주입 카드만
+    const names = [d.ko, (ALIAS[d.id] || [])].flat().filter(a => a && /[가-힣]/.test(a));
+    names.forEach(a => {
+      const aj = jamoOf(String(a).replace(/[()]/g, ' '));
+      if (!aj.length) return;
+      const dist = jamoDist(qj, aj) / Math.max(qj.length, aj.length);
+      if (!best || dist < best.d){ second = best; best = {id: d.id, d: dist, a}; }
+      else if (dist < best.d + 0.0001) second = second || {id: d.id, d: dist};
+      else if (!second || dist < second.d) second = {id: d.id, d: dist};
+    });
+  });
+  if (!best) return null;
+  if (best.d > 0.30) return null;                              // 70% 미만 비슷하면 엉뚱한 약이 된다
+  if (second && second.id !== best.id && second.d - best.d < 0.06) return null;   // 1·2등이 비슷하면 고르지 않는다
+  return best.id;
+}
+
 function parseDoseQuery(raw){
   let s = String(raw || '').toLowerCase().trim();
   s = s.replace(/영점\s*([영공일이삼사오육칠팔구])?/g, (m, d) => '0.' + (d ? KOR_DIGIT[d] : ''));
@@ -2525,19 +2693,35 @@ function parseDoseQuery(raw){
 function keyHit(d, q){
   const el = refs[d.id] && refs[d.id].el;
   const k = el ? el.dataset.key : (d.en + ' ' + (d.ko || '') + ' ' + (d.cat || '')).toLowerCase();
-  return k.includes(q) || k.replace(/\s+/g, '').includes(q.replace(/\s+/g, ''));
+  return keyHas(k, q);
+}
+/* '에피네프린'은 '노르에피네프린'(노르핀) 안에도 들어 있다 → 앞에 노르/nor 가 붙은 것은 다른 약으로 본다 */
+function keyHas(k, q){
+  if (!q) return false;
+  const probe = s => {
+    let i = s.indexOf(q);
+    while (i >= 0){
+      const pre = s.slice(Math.max(0, i - 3), i);
+      if (!/(노르|nor)$/.test(pre)) return true;
+      i = s.indexOf(q, i + 1);
+    }
+    return false;
+  };
+  return probe(k) || probe(k.replace(/\s+/g, ''));
 }
 
 function applyFilter(){
   let shown = 0;
   const shownDrugs = [];
   const mineOnly = state.cat === 'star';
-  let q = state.q, qDose = null;
+  let q = korFixQuery(state.q), qDose = null, qTarget = null;
   if (q && !mineOnly){
     const direct = DRUGS.some(d => keyHit(d, q)) || RX.some(d => rxHit(d, q));
     if (!direct){
       const pd = parseDoseQuery(q);
       if (pd.dose !== null && pd.name && pd.name !== q){ q = pd.name; qDose = pd.dose; }
+      // 보정·용량 분리로도 안 맞으면 자모 유사도로 지속주입 카드 하나를 고른다 (‘노루핀’ → 노르핀)
+      if (!DRUGS.some(d => keyHit(d, q)) && !RX.some(d => rxHit(d, q))) qTarget = fuzzyInfusionId(q);
     }
   }
   const qName = q;
@@ -2546,8 +2730,7 @@ function applyFilter(){
     const okCat = mineOnly ? state.mine.has(d.id) :
       (state.cat === 'all' ||
        (state.cat === 'other' ? (d.cat === 'nmb' || d.cat === 'etc') : d.cat === state.cat));
-    const okQ = !qName || el.dataset.key.includes(qName) ||
-      el.dataset.key.replace(/\s+/g, '').includes(qName.replace(/\s+/g, ''));
+    const okQ = qTarget ? (d.id === qTarget) : (!qName || keyHas(el.dataset.key, qName));
     const show = okCat && okQ;
     el.style.display = show ? '' : 'none';
     if (show){ shown++; shownDrugs.push(d); }
@@ -2856,14 +3039,17 @@ const ALIAS = {
   furo:  ['furosemide','lasix','푸로세미드','라식스','후로세미드'],
   nicard:['nicardipine','perdipine','페르디핀','니카르디핀','카르디핀'],
   dilt:  ['diltiazem','herben','헤르벤','딜티아젬'],
-  dexmed:['dexmedetomidine','precedex','프리세덱스','덱스메데토미딘'],
+  dexmed:['dexmedetomidine','precedex','dexmedine','프리세덱스','덱스메데토미딘','덱스메딘','덱스메딘주'],
   vaso:  ['vasopressin','pitressin','바소프레신','피트레신','아데뷰'],
   ntg:   ['nitroglycerin','nitroglycerine','nitrolingual','ntg','니트로글리세린','니트로링구알'],
   milri: ['milrinone','primacor','프리마코','밀리논'],
   winuf: ['winuf','위누프'],
   fravasol:['fravasol','프라바솔'],
   pantoci:['pantoloc','pantoprazole','판토록','판토프라졸'],
-  midaz: ['midazolam','midazolam hcl','dormicum','미다졸람','미다졸람염산염','도르미쿰','미다졸']
+  midaz: ['midazolam','midazolam hcl','dormicum','미다졸람','미다졸람염산염','도르미쿰','미다졸'],
+  cortisolu:['cortisolu','hydrocortisone','히드로코르티손','코티졸루','코티솔루','히드로코티손'],
+  smof:  ['smof kabiven','smofkabiven','스모프카비벤','카비벤'],
+  smoflip:['smoflipid','smoflipid 20%','스모프리피드','스모프리피드20','smof lipid']
 };
 
 /* 상품명 별칭 — 처방화면에는 이 약들이 상품명으로만 찍힌다.
@@ -2964,6 +3150,7 @@ function matchDrugs(raw){
   });
   // 같은 약이 두 카드로 잡히면 하나만 — 중심정맥 TPN 은 제품명(Winuf), 판토록은 지속주입 카드
   if (hits.some(d => d.id === 'winuf')) hits = hits.filter(d => d.id !== 'combiflex');
+  if (hits.some(d => d.id === 'smof')) hits = hits.filter(d => d.id !== 'combiflex' && d.id !== 'winuf');
   if (hits.some(d => d.id === 'pantoci')) hits = hits.filter(d => d.id !== 'panto');
   return hits;
 }
@@ -3586,21 +3773,25 @@ async function readRowNumbers(url, W, H){
                   vol: (m.vol != null ? m.vol : mix.vol),
                   box: mix.box || m.box};
     });
+    // 읽힌 횟수를 함께 센다 — 같은 값이 여러 크롭에서 나오면 그 값이 진짜일 확률이 높다
+    //   (32019 에피네프린: '2.4 P'가 4번, '24 P'가 1번 읽혀도 점수가 같아 24 를 고르던 문제)
+    const phCnt = {}, dsCnt = {};
+    const bump = (o, v) => { o[v] = (o[v] || 0) + 1; };
     let pr = {doses: [], phs: [], raw: rateTxts.join(' | ')};
-    phTxts.forEach(t => { const q = parseCrop(t, 'rate'); q.phs.forEach(v => { if (!pr.phs.includes(v)) pr.phs.push(v); }); });
-    rateTxts.forEach(t => {
-      const p = parseCrop(t, 'rate');
-      p.doses.forEach(v => { if (!pr.doses.includes(v)) pr.doses.push(v); });
-      p.phs.forEach(v => { if (!pr.phs.includes(v)) pr.phs.push(v); });
-    });
+    const takePh = q => q.phs.forEach(v => { if (!pr.phs.includes(v)) pr.phs.push(v); bump(phCnt, v); });
+    const takeDs = q => q.doses.forEach(v => { if (!pr.doses.includes(v)) pr.doses.push(v); bump(dsCnt, v); });
+    phTxts.forEach(t => takePh(parseCrop(t, 'rate')));
+    rateTxts.forEach(t => { const p = parseCrop(t, 'rate'); takeDs(p); takePh(p); });
     // 둘 다 못 읽었으면 행 전체를 한 번 더 (확대·범위 달리)
     if (!pr.doses.length && !pr.phs.length && !mix){
       const allTxt = await cropRead(w, img, W, H, ROW_OCR.xMix0, ROW_OCR.xRate1, y0, y1, 4,
                                     ROW_OCR.wlMix + ROW_OCR.wlRate);
       const pa = parseCrop(allTxt, 'rate');
+      pa.phs.forEach(v => bump(phCnt, v));
+      pa.doses.forEach(v => bump(dsCnt, v));
       pr = {doses: pa.doses, phs: pa.phs, raw: pr.raw + ' || ' + allTxt};
     }
-    res[b.id] = {doses: pr.doses, phs: pr.phs, mix: mix, raw: rateTxts.join(' | ')};
+    res[b.id] = {doses: pr.doses, phs: pr.phs, mix: mix, raw: rateTxts.join(' | '), phCnt, dsCnt};
     (SCAN.dbgRows = SCAN.dbgRows || {})[b.id] = {mixTxts, rateTxts, phTxts};
   }
   return res;
@@ -3724,9 +3915,11 @@ function pickConc(d, mix){
     · 왼쪽 '!' 열의 빨간 원형 아이콘(고위험의약품 경고)은 구분 열보다 왼쪽에 있고 색이 더 진하다
       → 예전엔 이 열을 구분 열로 착각해 '!' 있는 정상 행을 DC 로 지웠다
     · 모니터 무지개빛 반사(모아레)는 넓고 옅은 분홍 덩어리로 잡힌다
-   → 붉은 픽셀 덩어리마다 '핵심 색'을 재서 구분 열의 DC 글씨만 고른다.
-      DC 글씨    : 자주빛(R-G 20~45) · 초록 채널이 바탕의 42~64% (중간 밝기) · 높이 14px 이하
-      '!' 아이콘 : 순수 진빨강(R-G 50↑) · 초록 채널이 바탕의 30% 안팎 · 원형(높이 15px↑)
+   → 붉은 픽셀 덩어리마다 '핵심 색'을 재고, **모양까지 본다 — 'DC' 는 두 글자가 붙어 가로로 길고(폭≥높이×1.15),
+      '!' 아이콘은 동그란 점(폭≈높이)이다** (2026-12-10 32019: 에피네프린 '!' 가 DC 로 오인된 원인).
+      색과 모양을 둘 다 통과한 덩어리만, 구분 열에 세로로 모인 것만 DC 행으로 본다.
+      DC 글씨    : 자주빛(R-G 20~45) · 초록 채널이 바탕의 40~72% (중간 밝기) · 가로로 긴 두 글자
+      '!' 아이콘 : 순수 진빨강(R-G 45↑) · 초록 채널이 바탕의 40% 안팎 · 동그란 점 (폭≈높이)
       모아레     : 옅은 분홍(R-G 13~19) · 초록 채널이 바탕의 70% 이상 */
 function detectDcBands(file, tw, th){
   return new Promise(res => {
@@ -3757,7 +3950,7 @@ function detectDcBands(file, tw, th){
         const stack = new Int32Array(N);
         const wMax = Math.max(12, Math.round(W * 0.017));
         const hMax = Math.max(10, Math.round(H * 0.014));
-        const picks = [];
+        const blobs = [];
         for (let p0 = 0; p0 < N; p0++){
           if (!on[p0] || lab[p0] >= 0) continue;
           const id = p0;
@@ -3802,11 +3995,30 @@ function detectDcBands(file, tw, th){
           }
           cr /= kc; cg /= kc; bg /= kb;
           const gRat = bg > 1 ? cg / bg : 1, rg = cr - cg;
-          if (gRat < 0.40 || gRat > 0.70 || rg < 20 || rg > 45 || cg < 40) continue;
-          picks.push({x: (x0 + (bx1 + bx2) / 2) / W, y: (by1 + by2) / 2 / H, rg, gRat});
+          if (gRat < 0.40 || gRat > 0.72 || rg < 20 || rg > 45 || cg < 40) continue;
+          blobs.push({x0: bx1, x1: bx2, y0: by1, y1: by2, n, rg, gRat});
         }
+        if (!blobs.length) return res([]);
+        // ⑤ 모양 : 'DC' 는 두 글자가 가로로 붙어 폭 ≥ 높이×1.15, '!' 는 동그란 점(폭≈높이).
+        //    두 글자가 떨어져 읽힌 경우를 위해 같은 높이에서 가로로 붙은 덩어리를 먼저 합친다.
+        blobs.sort((a, b) => (a.y0 - b.y0) || (a.x0 - b.x0));
+        const grp = [];
+        blobs.forEach(b => {
+          const g = grp.find(t => Math.abs(t.y1 - b.y1) <= 3 && Math.abs(t.y0 - b.y0) <= 3 &&
+                                  b.x0 - t.x1 > 0 && b.x0 - t.x1 <= Math.max(4, Math.round(W * 0.004)));
+          if (g){ g.x1 = Math.max(g.x1, b.x1); g.y0 = Math.min(g.y0, b.y0); g.y1 = Math.max(g.y1, b.y1);
+                  g.n += b.n; g.rg = (g.rg + b.rg) / 2; g.gRat = (g.gRat + b.gRat) / 2; }
+          else grp.push(Object.assign({}, b));
+        });
+        const picks = [];
+        grp.forEach(g => {
+          const bw = g.x1 - g.x0 + 1, bh = g.y1 - g.y0 + 1;
+          if (bw > wMax * 1.9 || bh < 6 || bh > hMax) return;
+          if (bw / bh < 1.15) return;                 // 동그란 '!' 아이콘·한 글자 조각은 버린다
+          picks.push({x: (x0 + (g.x0 + g.x1) / 2) / W, y: (g.y0 + g.y1) / 2 / H, rg: g.rg, gRat: g.gRat});
+        });
         if (!picks.length) return res([]);
-        // ⑤ 같은 x 열(구분 열)에 모인 것만 — '!' 열은 색 단계에서 이미 빠진다
+        // ⑥ 같은 x 열(구분 열)에 모인 것만 — '!' 열은 모양 단계에서 이미 빠진다
         const inX = picks.filter(p => p.x >= 0.015 && p.x <= 0.15);
         if (!inX.length) return res([]);
         inX.sort((a, b) => a.x - b.x);
@@ -3819,7 +4031,7 @@ function detectDcBands(file, tw, th){
         cols.sort((a, b) => (b.length - a.length) || (b[0].x - a[0].x));
         const pick = cols[0];
         // 한 행만 DC 인 사진 — 오탐을 막으려 색 조건을 더 좁게 본다
-        if (pick.length === 1 && !(pick[0].rg >= 21 && pick[0].rg <= 40 && pick[0].gRat >= 0.43 && pick[0].gRat <= 0.68))
+        if (pick.length === 1 && !(pick[0].rg >= 26 && pick[0].rg <= 42 && pick[0].gRat >= 0.46 && pick[0].gRat <= 0.70))
           return res([]);
         res([...new Set(pick.map(p => p.y))].sort((a, b) => a - b));
       }catch(e){ res([]); }
@@ -3922,6 +4134,10 @@ function parseRxRows(lines, nameRows){
       const dos = (o.doses || []).concat((r.dose !== null && r.dose !== undefined) ? [r.dose] : []);
       r.phs = [...new Set(phs)].filter(v => v > 0);
       r.doses = [...new Set(dos)].filter(v => v > 0);
+      // 읽힌 횟수 (단어 기반 후보는 1표, 줄 글자에서 온 값도 1표)
+      r.phCnt = {}; r.dsCnt = {};
+      phs.forEach(v => { r.phCnt[v] = (r.phCnt[v] || 0) + 1; });
+      dos.forEach(v => { r.dsCnt[v] = (r.dsCnt[v] || 0) + 1; });
       if (r.phs.length) r.ph = r.phs[0];
       if (r.doses.length) r.dose = r.doses[0];
     });
@@ -3988,6 +4204,11 @@ function mergeRowNums(rows, nums){
     const pp = uniq(p0.concat(n.phs || []));
     if (dd.length) o.doses = dd;
     if (pp.length) o.phs = pp;
+    // 읽힌 횟수를 합친다 (숫자 열 재인식 값이 더 믿을 만하므로 +1)
+    o.phCnt = Object.assign({}, r.phCnt || {});
+    o.dsCnt = Object.assign({}, r.dsCnt || {});
+    (n.phs || []).forEach(v => { o.phCnt[v] = (o.phCnt[v] || 0) + 2; });
+    (n.doses || []).forEach(v => { o.dsCnt[v] = (o.dsCnt[v] || 0) + 2; });
     if (n.mix) o.mix = n.mix;
     else if (r.mix) o.mix = r.mix;
     return o;
@@ -3999,10 +4220,11 @@ function mergeRowNums(rows, nums){
    · 믹스를 못 읽으면 용량·계산속도로 농도를 역산해 프리셋을 고른다
    · 계산속도(PH, mL/hr) 우선 → 없으면 용량에서 역산
    · 용량 입력란에도 읽은 값을 함께 채운다 */
-function concFromDosePh(d, rng, dose, ph){
+function concFromDosePh(d, rng, dose, ph, wt){
   if (!(dose > 0) || !(ph > 0)) return null;
+  const w = wt > 0 ? wt : state.wt;
   let amt = dose;
-  if (rng.kg){ if (!(state.wt > 0)) return null; amt *= state.wt; }
+  if (rng.kg){ if (!(w > 0)) return null; amt *= w; }
   if (rng.per === 'min') amt *= 60;
   return amt / ph;                     // bu/mL
 }
@@ -4034,9 +4256,54 @@ function inferRxWeight(){
   if (near >= Math.max(2, Math.ceil(ws.length * 0.6))) return Math.round(med);
   return null;
 }
+/* 스캔한 행들에서 '처방 체중'을 되짚는다 — (계산속도 PH, 용량)은 같은 체중에서 나온 한 쌍이다.
+   체중이 들어가는 약(kg 단위)의 후보 조합마다 체중을 역산해, 가장 많이 모인 3% 구간을 채택한다. */
+function scanRxWeight(rows){
+  const ws = [];                      // {w, id}
+  (rows || []).forEach(r => {
+    const d = ALL.find(x => x.id === r.id);
+    if (!d || d.kind || !d.concs || !d.rng || !d.rng.kg) return;
+    const phs = (r.phs || []).filter(v => v > 0 && isFinite(v));
+    const dos = (r.doses || []).filter(v => v > 0 && isFinite(v));
+    if (!phs.length || !dos.length) return;
+    d.concs.forEach((c, i) => {
+      const rng = c.rng || d.rng, cm = concML(d, i);
+      if (!(cm > 0)) return;
+      phs.forEach(ph => dos.forEach(ds => {
+        // 그 약의 표준 용량 범위 밖 숫자(믹스 약물량 500·100 등)는 용량 후보가 아니다
+        if (rng.min > 0 && (ds < rng.min * 0.6 || ds > rng.max * 1.6)) return;
+        const per1 = doseFor(ph, rng, cm, 1);          // 1 kg 기준 용량
+        if (!(per1 > 0) || !isFinite(per1)) return;
+        const w = per1 / ds;
+        if (w > 25 && w < 210) ws.push({w: +w.toFixed(2), id: d.id});
+      }));
+    });
+  });
+  if (ws.length < 5) return null;
+  const nums = ws.map(x => x.w).sort((a, b) => a - b);
+  let best = null;
+  for (let i = 0; i < nums.length; i++){
+    const grp = ws.filter(x => Math.abs(x.w - nums[i]) / nums[i] <= 0.04);
+    const ids = new Set(grp.map(x => x.id));
+    if (!best || grp.length > best.grp.length) best = {grp, ids};
+  }
+  // 한 약의 숫자 몇 개가 우연히 모인 것을 처방 체중으로 믿지 않는다 — 서로 다른 약 2종 이상이 같은 체중을 가리켜야
+  if (!best || best.ids.size < 2 || best.grp.length < Math.max(2, Math.ceil(ws.length * 0.35))) return null;
+  const ws2 = best.grp.map(x => x.w).sort((a, b) => a - b);
+  return Math.round(ws2[Math.floor(ws2.length / 2)]);
+}
 function applyScanRates(rows){
   let nRate = 0, nDose = 0, nMix = 0;
   const done = new Set();
+  /* 처방 화면의 체중이 앱 체중과 다를 수 있다(32019 = 100 kg).
+     카드에 넣을 [농도·계산속도·용량]을 고를 때 앱 체중을 쓰면, 다른 체중에서 나온
+     짝(2.4 PH ↔ 0.02)이 엉뚱한 농도(20mcg/ml → 24 PH ↔ 0.1)로 뒤집힌다.
+     → 행들에서 '처방 체중'을 먼저 되짚어 그 체중으로 짝을 고른다. */
+  const Wref = scanRxWeight(rows);
+  // 처방 체중이 앱 체중과 8% 안쪽이면 지금까지처럼 앱 체중으로 고른다(작은 차이로 결과가 흔들리지 않게).
+  //   → 32019(100 kg vs 65)처럼 확실히 다른 처방에서만 처방 체중을 기준으로 삼는다.
+  const wtSel = (Wref && Math.abs(Wref - state.wt) / state.wt > 0.08) ? Wref : state.wt;
+  SCAN.rxWeight = Wref;
   (rows || []).forEach(r => {
     const d = ALL.find(x => x.id === r.id);
     if (!d || d.kind) return;                 // 지속주입 계산 카드만
@@ -4047,6 +4314,19 @@ function applyScanRates(rows){
     // ① 믹스 → 농도 프리셋 (읽혔을 때만)
     let mixPick = null;
     if (r.mix) mixPick = pickConc(d, r.mix);
+    // 읽은 믹스가 읽은 (계산속도, 용량) 짝과 10배 어긋나면 믹스 쪽 오독이다
+    //   (31926 Humulin 50iu/50ml 을 50iu/500ml 로 읽어 0.1 iu/ml 프리셋에 붙던 문제)
+    if (mixPick && mixPick.exact && d.concs[mixPick.ci]){
+      const rngM = d.concs[mixPick.ci].rng || d.rng, cmM = concML(d, mixPick.ci);
+      const phs = r.phs || [], dos = r.doses || [];
+      if (phs.length && dos.length && cmM > 0){
+        const cmI = concFromDosePh(d, rngM, dos[0], phs[0], wtSel);
+        const rel = (a, b) => Math.abs(a - b) / Math.max(a, b);
+        if (cmI > 0 && rel(cmI, cmM) > 0.35 &&
+            d.concs.some((c, j) => j !== mixPick.ci && rel(concML(d, j), cmI) <= 0.2))
+          mixPick = null;                    // PH·용량이 가리키는 다른 농도를 따르게 둔다
+      }
+    }
     if (mixPick){
       if (mixPick.ci !== s.ci){ s.ci = mixPick.ci; syncConcChips(d); }
       SCAN.mix[d.id] = {mix: r.mix, ci: s.ci, exact: !!mixPick.exact, custom: !!mixPick.custom, mismatch: false};
@@ -4060,16 +4340,27 @@ function applyScanRates(rows){
     //    짝이 가장 잘 맞는 조합을 고른다 (PH 소수점 오독 1.34 → 13.4 도 이때 걸러진다).
     const phVars = [];
     const phIdx = {};
-    (r.phs || []).forEach(p => {
+    // 읽힌 횟수가 많은 값부터 — 점수가 같을 때 자주 읽힌 값을 고른다
+    const phList = (r.phs || []).slice().sort((a, b) => ((r.phCnt && r.phCnt[b]) || 0) - ((r.phCnt && r.phCnt[a]) || 0));
+    const dsList = (r.doses || []).slice().sort((a, b) => ((r.dsCnt && r.dsCnt[b]) || 0) - ((r.dsCnt && r.dsCnt[a]) || 0));
+    phList.forEach(p => {
+      // 실제로 읽힌 값이 1순위 (파생값보다 먼저 넣어 같은 점수면 읽힌 값이 이긴다)
+      if (p > 0 && isFinite(p) && p >= 0.02 && p <= 400 && !(p in phIdx)){ phIdx[p] = 0; phVars.push(p); }
+    });
+    phList.forEach(p => {
       // 소수점이 찍혀 읽혔으면 그 값이 기준 — '134' 처럼 소수점을 놓친 정수만 자릿수를 흔들어 본다
-      const vars = String(p).indexOf('.') >= 0 ? [p] : [p, p / 10, p / 100, p * 10];
-      vars.forEach((v, i) => {
+      const vars = String(p).indexOf('.') >= 0 ? [] : [p / 10, p / 100, p * 10];
+      vars.forEach(v => {
         if (!(v > 0 && isFinite(v) && v >= 0.02 && v <= 400)) return;
-        if (!(v in phIdx)){ phIdx[v] = i; phVars.push(v); }
+        if (!(v in phIdx)){ phIdx[v] = 1; phVars.push(v); }
       });
     });
+    // 소수점은 OCR 이 '떨어뜨리기만' 한다 — '2.4'와 '24'가 함께 읽혔으면 점이 찍힌 쪽이 진짜다
+    const dotLost = v => String(v).indexOf('.') < 0 &&
+      phList.some(x => String(x).indexOf('.') >= 0 &&
+        (Math.abs(x * 10 - v) < 1e-6 || Math.abs(x / 10 - v) < 1e-6));
     const doseVars = [];
-    (r.doses || []).forEach(v => {
+    dsList.forEach(v => {
       if (!(v > 0 && isFinite(v))) return;
       // 용량도 소수점을 놓칠 수 있다 ('0.06' → '6') → 자릿수를 흔들어 본다
       const vs = String(v).indexOf('.') >= 0 ? [v] : [v, v / 10, v / 100];
@@ -4083,7 +4374,7 @@ function applyScanRates(rows){
     (lockCi === null ? d.concs.map((_, i) => i) : [lockCi]).forEach(i => {
       const r2 = d.concs[i].rng || d.rng, c2 = concML(d, i);
       phVars.forEach(v => {
-        const dz = doseFor(v, r2, c2, state.wt);
+        const dz = doseFor(v, r2, c2, wtSel);
         if (dz === null || !isFinite(dz) || dz <= 0) return;
         let sc;
         if (doseVars.length){
@@ -4098,12 +4389,13 @@ function applyScanRates(rows){
         }
         // 그 약의 표준 용량 범위로 될 수 있는 펌프 속도인지 — 소수점을 놓쳐 10배로 읽힌 값(2.77→27.7)을 걸러낸다
         if (r2.min > 0 && r2.max > r2.min){
-          let lo = rateFor(r2.min, r2, c2, state.wt), hi = rateFor(r2.max, r2, c2, state.wt);
+          let lo = rateFor(r2.min, r2, c2, wtSel), hi = rateFor(r2.max, r2, c2, wtSel);
           if (lo !== null && hi !== null && isFinite(lo) && isFinite(hi) && lo > 0 && hi > lo){
             if (v < lo * 0.6 || v > hi * 1.6) sc += 0.8;
           }
         }
-        sc += 0.15 * (phIdx[v] || 0);                               // 같은 조건이면 원래 찍힌 값
+        sc += 0.30 * (phIdx[v] || 0);                               // 실제로 찍힌 값 > 자릿수만 흔든 파생값
+        if (dotLost(v)) sc += 0.45;                                 // 점을 떨어뜨린 값보다 점이 찍혀 읽힌 값
         if (i !== s.ci) sc += 0.15;                                 // 같은 조건이면 지금 농도 유지
         if (!best || sc < best.sc) best = {i, ph: v, dose: doseVars.length ? nearestDose(dz) : null, sc};
       });
@@ -4122,13 +4414,13 @@ function applyScanRates(rows){
       let sc2 = 1e9;
       doseVars.forEach(v => {
         if (rng.min > 0 && (v < rng.min * 0.34 || v > rng.max * 3)) return;
-        const rt = rateFor(v, rng, cm, state.wt);
+        const rt = rateFor(v, rng, cm, wtSel);
         if (rt === null || !isFinite(rt) || rt < 0.05 || rt > 400) return;
         const mid = (rng.min > 0 && rng.max > rng.min) ? Math.sqrt(rng.min * rng.max) : v;
         const sc = Math.abs(Math.log(v / mid));
         if (sc < sc2){ sc2 = sc; dose = v; }
       });
-      if (dose !== null) ph = rateFor(dose, rng, cm, state.wt);
+      if (dose !== null) ph = rateFor(dose, rng, cm, wtSel);
     }
     if (ph === null || !isFinite(ph) || ph <= 0) return;
 
@@ -4137,7 +4429,7 @@ function applyScanRates(rows){
     nRate++; done.add(d.id);
     let dv = dose;
     if (dv === null || !(dv > 0)){
-      const dz = doseFor(v, rng, cm, state.wt);
+      const dz = doseFor(v, rng, cm, wtSel);
       dv = (dz !== null && isFinite(dz) && dz > 0) ? dz : null;
     }
     if (dv !== null){
@@ -4147,7 +4439,8 @@ function applyScanRates(rows){
     SCAN.filled[d.id] = {rate: v, dose: dv === null ? null : n3(dv), src: 'ph', kind: mixKind(d, s.ci),
                         ci: s.ci, conc: concLabel(d, s.ci)};
     SCAN.cand = SCAN.cand || {};
-    SCAN.cand[d.id] = {phVars, doseVars, mix: r.mix || null};
+    SCAN.cand[d.id] = {phVars, doseVars, mix: r.mix || null, phs: r.phs || [], doses: r.doses || [],
+                       phCnt: r.phCnt || {}, dsCnt: r.dsCnt || {}};
     render(d);
   });
   SCAN.counts = {rate: nRate, dose: nDose, mix: nMix};
@@ -4173,6 +4466,7 @@ async function scanFile(file){
   SCAN.rowBands = [];
   SCAN.rowDbg = [];
   SCAN.counts = null;
+  SCAN.rxWeight = null;
   SCAN.cand = {};
   ALL.forEach(d => { if (!d.kind) paintMixBadge(d); });
   setScanBusy(true);
@@ -4199,8 +4493,9 @@ async function scanFile(file){
     if (nameX1 < nx0 + 0.08) nameX1 = Math.min(0.98, nx0 + 0.21);
     const nX1 = Math.min(nameX1, nx0 + 0.21);
     // 그냥 크롭 + 모아레 지운(이진화) 크롭을 둘 다 읽어 줄 단위로 합칩니다
-    const nmA = await readNameCol(url, prep.w, prep.h, nx0, nX1, 0.14, 0.92, false);
-    const nmB = await readNameCol(url, prep.w, prep.h, nx0, nX1, 0.14, 0.92, true);
+    // 표 위쪽 첫 행(32019 Norpin 처럼)이 잘리지 않게 0.10 부터 — 머리글 줄은 약명이 아니라 걸리지 않는다
+    const nmA = await readNameCol(url, prep.w, prep.h, nx0, nX1, 0.10, 0.92, false);
+    const nmB = await readNameCol(url, prep.w, prep.h, nx0, nX1, 0.10, 0.92, true);
     let nm = mergeNameReads(nmA, nmB);
     let nmRows = nm.lines.map(l => ({y: l.y * prep.h, text: l.text, ids: matchDrugs(l.text).map(d => d.id)}))
                          .filter(l => l.ids.length && l.ids.length <= 3);   // 한 줄에 여러 약이 섞여 읽힌 줄은 버린다
@@ -4208,7 +4503,7 @@ async function scanFile(file){
       // 이름을 하나도 못 잡았으면 한 번 더 — 더 왼쪽부터, 더 넓게
       setScanBar(0.55, '약 이름 다시 읽는 중');
       const nx0b = Math.max(0.02, nx0 - 0.06);
-      const nm2 = await readNameCol(url, prep.w, prep.h, nx0b, Math.min(0.99, nx0b + 0.26), 0.14, 0.92, true);
+      const nm2 = await readNameCol(url, prep.w, prep.h, nx0b, Math.min(0.99, nx0b + 0.26), 0.10, 0.92, true);
       const rows2 = nm2.lines.map(l => ({y: l.y * prep.h, text: l.text, ids: matchDrugs(l.text).map(d => d.id)}))
                             .filter(l => l.ids.length && l.ids.length <= 3);
       if (rows2.length){ nm = nm2; nmRows = rows2; }
@@ -4283,6 +4578,7 @@ function finishScan(text, found, rows){
   }
   // 중심정맥 TPN 은 실제 제품(Winuf / Combiflex) 하나만 — Tamipool 줄 때문에 둘 다 잡히면 Winuf 만
   if (found.some(d => d.id === 'winuf')) found = found.filter(d => d.id !== 'combiflex');
+  if (found.some(d => d.id === 'smof')) found = found.filter(d => d.id !== 'combiflex' && d.id !== 'winuf');
   if (found.some(d => d.id === 'pantoci')) found = found.filter(d => d.id !== 'panto');
   // 같은 약이 지속주입 카드와 약전 목록에 함께 잡히면 카드만 남긴다 (바소프레신·밀리논 등)
   const cards = found.filter(d => d.kind !== 'rx');
@@ -4318,7 +4614,7 @@ function finishScan(text, found, rows){
     if (c.dose) parts.push('<b>용량 ' + c.dose + '건</b>');
     if (c.mix) parts.push('<b>믹스 ' + c.mix + '건</b>');
     msgs.push(parts.join(' · ') + ' 자동 입력됨 · 카드의 📷 배지로 기본/농축 확인, 처방과 한 번 대조하세요');
-    const rw = inferRxWeight();
+    const rw = SCAN.rxWeight || inferRxWeight();
     if (rw && Math.abs(rw - state.wt) / rw > 0.03)
       msgs.push('<em>이 처방은 체중 ' + rw + ' kg 기준</em>으로 보여요 — 체중 칸을 ' + rw +
                 '로 맞추고 다시 스캔하면 속도·용량이 처방과 똑같이 맞습니다');
@@ -4353,6 +4649,7 @@ $('#micBtn').addEventListener('click', () => {
     for (let i = e.resultIndex; i < e.results.length; i++) txt += e.results[i][0].transcript;
     txt = txt.trim();
     if (!txt) return;
+    txt = korFixQuery(txt);                     // ‘노루핀’ → ‘노르핀’
     state.q = txt.toLowerCase(); state.rxMore = 0; state.rxOpen = false;
     $('#q').value = txt;
     applyFilter();
