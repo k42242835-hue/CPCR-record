@@ -1,7 +1,7 @@
 /* ICU 약사전 서비스 워커 — 앱 설치 + 오프라인 열기
    micu.html 은 늘 네트워크에서 먼저 받아(브라우저 캐시도 건너뛰고) 새 배포가 바로 반영되고,
    인터넷이 없을 때만 캐시를 쓴다. */
-const CACHE = 'micu-v8';
+const CACHE = 'micu-v9';
 const CORE = ['./micu.html', './micu-manifest.json', './micu-icon-192.png', './micu-icon-512.png'];
 
 self.addEventListener('install', e => {
