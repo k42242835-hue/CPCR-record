@@ -627,7 +627,7 @@
   📷 사진 스캔 · Ctrl+V · 끌어다 놓기 — 사진은 브라우저 밖으로 나가지 않아요<br>
   출처 · 지속주입 고위험의약품 표준처방 (2026.12) · 전자의약품집 약전 (2026.09/2026.01 판) · 표준 참고용<br>
   계산은 입력 체중 기준 · 화면 값은 참고용, 처방·병원 프로토콜 우선<br>
-  <span style="opacity:.72">ver 2026-12-10 · 용량/속도 순서 변경 · 스캔 보정 · 음성 오인식 보정 · 코티졸루·스모프카비벤·스모프리피드 추가</span>
+  <span style="opacity:.72">ver 2026-12-10 · 수펜탈·엔텐스·맞춤 TPN·트라넥삼산·니모디핀 추가 · 모아레 스캔 보정</span>
 </footer>
 
 <script>
@@ -796,8 +796,8 @@ const DRUGS = [
    brand:'Humulin R inj 1000 iu / NS 50 ml',
    ef:'혈당조절 · 고혈당 지속주입 (프로토콜)',
    bu:'iu',
-   concs:[{a:50, au:'iu', v:500, dil:'NS', tag:'표준'},
-          {a:50, au:'iu', v:50, dil:'NS', tag:'50iu/NS 50ml', extra:' (중환자실)'}],
+   concs:[{a:50, au:'iu', v:50, dil:'NS', tag:'농축 1 iu/ml', extra:' (중환자실 기본)'},
+          {a:50, au:'iu', v:500, dil:'NS', tag:'표준 0.1 iu/ml'}],
    rng:{min:1, max:15, du:'iu/hr', kg:false, per:'hr'},
    steps:[1, 2, 3, 5, 7, 10, 15],
    fine:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15],
@@ -893,7 +893,8 @@ const DRUGS = [
    brand:'Primacor inj 10 mg + 5DW 50 ml',
    ef:'강심제 · PDE3 억제 (수축력↑·혈관확장)',
    bu:'mcg',
-   concs:[{a:10, au:'mg', v:50, dil:'D5W', tag:'표준'}],
+   concs:[{a:10, au:'mg', v:50, dil:'D5W', tag:'기본 1 AMP'},
+          {a:20, au:'mg', v:100, dil:'D5W', tag:'2 AMP 20mg/100ml'}],
    rng:{min:0.125, max:0.75, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[0.125, 0.2, 0.3, 0.375, 0.5, 0.75],
    fine:[0.125, 0.2, 0.25, 0.3, 0.375, 0.45, 0.5, 0.6, 0.75],
@@ -915,7 +916,9 @@ const DRUGS = [
    brand:'Winuf inj (중심정맥용) 1435 ml 1 BAG',
    ef:'중심정맥 영양(TPN) · 3챔버 종합영양',
    bu:'mL',
-   concs:[{a:1435, au:'mL', v:1435, dil:'원액', tag:'Winuf 1435ml'}],
+   concs:[{a:1435, au:'mL', v:1435, dil:'원액', tag:'Winuf 1435ml'},
+          {a:1090, au:'mL', v:1090, dil:'원액', tag:'A plus 1090ml',
+           mt:'Winuf A plus inj (중심정맥용) 1,090 ml 1 BAG 원액', mc:'1,090 ml'}],
    mixTxt:'Winuf inj (중심정맥용) 1435 ml 1 BAG 원액', mcTxt:'1435 ml',
    concHead:'Winuf 1435 ml 1 BAG',
    rng:{min:10, max:100, du:'mL/hr', kg:false, per:'hr'},
@@ -928,7 +931,9 @@ const DRUGS = [
    brand:'Fravasol inj 10% 250 ml',
    ef:'아미노산 수액 · TPN 단백질 공급',
    bu:'mL',
-   concs:[{a:250, au:'mL', v:250, dil:'원액', tag:'Fravasol 10% 250ml'}],
+   concs:[{a:250, au:'mL', v:250, dil:'원액', tag:'Fravasol 10% 250ml'},
+          {a:500, au:'mL', v:500, dil:'원액', tag:'10% 500ml',
+           mt:'Fravasol inj 10% 500 ml 1 BAG 원액', mc:'500 ml'}],
    mixTxt:'Fravasol inj 10% 250 ml 1 BAG 원액', mcTxt:'250 ml',
    concHead:'Fravasol 10% 250 ml',
    rng:{min:10, max:100, du:'mL/hr', kg:false, per:'hr'},
@@ -941,7 +946,7 @@ const DRUGS = [
    ef:'진정제 · α2 작동 (삽관 환자 진정)',
    bu:'mcg',
    concs:[{a:200, au:'mcg', v:50, dil:'NS', tag:'기본', extra:' (4mcg/ml)', sw:'D5W 가능'},
-          {a:400, au:'mcg', v:100, dil:'원액', tag:'premix 400 mcg/100 ml'}],
+          {a:400, au:'mcg', v:100, dil:'원액', tag:'premix · Dexmedine 2 VIA'}],
    rng:{min:0.2, max:1.4, du:'mcg/kg/hr', kg:true, per:'hr'},
    steps:[0.2, 0.3, 0.4, 0.5, 0.7, 1, 1.4],
    fine:[0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.4],
@@ -990,13 +995,77 @@ const DRUGS = [
    brand:'SMOFlipid inj 20% [250ml]',
    ef:'지질 유제 20% · 정맥 지질 보급',
    bu:'mL',
-   concs:[{a:250, au:'mL', v:250, dil:'원액', tag:'20% 250ml'}],
+   concs:[{a:250, au:'mL', v:250, dil:'원액', tag:'20% 250ml'},
+          {a:100, au:'mL', v:100, dil:'원액', tag:'20% 100ml',
+           mt:'SMOFlipid 20% 100 ml 1 BTL', mc:'100 ml'}],
    mixTxt:'SMOFlipid 20% 250 ml 1 BTL', mcTxt:'250 ml',
    concHead:'SMOFlipid 20% 250 ml',
    rng:{min:10, max:60, du:'mL/hr', kg:false, per:'hr'},
    steps:[10, 20, 30, 40, 50, 60],
    fine:[10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60],
    note:'지질 0.11 g/kg/hr 초과 금지 · TG·간수치 확인'},
+
+  /* ── 2026-12-10 병동 처방 사진 16장에서 추가 5종 ── */
+  {no:60, id:'sufental', en:'Sufental (sufentanil)', ko:'수펜탈(수펜타닐)', cat:'sed',
+   key:'sufentanil sufental 수펜타닐 수펜탈 마약 진통 펜타닐계',
+   brand:'Sufental inj 250 mcg + 5DW 50 ml',
+   ef:'진통제 · 강력한 μ 오피오이드 (지속진통·진정 보조)',
+   bu:'mcg',
+   concs:[{a:250, au:'mcg', v:50, dil:'D5W', tag:'표준', extra:' (5mcg/ml)', sw:'NS 가능'}],
+   rng:{min:0.1, max:1, du:'mcg/kg/hr', kg:true, per:'hr'},
+   steps:[0.1, 0.2, 0.3, 0.5, 0.75, 1],
+   fine:[0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 0.9, 1],
+   note:'5 mcg/ml · 0.2 = 2.28 mL/hr (@57kg) · 호흡억제·서맥·흉벽경직'},
+
+  {no:61, id:'ntense', en:'Ntense (중심정맥용)', ko:'엔텐스(중심정맥 TPN)', cat:'etc',
+   key:'ntense 엔텐스 tpn 중심정맥 영양 3챔버',
+   brand:'Ntense inj (중심정맥용) 506 ml + Tamipool 1 VIA + Furtman 0.5 ml',
+   ef:'중심정맥 영양(TPN) · 3-chamber',
+   bu:'mL',
+   concs:[{a:506, au:'mL', v:506, dil:'원액', tag:'Ntense 506ml'}],
+   mixTxt:'Ntense 506 ml 1 BAG + Tamipool 1 VIA + Furtman 0.5 ml', mcTxt:'506 ml',
+   concHead:'Ntense 506 ml + Tamipool 1 VIA + Furtman 0.5 ml',
+   rng:{min:10, max:100, du:'mL/hr', kg:false, per:'hr'},
+   steps:[10, 20, 30, 40, 50, 60, 100],
+   fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+   note:'중심정맥관 전용 · 처방 예 20 cc/hr · 혈당·전해질 확인'},
+
+  {no:62, id:'indtpn', en:'Individualized TPN', ko:'맞춤형 TPN', cat:'etc',
+   key:'individualized tpn indtpn tpn1 맞춤 맞춤형 영양 중심정맥',
+   brand:'Individualized TPN inj 1 BAG (처방 조제 1,400~1,500 ml)',
+   ef:'중심정맥 영양(TPN) · 환자별 맞춤 조제',
+   bu:'mL',
+   concs:[{a:1500, au:'mL', v:1500, dil:'원액', tag:'맞춤 1 BAG'}],
+   mixTxt:'Individualized TPN 1 BAG (처방 조제 · 1,400~1,500 ml)', mcTxt:'1 BAG',
+   concHead:'Individualized TPN 1 BAG (맞춤 조제)',
+   rng:{min:10, max:100, du:'mL/hr', kg:false, per:'hr'},
+   steps:[10, 20, 40, 60, 80, 100],
+   fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+   note:'중심정맥관 전용 · 처방 예 55 cc/hr (1,400 ml) · 60 cc/hr (1,500 ml) · 혈당·전해질 확인'},
+
+  {no:63, id:'txa', en:'Tranexamic acid', ko:'트라넥삼산(트란사민)', cat:'etc',
+   key:'tranexamic 트라넥삼산 트란사민 txa 항섬유소용해 지혈 출혈',
+   brand:'Tranexamic acid inj 500 mg 4 AMP (2,000 mg) + NS 250 ml',
+   ef:'항섬유소용해제 · 출혈 감소 (수술·외상·심장수술)',
+   bu:'mL',
+   concs:[{a:250, au:'mL', v:250, dil:'NS', tag:'표준', extra:' + Tranexamic acid 2,000 mg'}],
+   mixTxt:'Tranexamic acid 2,000 mg (500mg 4 AMP) + NS 250 ml', mcTxt:'8 mg/ml',
+   concHead:'Tranexamic acid 2,000 mg + NS 250 ml (8 mg/ml)',
+   rng:{min:20, max:100, du:'mL/hr', kg:false, per:'hr'},
+   steps:[20, 30, 40, 50, 60, 80, 100],
+   fine:[20, 25, 30, 40, 50, 60, 70, 80, 90, 100],
+   note:'8 mg/ml · 100 cc/hr = 800 mg/hr (처방 예) · 신기능↓ 감량 · 혈전 위험'},
+
+  {no:64, id:'nimo', en:'Nimodipine', ko:'니모디핀', cat:'etc',
+   key:'nimodipine nimotop 니모디핀 니모톱 지주막하 혈관경련',
+   brand:'Nimodipine inj 10 mg/50 ml 1 BTL (premix)',
+   ef:'칼슘채널차단 · 지주막하출혈 혈관경련 예방',
+   bu:'mg',
+   concs:[{a:10, au:'mg', v:50, dil:'원액', tag:'premix 10mg/50ml'}],
+   rng:{min:0.5, max:2, du:'mg/hr', kg:false, per:'hr'},
+   steps:[0.5, 0.75, 1, 1.25, 1.5, 2],
+   fine:[0.5, 0.6, 0.75, 0.9, 1, 1.1, 1.25, 1.4, 1.5, 1.75, 2],
+   note:'0.2 mg/ml · 1 mg/hr = 5 mL/hr (처방 예) · 저혈압 시 감량·차광'},
 
   /* ─────────── 일반 IV · 항생제 · 전해질 (표준 기준) ───────────
      지속주입이 아닌 1회·간헐 투여약. 계산기 대신 믹스·용량·주입시간·주의를 보여줌.
@@ -2367,8 +2436,8 @@ function render(d){
 
   // 믹스 수액 · 농도 · 수액변경
   const mi = mixInfo(d, s.ci);
-  R.mt.textContent = d.mixTxt || mi.s;
-  R.mc.textContent = d.mcTxt || mi.conc;
+  R.mt.textContent = conc.mt || d.mixTxt || mi.s;
+  R.mc.textContent = conc.mc || d.mcTxt || mi.conc;
   R.sw.textContent = mi.sw;
   R.sw.hidden = !mi.sw;
   paintMixBadge(d);
@@ -3005,7 +3074,7 @@ const ALIAS = {
   phenyl:['phenylephrine','neosynephrine','페닐레프린','페닐레프린염산염','네오시네프린','페닐에프린'],
   prop:  ['propofol','fresofol','fresofol mct','fresofolmct','diprivan','프로포폴','프레조폴','디프리반','프로포폴유제'],
   ins:   ['insulin','regular insulin','humulin','humulin r','hurnulin','novolin','인슐린','레귤러인슐린','휴물린','노보린'],
-  remi:  ['remifentanil','ultiva','ultian','remiva','레미펜타닐','레미펜타닐염산염','레미바','울티바','울티안'],
+  remi:  ['remifentanil','ultiva','ultian','ultian inj','remiva','레미펜타닐','레미펜타닐염산염','레미바','울티바','울티안','울티안주'],
   rocu:  ['rocuronium','esmeron','rocumeron','로쿠로늄','로쿠로늄브롬화물','에스메론','로쿠메론'],
   vecu:  ['vecuronium','vecaron','norcuron','베쿠로늄','베쿠로늄브롬화물','베카론','베카론주','노큐론'],
   vanc:  ['vancomycin','vancomycin hcl','반코마이신','반코마이신염산염','반코','vanco'],
@@ -3049,11 +3118,73 @@ const ALIAS = {
   midaz: ['midazolam','midazolam hcl','dormicum','미다졸람','미다졸람염산염','도르미쿰','미다졸'],
   cortisolu:['cortisolu','hydrocortisone','히드로코르티손','코티졸루','코티솔루','히드로코티손'],
   smof:  ['smof kabiven','smofkabiven','스모프카비벤','카비벤'],
-  smoflip:['smoflipid','smoflipid 20%','스모프리피드','스모프리피드20','smof lipid']
+  smoflip:['smoflipid','smoflipid 20%','스모프리피드','스모프리피드20','smof lipid'],
+  sufental:['sufentanil','sufentanil citrate','sufenta','sufental','수펜타닐','수펜탈','수펜타닐시트레이트'],
+  ntense:['ntense','엔텐스','엔텐스주','ntense inj'],
+  indtpn:['individualized tpn','individualized','tpn1','tpn 1','맞춤tpn','맞춤 tpn','맞춤형tpn','individualizedtpn'],
+  txa:   ['tranexamic acid','tranexamic','tranexa','txa','트라넥삼산','트란사민','트라넥삼산주'],
+  nimo:  ['nimodipine','nimotop','니모디핀','니모톱','니모디핀주']
 };
 
 /* 상품명 별칭 — 처방화면에는 이 약들이 상품명으로만 찍힌다.
    key = 약전/카드의 성분명(en) 소문자 그대로 · 값 = 상품명·한글명 */
+/* 원내 약제코드 — 처방 화면의 '코드' 열은 약 이름보다 훨씬 잘 읽힌다.
+   화면(카드)에는 보이지 않고, 사진 스캔 매칭에만 쓴다 (2026-12-10 성제 님 허용).
+   사진에서 확인한 코드만 넣는다. */
+const CODES = {
+  amio:  ['XA-CODA150'],
+  dobu:  ['XB-CDOB200'],
+  epi:   ['XA-EPIN1', 'XA-EPIN10'],
+  norepi:['XA-NORP4', 'XA-NORP20'],
+  vaso:  ['XA-ADH20U'],
+  ntg:   ['XV-NLING50'],
+  milri: ['XA-PRIMA10'],
+  hep:   ['XV-HEPA25KU', 'XA-HEPA25'],
+  ins:   ['XV-HR10'],
+  remi:  ['XV-REMVA5', 'XV-ULTIAN5'],
+  prop:  ['XV-2FRMCT1G'],
+  ket:   ['XV-KETA250'],
+  vecu:  ['XA-VECU10'],
+  mor:   ['XV-MSF100'],
+  fent:  ['XA-FN50'],
+  dexmed:['XT-PCMIX400', 'XV-DEXMD200'],
+  cortisolu: ['XT-CORT100'],
+  sufental:  ['XA-SUFEN250'],
+  ntense:['XB-NTEN5C'],
+  indtpn:['XB-SIVH1L'],
+  txa:   ['XA-TRANX500'],
+  smoflip: ['XT-20SMO100', 'XT-20SMO250'],
+  smof:  ['XB-SMKB10C'],
+  winuf: ['XB-WIN15C', 'XB-WINA11C'],
+  fravasol: ['XB-10FRV500', 'XB-10FRV250'],
+  combiflex: ['XB-COM10C'],
+  pantoci: ['XV-PANTO40'],
+  panto: ['XV-PANTO40'],
+  eraxis: ['XV-ERAS100'],
+  methy: ['XV-MPD125'],
+  futhan: ['XV-FUTH50'],
+  bivo:  ['XA-BIVON20'],
+  alb:   ['XT-20AL100'],
+  cefe:  ['XV-MAXI1G'],
+  hemo:  ['XD-HMS5L'],
+  prisma:['XD-4PRISM5L'],
+  phox:  ['XD-POXIL5']
+};
+/* 코드 한 개가 OCR 글자 안에 있는지 — 대시·공백을 무시하고, 글자 수가 비슷한 토큰과 비교한다.
+   코드는 숫자·글자가 섞여 있어 이름보다 훼손이 적다(예: 'XA-NORP4' → 'XANORPA'). */
+function codeHit(code, tokens, pairs){
+  const t = ocrNorm(code).replace(/ /g, '');
+  if (t.length < 6) return false;
+  const maxD = t.length >= 8 ? 2 : 1;
+  const pool = tokens.concat(pairs);
+  for (const w of pool){
+    if (!w || Math.abs(w.length - t.length) > maxD) continue;
+    const d = lev(w, t);
+    if (d <= maxD && 1 - d / t.length >= 0.70) return true;
+  }
+  return false;
+}
+
 const BRAND = {
   'esomeprazole': ['esomach','에소맥'],
   'hydrocortisone': ['cortisolu','코티졸루','hydrocortisone'],
@@ -3084,7 +3215,7 @@ function ocrNorm(s){
 const ALIAS_GUARD = {};
 ALIAS_GUARD[ocrNorm('epinephrine')] = /nor$/;
 ALIAS_GUARD[ocrNorm('에피네프린')] = /노르$/;
-ALIAS_GUARD[ocrNorm('펜타닐')] = /레미$/;   // 레미펜타닐 안의 '펜타닐'은 펜타닐이 아님
+ALIAS_GUARD[ocrNorm('펜타닐')] = /(레미|수)$/;   // 레미펜타닐·수펜타닐 안의 '펜타닐'은 펜타닐이 아님
 
 function lev(a, b){
   const al = a.length, bl = b.length;
@@ -3146,11 +3277,14 @@ function matchDrugs(raw){
     const base = String(d.en || '').split(/[\[(]/)[0].trim();
     const brand = BRAND[String(d.en || '').toLowerCase()] || [];
     const list = (ALIAS[d.id] || []).concat(brand, [d.en], [base], [d.ko]).filter(Boolean).map(ocrNorm);
-    return list.some(a => a && aliasHit(d.id, a, tokens, compact, pairs));
+    if (list.some(a => a && aliasHit(d.id, a, tokens, compact, pairs))) return true;
+    // 이름이 깨져도 원내 코드가 읽히면 그 약으로 잡는다
+    return (CODES[d.id] || []).some(c => codeHit(c, tokens, pairs));
   });
   // 같은 약이 두 카드로 잡히면 하나만 — 중심정맥 TPN 은 제품명(Winuf), 판토록은 지속주입 카드
   if (hits.some(d => d.id === 'winuf')) hits = hits.filter(d => d.id !== 'combiflex');
   if (hits.some(d => d.id === 'smof')) hits = hits.filter(d => d.id !== 'combiflex' && d.id !== 'winuf');
+  if (hits.some(d => d.id === 'ntense')) hits = hits.filter(d => d.id !== 'combiflex');
   if (hits.some(d => d.id === 'pantoci')) hits = hits.filter(d => d.id !== 'panto');
   return hits;
 }
@@ -3262,8 +3396,11 @@ async function prepImage(file){
   try { img = ctx.getImageData(0, 0, w, h); } catch(e){ return {url: c.toDataURL('image/png'), w, h}; }
   const px = img.data, total = w * h;
   const hist = new Uint32Array(256);
-  for (let i = 0; i < px.length; i += 4){
-    const g = (px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114) | 0;
+  const gray = new Float32Array(total);
+  for (let i = 0, p = 0; i < px.length; i += 4, p++){
+    const g0 = px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114;
+    gray[p] = g0;
+    const g = g0 | 0;
     px[i] = px[i + 1] = px[i + 2] = g;
     hist[g]++;
   }
@@ -3292,7 +3429,64 @@ async function prepImage(file){
   }
   ctx.putImageData(img, 0, 0);
   // 모아레(사선 도트 무늬)가 강한 사진인지 — 중간 회색 비율로 판단한다 (깨끗한 화면 사진은 0.15 안팎)
-  return {url: c.toDataURL('image/png'), w, h, moire: mid / (w * h)};
+  const moire = mid / (w * h);
+  /* 모아레가 강한 사진은 사선 줄무늬가 글자 획을 갈라 놓아 약 이름 열 OCR 이 통째로 깨진다.
+     → 살짝 흐리게(박스 블러 2회) 만들어 줄무늬를 지운 사본을 따로 둔다 (2026-12-10 32055).
+     숫자 열은 흐려지면 오히려 나빠지므로, 이 사본은 약 이름 읽기 실패했을 때만 쓴다. */
+  let urlSoft = null;
+  if (moire > 0.30){
+    try { urlSoft = softGrayscale(gray, w, h, inv); } catch(e){ urlSoft = null; }
+  }
+  return {url: c.toDataURL('image/png'), urlSoft, w, h, moire};
+}
+
+/* 박스 블러 2회 + 대비 스트레치 — 모아레 사선 무늬만 지우고 글자는 살린다 */
+function softGrayscale(gray, w, h, inv){
+  const total = w * h;
+  const box = (src, r) => {
+    const tmp = new Float32Array(total), out = new Float32Array(total), d = 2 * r + 1;
+    for (let y = 0; y < h; y++){
+      const row = y * w;
+      let s = 0;
+      for (let k = -r; k <= r; k++) s += src[row + Math.min(w - 1, Math.max(0, k))];
+      for (let x = 0; x < w; x++){
+        tmp[row + x] = s / d;
+        const xa = Math.min(w - 1, x + r + 1), xb = Math.max(0, x - r);
+        s += src[row + xa] - src[row + xb];
+      }
+    }
+    for (let x = 0; x < w; x++){
+      let s = 0;
+      for (let k = -r; k <= r; k++) s += tmp[Math.min(h - 1, Math.max(0, k)) * w + x];
+      for (let y = 0; y < h; y++){
+        out[y * w + x] = s / d;
+        const ya = Math.min(h - 1, y + r + 1), yb = Math.max(0, y - r);
+        s += tmp[ya * w + x] - tmp[yb * w + x];
+      }
+    }
+    return out;
+  };
+  const blur = box(box(gray, 2), 1);
+  const hist = new Uint32Array(256);
+  for (let p = 0; p < total; p++) hist[Math.max(0, Math.min(255, blur[p] | 0))]++;
+  let lo = 0, hi = 255, acc = 0;
+  for (let v = 0; v < 256; v++){ acc += hist[v]; if (acc > total * 0.02){ lo = v; break; } }
+  acc = 0;
+  for (let v = 255; v >= 0; v--){ acc += hist[v]; if (acc > total * 0.02){ hi = v; break; } }
+  const span = Math.max(20, hi - lo);
+  const cc = document.createElement('canvas'); cc.width = w; cc.height = h;
+  const cx = cc.getContext('2d');
+  const id2 = cx.createImageData(w, h), d2 = id2.data;
+  for (let p = 0, i = 0; p < total; p++, i += 4){
+    let t = (blur[p] - lo) * 255 / span;
+    t = t < 0 ? 0 : t > 255 ? 255 : t;
+    t = (t - 128) * 1.12 + 128;
+    t = t < 0 ? 0 : t > 255 ? 255 : t;
+    if (inv) t = 255 - t;
+    d2[i] = d2[i + 1] = d2[i + 2] = t; d2[i + 3] = 255;
+  }
+  cx.putImageData(id2, 0, 0);
+  return cc.toDataURL('image/png');
 }
 
 
@@ -3330,6 +3524,17 @@ function setRowCols(words, W){
     if (t.length > 5 || !/PH$/.test(t)) return;
     xs.push((w.bbox.x0 + w.bbox.x1) / 2 / W);
   });
+  if (xs.length < 2){
+    /* 사진 오른쪽 끝이 잘리면 'PH' 가 'P' 하나로만 읽힌다 (32055: '1 P', '4.8 P').
+       여러 행에서 같은 x 에 'P' 가 반복되면 계산속도 열로 본다. */
+    (words || []).forEach(w => {
+      if (!w || !w.bbox) return;
+      const t = String(w.text || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+      if (t !== 'P' && t !== 'PH') return;
+      const x = (w.bbox.x0 + w.bbox.x1) / 2 / W;
+      if (x > 0.55) xs.push(x);
+    });
+  }
   if (!xs.length) return false;
   // 한두 개 튀는 값에 흔들리지 않게 같은 열(2% 이내)에 모인 것 중 가장 많은 묶음을 쓴다
   xs.sort((a, b) => a - b);
@@ -3362,6 +3567,43 @@ function setColsFromPh(px){
   ROW_OCR.xMix0 = Math.max(0.02, Math.round((px - 0.470) * 1000) / 1000);
   SCAN.xPH = px;
 }
+/* 계산속도(PH) 열의 x 를 사진에서 직접 찾는다 — 표 오른쪽만 찍힌 사진(32055)은
+   고정 비율(0.48~0.56)이 약 이름 열을 잘라 숫자를 엉뚱하게 읽는다. */
+async function probePhCol(url, W, H){
+  let img;
+  try { img = await imgEl(url); } catch(e){ return false; }
+  const w = await getWorker('eng', 'roweng');
+  const xs = [];
+  for (const [y0, y1] of [[0.10, 0.42], [0.38, 0.70], [0.66, 0.95]]){
+    for (const x0 of [0.50, 0.72]){
+      try{
+        const r = await cropReadWords(w, img, W, H, x0, Math.min(0.998, x0 + 0.48), y0, y1,
+                                      3, '0123456789./ PHmcghrkiuPK', true);
+        (r.words || []).forEach(v => {
+          const t = String(v.text || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+          if (t === 'P' || t === 'PH' || /PH$/.test(t)) {
+            const x = (v.x0 + v.x1) / 2;
+            if (x > 0.3 && x < 0.995) xs.push(x);
+          }
+        });
+      }catch(e){}
+    }
+    if (xs.length >= 2) break;
+  }
+  if (!xs.length) return false;
+  xs.sort((a, b) => a - b);
+  const cols = [];
+  xs.forEach(x => {
+    const last = cols[cols.length - 1];
+    if (last && x - last[last.length - 1] <= 0.02) last.push(x); else cols.push([x]);
+  });
+  cols.sort((a, b) => (b.length - a.length) || (b[0] - a[0]));
+  const px = cols[0][Math.floor(cols[0].length / 2)];
+  if (!(px > 0.3 && px < 0.995)) return false;
+  setColsFromPh(px);
+  return true;
+}
+
 /* 사진마다 확대·잘린 범위가 달라 고정 여백이 안 맞는다 → 실제 행 하나를 넓게 잘라
    'PH' 글씨와 용량 단위가 놓인 x 를 재서 열 경계를 맞춘다 (2026-12-10 32012 사진 대응) */
 async function calibrateCols(url, W, H){
@@ -3519,6 +3761,47 @@ function rowCropCanvas(img, W, H, x0, x1, y0, y1, SC, bin){
 /* 처방명(약 이름) 열만 따로 잘라 읽는다 — 표 전체를 한 번에 읽으면 이름이 뭉개지지만,
    이름 열만 크게 잘라 읽으면 'Norpin inj (20mg)' 처럼 제대로 읽힌다. 줄 위치도 함께 받아
    행(row)에 그대로 붙인다. */
+/* 이름 열을 가로로 잘라 여러 조각으로 읽는다.
+   세로로 긴 띠를 한 번에 읽으면 모아레 사진에서 Tesseract 가 줄을 통째로 놓친다.
+   짧은 조각(2~3행)은 같은 사진에서도 훨씬 잘 읽힌다 (2026-12-10 32055). */
+async function readNameTiled(url, W, H, x0, x1, y0, y1, n, bin){
+  const out = {text: '', lines: []};
+  let img;
+  try { img = await imgEl(url); } catch(e){ return out; }
+  const w = await getWorker('eng', 'roweng');
+  await w.setParameters({tessedit_pageseg_mode: '6', tessedit_char_whitelist: ''});
+  const step = (y1 - y0) / n, ov = step * 0.28;
+  const pxW = Math.max(40, (x1 - x0) * W);
+  const sc = Math.min(3.4, Math.max(2, 1500 / pxW));
+  for (let k = 0; k < n; k++){
+    const a = Math.max(y0, y0 + k * step - ov), b = Math.min(y1, y0 + (k + 1) * step + ov);
+    if (b - a < 0.01) continue;
+    try{
+      const c = rowCropCanvas(img, W, H, x0, x1, a, b, sc, !!bin);
+      const r = await w.recognize(c.toDataURL('image/png'));
+      const d = (r && r.data) || {};
+      out.text += String(d.text || '') + '\n';
+      const hh = c.height || 1;
+      (d.lines || []).forEach(l => {
+        const t = String(l.text || '').trim();
+        if (!t) return;
+        const yc = (l.bbox.y0 + l.bbox.y1) / 2 / hh;
+        out.lines.push({y: a + yc * (b - a), text: t});
+      });
+    }catch(e){}
+  }
+  // 겹친 조각에서 같은 줄이 두 번 읽히면 긴 쪽만 남긴다
+  out.lines.sort((p, q) => p.y - q.y);
+  const dedup = [];
+  out.lines.forEach(l => {
+    const near = dedup.find(x => Math.abs(x.y - l.y) <= 0.006);
+    if (near){ if (l.text.length > near.text.length) near.text = l.text; }
+    else dedup.push(l);
+  });
+  out.lines = dedup;
+  return out;
+}
+
 async function readNameCol(url, W, H, x0, x1, y0, y1, bin){
   const out = {text: '', lines: []};
   try{
@@ -3639,6 +3922,21 @@ function parseCrop(txt, want){                                       // want : '
   }
   return out;
 }
+/* 행 글자에서 믹스(약물량 + 수액량)를 되살린다 — 이름·코드는 왼쪽, 숫자는 오른쪽에 찍혀
+   한 줄로는 다 안 읽히는 사진이 있다 (2026-12-10 32055). [1000iu] 같은 표시는 빼고 본다. */
+function mixFromText(t){
+  let s = String(t || '').replace(/\[[^\]]*\]/g, ' ');
+  // OCR 이 자주 흘리는 단위 표기 보정 ('50 wu' → '50 iu', 'S50 mi' → '50 ml')
+  s = s.replace(/\b(wu|iu|1u|lu|u)\b/gi, 'iu').replace(/\b(mi|m1|rnl)\b/gi, 'ml');
+  const m = s.match(/(\d+(?:[.,]\d+)?)\s*(mcg|mg|g|iu)\b/i);
+  const v = s.match(/(\d+(?:[.,]\d+)?)\s*(?:ml|cc)\b/i);
+  if (!m || !v) return null;
+  const amt = parseFloat(String(m[1]).replace(',', '.'));
+  const vol = parseFloat(String(v[1]).replace(',', '.'));
+  if (!(amt > 0) || !(vol > 0)) return null;
+  return {amt, au: m[2].toLowerCase(), vol};
+}
+
 /* 행 y 밴드 → 약물별 {doses, phs, mix} */
 /* 숫자 열의 세로 잉크 분포 — 약 이름 줄과 숫자 줄의 높이가 사진마다(행마다) 조금씩 달라서
    이름 줄 위치를 그대로 쓰면 PH 줄이 크롭 밖으로 나간다(2026-12-10 32012 케타민 행). */
@@ -3731,6 +4029,12 @@ async function readRowNumbers(url, W, H){
       if (b.y0 !== undefined && b.y1 !== undefined && b.y1 > b.y0){
         y0 = Math.max(b.y0 - 0.004, b.cy - 0.032);
         y1 = Math.min(b.y1 + 0.004, b.cy + 0.034);
+        /* 2~3줄짜리 처방(Ntense: 이름 줄 · Tamipool 줄 · Furtman 줄 / 맞춤 TPN: '→ FR55.0cc/hr' 줄)은
+           속도·용량이 이름 줄 아래 줄에 찍힌다 → 바로 아래 밴드(같은 행의 다음 줄)까지 함께 자른다.
+           한 행 높이(0.075) 안에서만 늘리므로 다음 행 숫자를 끌어오지 않는다 (2026-12-10 32045·32047). */
+        const sib = bands.map(x => x.cy).filter(y => y > cy + 0.020 && y < cy + 0.075).sort((a, b) => b - a)[0];
+        if (sib) y1 = Math.max(y1, Math.min(sib + 0.014, cy + 0.075));
+        else if (b.y1 - b.y0 >= 0.030) y1 = Math.max(y1, Math.min(b.y1 + 0.008, cy + 0.052));   // 한 밴드가 이미 2줄 높이
         if (y1 - y0 < 0.012){ y0 = b.cy - 0.026; y1 = b.cy + 0.028; }
       }
     }
@@ -3738,8 +4042,8 @@ async function readRowNumbers(url, W, H){
     const mixTxts = [], rateTxts = [], phTxts = [];
     // 모아레가 심한 사진은 그냥 크롭이 'i·|·H' 쓰레기로 나온다
     //   → 이진화(중간 회색 무늬 제거) 크롭도 함께 읽고 합친다 (2026-12-10 32012)
-    for (const bin of [false, true]){
-      const t = await cropRead(w, img, W, H, ROW_OCR.xMix0, ROW_OCR.xMix1, y0, y1, 5, ROW_OCR.wlMix, bin);
+    for (const [bin, sc] of [[false, 5], [true, 5], [false, 3], [false, 4]]){
+      const t = await cropRead(w, img, W, H, ROW_OCR.xMix0, ROW_OCR.xMix1, y0, y1, sc, ROW_OCR.wlMix, bin);
       mixTxts.push(t);
       const m = parseCrop(t, 'mix').mix;
       if (m && m.amt && m.vol) break;                 // 둘 다 읽혔으면 한 번 더 안 돌린다
@@ -3747,6 +4051,8 @@ async function readRowNumbers(url, W, H){
     // 속도(용량) 열과 계산속도(PH) 열을 따로 자른다 — 한 번에 넓게 자르면 격자·IVF 글자가 섞여 다 깨진다
     for (const sc of [3, 5]) rateTxts.push(await cropRead(w, img, W, H, ROW_OCR.xRate0, ROW_OCR.xPh0, y0, y1, sc, ROW_OCR.wlRate, true));
     // 배율은 작은 쪽(3배)이 더 잘 읽히는 사진이 많다 (모아레가 확대하면 글자와 섞인다) — 3·4배를 함께 본다
+    // 속도~계산속도를 한 번에 (오른쪽만 찍힌 사진은 PH 칸이 좁아 '1 P' 가 잘린다 — 2026-12-10 32055)
+    phTxts.push(await cropRead(w, img, W, H, ROW_OCR.xRate0, ROW_OCR.xPh1, y0, y1, 3, ROW_OCR.wlWide, true));
     phTxts.push(await cropRead(w, img, W, H, ROW_OCR.xPh0, ROW_OCR.xPh1, y0, y1, 3, ROW_OCR.wlRate, true));
     phTxts.push(await cropRead(w, img, W, H, ROW_OCR.xPh0, ROW_OCR.xPh1, y0, y1, 4, ROW_OCR.wlRate, true));
     phTxts.push(await cropRead(w, img, W, H, ROW_OCR.xPh0, ROW_OCR.xPh1, y0, y1, 4, ROW_OCR.wlRate, false));
@@ -4107,9 +4413,21 @@ function parseRxRows(lines, nameRows){
   //   이름 줄이 2개 이상이면 그 줄들이 행이 되고, 이름이 없는 밴드 행만 따로 남긴다.
   if (nameRows && nameRows.length){
     const named = nameRows.filter(n => n.ids && n.ids.length)
-                          .map(n => ({y: n.y, y0: n.y - 0.008, y1: n.y + 0.008, dc: false,
-                                      ids: n.ids.slice(), text: n.text, ph: null, dose: null, unit: ''}));
+                          .map(n => ({y: n.y, y0: n.y - 0.008, y1: n.y + 0.008,
+                                      dc: /(^|\s)DC(\s|$)/i.test(String(n.text || '')),
+                                      ids: n.ids.slice(), text: n.text, ph: null, dose: null, unit: '',
+                                      mix: mixFromText(n.text)}));
     if (named.length >= 2){
+      /* 이름 줄로 행을 새로 만들면 표 전체 OCR 이 읽어 둔 속도·용량이 버려진다.
+         맞춤 TPN 처럼 이름 줄 아래 '→ FR55.0cc/hr Vol.1400mL' 줄에 속도가 있는 행을 살린다 (2026-12-10 32045). */
+      named.forEach(n => {
+        const near = rows.filter(r => Math.abs(r.y - n.y) <= 0.02 * H &&
+                                       ((r.ph !== null && r.ph !== undefined) || (r.dose !== null && r.dose !== undefined)))
+                          .sort((a, b) => Math.abs(a.y - n.y) - Math.abs(b.y - n.y))[0];
+        if (!near) return;
+        if ((n.ph === null || n.ph === undefined) && near.ph !== null && near.ph !== undefined) n.ph = near.ph;
+        if ((n.dose === null || n.dose === undefined) && near.dose !== null && near.dose !== undefined) n.dose = near.dose;
+      });
       const keep = rows.filter(r => r.ids.length && !named.some(n => Math.abs(n.y - r.y) <= 0.018 * H));
       rows = named.concat(keep).sort((a, b) => a.y - b.y);
     } else if (named.length === 1){
@@ -4180,7 +4498,9 @@ function parseRxRows(lines, nameRows){
     if (killed.has(i) || !r.ids.length) return;
     r.ids.forEach(id => {
       if (!live.has(id)) return;
-      out.push({id, ph:r.ph, dose:r.dose, unit:r.unit});
+      // 읽은 믹스가 반쪽(약물량만)이면 행 글자에서 되살린 믹스를 쓴다
+      const mUse = (r.mix && r.mix.amt && r.mix.vol) ? r.mix : (mixFromText(r.text) || r.mix || null);
+      out.push({id, ph:r.ph, dose:r.dose, unit:r.unit, mix:mUse, text:r.text || ''});
       const dd = ALL.find(x => x.id === id);
       // 숫자 열 재인식은 지속주입 계산 카드만 (일반 IV·검색 DB 항목은 속도 입력이 없다)
       if (dd && !dd.kind && dd.concs) SCAN.rowBands.push({id, cy: r.y / H, y0: r.y0 / H, y1: r.y1 / H});
@@ -4293,6 +4613,10 @@ function scanRxWeight(rows){
   return Math.round(ws2[Math.floor(ws2.length / 2)]);
 }
 function applyScanRates(rows){
+  // Tamipool 줄 때문에 콤비플렉스 카드도 함께 잡힌 행 — 실제 TPN 제품(Winuf·Ntense·Smof)이 있으면 콤비플렉스는 채우지 않는다
+  if ((rows || []).some(r => r.id === 'winuf' || r.id === 'ntense' || r.id === 'smof'))
+    rows = rows.filter(r => r.id !== 'combiflex');
+  SCAN.rowsIn = (rows||[]).map(r => ({id:r.id, ph:r.ph, phs:r.phs, doses:r.doses, unit:r.unit}));
   let nRate = 0, nDose = 0, nMix = 0;
   const done = new Set();
   /* 처방 화면의 체중이 앱 체중과 다를 수 있다(32019 = 100 kg).
@@ -4476,7 +4800,8 @@ async function scanFile(file){
   setScanBar(0.02, '사진 준비 중');
   try{
     const prep = await prepImage(file);
-    const url = prep.url;
+    SCAN.urlSoft = prep.urlSoft;                     // 디버그·검증용
+    let url = prep.url;
     window.__ocrW = prep.w; window.__ocrH = prep.h;
     SCAN.moire = prep.moire || 0;                 // 모아레가 강한 사진만 '열 실측' 새 경로를 쓴다
     setScanBar(0.08, '엔진 불러오는 중');
@@ -4508,10 +4833,56 @@ async function scanFile(file){
                             .filter(l => l.ids.length && l.ids.length <= 3);
       if (rows2.length){ nm = nm2; nmRows = rows2; }
     }
+    /* 모아레가 강해 이름 열을 거의 못 읽었으면, 흐리게 만든 사본으로 열 위치를 바꿔 가며 다시 읽는다.
+       (열 위치는 표 전체 OCR 단어에서 잡는데 그 단어가 깨지면 크롭이 엉뚱한 곳을 자른다 — 2026-12-10 32055) */
+    if (nmRows.length < 3 && prep.urlSoft){
+      setScanBar(0.52, '약 이름 다시 읽는 중');
+      const wins = [[nx0, Math.min(0.99, nx0 + 0.30)], [0.06, 0.42], [0.10, 0.48]];
+      const cand = nmRows.map(r => ({y: r.y, text: r.text, ids: r.ids.slice()}));
+      for (const [a, b] of wins){
+        try{
+          const s1 = await readNameTiled(prep.urlSoft, prep.w, prep.h, a, b, 0.10, 0.94, 6, false);
+          s1.lines.forEach(l => {
+            const ids = matchDrugs(l.text).map(d => d.id);
+            if (!ids.length || ids.length > 3) return;
+            const y = l.y * prep.h;
+            const near = cand.find(r => Math.abs(r.y - y) <= 30);
+            if (near){
+              ids.forEach(id => { if (near.ids.indexOf(id) < 0) near.ids.push(id); });
+              if (String(l.text || '').length > near.text.length) near.text = l.text;
+            } else cand.push({y, text: l.text, ids});
+          });
+        }catch(e){}
+      }
+      // 투여량·수액량 열(가운데)도 따로 읽어 행에 붙인다 — 믹스를 못 읽으면 농도 프리셋을 못 고른다
+      try{
+        const mid = await readNameTiled(prep.urlSoft, prep.w, prep.h, 0.56, 0.78, 0.10, 0.94, 6, false);
+        mid.lines.forEach(l => {
+          const y = l.y * prep.h;
+          const row = cand.find(r => Math.abs(r.y - y) <= 44);
+          if (row) row.text = row.text + ' ' + l.text;
+        });
+      }catch(e){}
+      // 같은 처방의 둘째 줄(수액 줄)까지 붙어 있으면 한 행으로 합친다
+      cand.sort((x, y) => x.y - y.y);
+      const merged = [];
+      cand.forEach(r => {
+        const near = merged.find(m => Math.abs(m.y - r.y) <= 30);
+        if (near){ r.ids.forEach(id => { if (near.ids.indexOf(id) < 0) near.ids.push(id); }); if (r.text.length > near.text.length) near.text = r.text; }
+        else merged.push(r);
+      });
+      SCAN.dbgFb = {before: nmRows.length, merged: merged.length};
+      if (merged.length > nmRows.length){
+        nmRows = merged.filter(r => r.ids.length);
+        url = prep.urlSoft;              // 이름을 흐린 사본에서 읽었으면 숫자도 그 사본에서 읽는다
+        try { SCAN.phProbed = await probePhCol(prep.urlSoft, prep.w, prep.h); } catch(e){ SCAN.phErr = String(e); }
+      }
+    }
     SCAN.words = r1.words || [];
     SCAN.nameRows = nmRows;
-    SCAN.nameText = nm.text;
-    let found = matchDrugs(text + '\n' + nm.text);
+    // 이름 열에서 읽은 줄은 표 전체 OCR 이 깨져도 이름 근거로 쓴다 (2026-12-10 32055)
+    SCAN.nameText = nm.text + '\n' + nmRows.map(r => r.text).join('\n');
+    let found = matchDrugs(text + '\n' + SCAN.nameText);
     if (!found.length){                       // 영문에서 못 찾으면 한글까지
       setScanBar(0.6, '한글 이름도 확인 중');
       const r2 = await recognize(url, 'eng+kor');
@@ -4522,6 +4893,61 @@ async function scanFile(file){
         if (r2.words && r2.words.length) SCAN.words = r2.words;
         found = matchDrugs(text + '\n' + (SCAN.nameText || ''));
       }
+    }
+    /* 모아레가 강해 약 이름이 거의 안 잡혔으면, 흐리게 만든 사본으로 표 전체를 한 번 더 읽는다.
+       원본은 사선 줄무늬가 글자 획을 갈라 Tesseract 가 'i·|·H' 쓰레기만 내놓는다 (2026-12-10 32055). */
+    if (prep.urlSoft && found.length < 2){
+      setScanBar(0.62, '모아레 지운 사본으로 다시 읽는 중');
+      try{
+        const r4 = await recognize(prep.urlSoft, 'eng');
+        const softRows = (r4.lines || [])
+          .map(l => ({ y: (l.bbox.y0 + l.bbox.y1) / 2, text: String(l.text || ''),
+                       ids: matchDrugs(l.text).map(d => d.id) }))
+          .filter(l => l.ids.length && l.ids.length <= 3);
+        if (softRows.length > nmRows.length){
+          text = r4.text || text; lines = r4.lines || lines;
+          nmRows = softRows;
+          if (r4.words && r4.words.length){
+            SCAN.words = r4.words;
+            setRowCols(r4.words, prep.w);       // 열 위치는 글자 품질이 좋은 쪽에서 잡는다
+          }
+          found = matchDrugs(text + '\n' + softRows.map(r => r.text).join('\n'));
+        }
+      }catch(e){}
+    }
+    /* 계산속도(PH) 열 위치를 못 잡았으면, 흐린 사본에서 'PH' 글씨 x 를 직접 재서 열을 맞춘다.
+       표 오른쪽만 찍힌 사진은 고정 비율이 약 이름 열을 잘라 숫자를 엉뚱하게 읽는다 (32055). */
+    if (!SCAN.xPH && prep.urlSoft){
+      try { if (await probePhCol(prep.urlSoft, prep.w, prep.h)){ SCAN.phProbed = true; url = prep.urlSoft; } } catch(e){}
+    }
+    /* 표 오른쪽만 찍힌 사진은 약 이름·코드(왼쪽)와 투여량(가운데)이 따로 읽힌다.
+       가운데 열을 한 번 더 읽어 행 글자에 붙이면 믹스(약물량+수액량)까지 살아난다. */
+    if (SCAN.phProbed && prep.urlSoft && nmRows.length){
+      try{
+        const mid = await readNameTiled(prep.urlSoft, prep.w, prep.h, 0.55, 0.80, 0.10, 0.94, 6, false);
+        mid.lines.forEach(l => {
+          const y = l.y * prep.h;
+          const row = nmRows.find(r => Math.abs(r.y - y) <= 62);
+          if (row) row.text = row.text + ' ' + l.text;
+        });
+      }catch(e){}
+    }
+    /* 구분 열(DC)이 왼쪽 끝에만 찍히는 사진은 색 검출이 모아레에 묻힌다 → 왼쪽 띠를 글자로도 읽어 둔다 */
+    if (prep.urlSoft || SCAN.moire > 0.3){
+      try{
+        const base = prep.urlSoft || url;
+        const dcStrip = await readNameTiled(base, prep.w, prep.h, 0.0, 0.13, 0.08, 0.96, 8, false);
+        const ys = [];
+        dcStrip.lines.forEach(l => {
+          const t = String(l.text || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+          if (t === 'DC' || t === 'D C' || t === 'OC') ys.push(l.y);
+        });
+        if (ys.length) SCAN.dcN = (SCAN.dcN || []).concat(ys);
+      }catch(e){}
+    }
+    if (nmRows.length){
+      SCAN.nameRows = nmRows;
+      SCAN.nameText = (SCAN.nameText || '') + '\n' + nmRows.map(r => r.text).join('\n');
     }
     // 구분 열 'DC'(처방 중단) 행 — 같은 크기 캔버스에서 색으로 먼저 찾는다
     SCAN.dcN = await detectDcBands(file, prep.w, prep.h);
@@ -4579,6 +5005,7 @@ function finishScan(text, found, rows){
   // 중심정맥 TPN 은 실제 제품(Winuf / Combiflex) 하나만 — Tamipool 줄 때문에 둘 다 잡히면 Winuf 만
   if (found.some(d => d.id === 'winuf')) found = found.filter(d => d.id !== 'combiflex');
   if (found.some(d => d.id === 'smof')) found = found.filter(d => d.id !== 'combiflex' && d.id !== 'winuf');
+  if (found.some(d => d.id === 'ntense')) found = found.filter(d => d.id !== 'combiflex');
   if (found.some(d => d.id === 'pantoci')) found = found.filter(d => d.id !== 'panto');
   // 같은 약이 지속주입 카드와 약전 목록에 함께 잡히면 카드만 남긴다 (바소프레신·밀리논 등)
   const cards = found.filter(d => d.kind !== 'rx');
