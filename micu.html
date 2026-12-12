@@ -21,6 +21,8 @@
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0}
+  /* 마지막 안전장치 : 아주 좁은 화면·아주 큰 글씨에서도 페이지가 옆으로 밀리지 않게 (sticky 헤더는 그대로) */
+  @supports (overflow:clip){ body{overflow-x:clip} }
   body{
     background:var(--bg); color:var(--tx); font-size:15px; line-height:1.25;
     font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
@@ -212,9 +214,11 @@
   }
 
   /* ── 카드 ── */
-  #grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:10px}
+  /* 좁은 화면·큰 글씨에서도 트랙이 화면 폭까지 줄어들도록 minmax(0,1fr) 계열로 둔다
+     (minmax(310px,…) 는 폰 폭이 310px 보다 좁거나 글씨가 커지면 가로 스크롤이 생긴다) */
+  #grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr)); gap:10px; min-width:0}
   .card{
-    --c:#64748b;
+    --c:#64748b; min-width:0;
     background:var(--card); border:1px solid var(--bd); border-left:4px solid var(--c);
     border-radius:12px; padding:10px 11px 9px; display:flex; flex-direction:column; gap:7px;
     cursor:pointer;
@@ -222,7 +226,10 @@
   .cat-pressor{--c:var(--pressor)} .cat-sed{--c:var(--sed)} .cat-nmb{--c:var(--nmb)} .cat-etc{--c:var(--etc)}
   .cat-iv{--c:#0ea5e9} .card.iv{cursor:default}
   .cat-dial{--c:#0d9488} .cat-po{--c:#d97706} .card.simple{cursor:default}
-  .chead{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+  .chead{display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0}
+  /* 이름이 카드 최소 폭을 밀어내지 않게 (아주 좁은 화면·큰 글씨에서만 말줄임) */
+  .chead .en{min-width:0; overflow-wrap:anywhere}
+  .chead .ko{min-width:0; overflow-wrap:anywhere}
   .no{font-size:.62rem; font-weight:900; color:#64748b; background:#0e1626; border:1px solid var(--bd); border-radius:5px; padding:0 4px; line-height:1.6}
   .en{font-size:1.05rem; font-weight:900; letter-spacing:-.4px}
   .ko{font-size:.72rem; font-weight:800; color:var(--mut)}
@@ -254,7 +261,7 @@
 
   /* ── ★ 내 환자 토글 (카드) ── */
   .chead .star{
-    margin-left:auto; flex:none; display:inline-flex; align-items:center; gap:4px;
+    margin-left:auto; flex:0 1 auto; min-width:0; display:inline-flex; align-items:center; gap:4px;
     background:#0e1626; border:1px solid var(--bd); color:#8b9bb4;
     font-family:inherit; font-size:.78rem; font-weight:900; letter-spacing:-.2px;
     padding:6px 10px; min-height:36px; border-radius:8px; cursor:pointer;
@@ -388,7 +395,7 @@
   }
   .stp:active{background:#1d4ed8; border-color:#3b82f6; color:#fff; transform:scale(.94)}
   .rate,.want{
-    width:4.9em; flex:none; box-sizing:border-box; min-height:39px;
+    width:auto; flex:0 1 4.9em; min-width:3.3em; box-sizing:border-box; min-height:39px;
     background:#0a1220; border:2px solid #334155; border-radius:9px;
     color:#fff; font-size:1.15rem; font-weight:900; text-align:center; padding:4px 2px;
     font-family:inherit; font-variant-numeric:tabular-nums; outline:none;
@@ -399,6 +406,7 @@
   .u{font-size:.68rem; font-weight:800; color:var(--mut); flex:none}
   .dose,.wres{
     margin-left:auto; text-align:right; white-space:nowrap;
+    flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;
     font-size:.98rem; font-weight:900; font-variant-numeric:tabular-nums;
   }
   .dose{color:#64748b}
@@ -445,26 +453,28 @@
   }
   .sumt:active{transform:scale(.97)}
   .sumt.on{background:#12203a; border-color:#2f4a72; color:#bfdbfe}
-  #sumBox{margin:0 auto 8px; max-width:820px}
+  #sumBox{margin:0 auto 8px; max-width:820px; min-width:0}
   #grid[hidden]{display:none}
-  .sumhead{display:flex; align-items:center; gap:8px; padding:0 9px 4px;
+  .sumhead{display:flex; align-items:center; gap:8px; padding:0 9px 4px; min-width:0;
            font-size:.62rem; font-weight:900; color:#7f90a8; letter-spacing:.2px}
-  .sumhead .h1{flex:1 1 auto; min-width:0}
-  .sumhead .h2,.sumrow .sdose{flex:none; width:7.2em; text-align:right}
-  .sumhead .h3,.sumrow .srate{flex:none; width:5.9em; text-align:right}
+  .sumhead .h1{flex:1 1 0; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+  .sumhead .h2,.sumrow .sdose{flex:0 1 7.4rem; min-width:5.4rem; text-align:right}
+  .sumhead .h3,.sumrow .srate{flex:0 1 4.8rem; min-width:3.4rem; text-align:right}
   .sumrow{
-    display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box;
+    display:flex; align-items:center; gap:8px; width:100%; box-sizing:border-box; min-width:0;
     background:#101c2e; border:1px solid #22344f; border-radius:8px; padding:6px 9px;
     margin-bottom:4px; min-height:38px; color:var(--tx); font-family:inherit;
     text-align:left; cursor:pointer;
   }
   .sumrow:active{background:#16263c}
-  .sumrow .snm{flex:1 1 auto; min-width:0; font-size:.88rem; font-weight:900; letter-spacing:-.3px;
+  .sumrow .snm{flex:1 1 0; min-width:0; font-size:.88rem; font-weight:900; letter-spacing:-.3px;
                white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .sumrow .snm i{font-style:normal; font-size:.62rem; font-weight:800; color:#7f90a8; margin-left:5px}
-  .sumrow .sdose{font-size:.9rem; font-weight:900; color:#4ade80; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .sumrow .sdose{font-size:.9rem; font-weight:900; color:#4ade80; font-variant-numeric:tabular-nums; white-space:nowrap;
+                 overflow:hidden; text-overflow:ellipsis}
   .sumrow .sdose.none{color:#5b6b83}
-  .sumrow .srate{font-size:.98rem; font-weight:900; color:#fff; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .sumrow .srate{font-size:.98rem; font-weight:900; color:#fff; font-variant-numeric:tabular-nums; white-space:nowrap;
+                 overflow:hidden; text-overflow:ellipsis}
   .sumrow .srate.none{color:#5b6b83}
   .sumrow .srate i{font-style:normal; font-size:.6rem; font-weight:800; color:#7f90a8; margin-left:2px}
   .sumrow.over{border-color:#7f1d1d} .sumrow.over .sdose{color:#f87171}
@@ -554,7 +564,7 @@
     .calc{margin-left:0; width:100%; gap:4px}
     .calc span{flex:1 1 0; justify-content:center; padding:3px 4px; font-size:.64rem; gap:3px}
     .calc b{font-size:.85rem}
-    #grid{grid-template-columns:1fr; gap:8px}
+    #grid{grid-template-columns:minmax(0,1fr); gap:8px}
     .rml{font-size:.88rem}
     .en{font-size:1rem}
     .mix{font-size:.68rem}
@@ -707,7 +717,7 @@
   📷 사진 스캔 · Ctrl+V · 끌어다 놓기 — 사진은 브라우저 밖으로 나가지 않아요<br>
   출처 · 지속주입 고위험의약품 표준처방 (2026.12) · 전자의약품집 약전 (2026.09/2026.01 판) · 표준 참고용<br>
   계산은 입력 체중 기준 · 화면 값은 참고용, 처방·병원 프로토콜 우선<br>
-  <span style="opacity:.72">ver 2026-12-12 · micu-v11 · 한 줄 요약은 효능 / 주의 두 토막 · 카드 상단 ! 버튼 → 효능·적응증 · 부작용·금기 · 간호·투약 포인트 상세 · 단계별 용량표는 실무 세밀 단위 하나로 · 용량 − / + · 속도 − / + · 📋 요약 보기</span>
+  <span style="opacity:.72">ver 2026-12-12 · micu-v12 · 📋 요약 보기 약명은 병원 처방명 그대로(대소문자 유지) · 한 줄 요약은 효능 / 주의 두 토막 · 카드 상단 ! 버튼 → 효능·적응증 · 부작용·금기 · 간호·투약 포인트 상세 · 단계별 용량표는 실무 세밀 단위 하나로 · 용량 − / + · 속도 − / +</span>
 </footer>
 
 <script>
@@ -719,7 +729,8 @@
    steps = 미니도즈→맥스도즈 단계별 용량(단계표)
    fine  = '촘촘히' 단계표 : 실무 세밀 증량 단위(같은 min~max 안). 없으면 12등분 */
 const DRUGS = [
-  {no:1, id:'amio', en:'amiodarone', ko:'아미오다론(코다론)', cat:'pressor',
+  {no:1, id:'amio', en:'amiodarone', ko:'아미오다론(코다론)',
+   rx:'Cordarone', cat:'pressor',
    key:'amiodarone 아미오다론 코다론',
    ef:'치명적 심실부정맥 잡는 항부정맥제 / 서맥·저혈압·D5W 전용',
    bu:'mg', concs:[{a:900, au:'mg', v:480, dil:'D5W', tag:'지속주입'}],
@@ -728,7 +739,8 @@ const DRUGS = [
    fine:[0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1],
    },
 
-  {no:2, id:'cis', en:'cisatracurium', ko:'시스아트라큐리움', cat:'nmb',
+  {no:2, id:'cis', en:'cisatracurium', ko:'시스아트라큐리움',
+   rx:'cisatracurium', cat:'nmb',
    key:'cisatracurium 시스아트라큐리움 시스아트',
    ef:'인공호흡기와 싸우는 환자 몸 이완시키는 근이완제 / 호흡정지·TOF 확인·진정 필수',
    bu:'mcg',
@@ -739,7 +751,8 @@ const DRUGS = [
    fine:[0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10],
    },
 
-  {no:3, id:'dobu', en:'DOBUTamine', ko:'도부타민', cat:'pressor',
+  {no:3, id:'dobu', en:'DOBUTamine', ko:'도부타민',
+   rx:'DOBUTamine', cat:'pressor',
    key:'dobutamine 도부타민 이노맥',
    ef:'약한 심장 수축력 올리는 강심제(β1) / 빈맥·혈압↓·심근산소↑',
    bu:'mcg',
@@ -749,7 +762,8 @@ const DRUGS = [
    fine:[3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 12.5, 15, 17.5, 20],
    },
 
-  {no:4, id:'dopa', en:'DoPAmine', ko:'도파민(이노판)', cat:'pressor',
+  {no:4, id:'dopa', en:'DoPAmine', ko:'도파민(이노판)',
+   rx:'DoPAmine', cat:'pressor',
    key:'dopamine 도파민 이노판',
    ef:'쇼크 혈압 올리는 카테콜아민 승압제 / 빈맥·10↑ 말초괴사·큰정맥',
    bu:'mcg',
@@ -759,7 +773,8 @@ const DRUGS = [
    fine:[2, 3, 4, 5, 6, 7.5, 9, 10, 12.5, 15, 17.5, 20, 25, 30],
    },
 
-  {no:5, id:'epi', en:'EpiNEPhrine', ko:'에피네프린', cat:'pressor',
+  {no:5, id:'epi', en:'EpiNEPhrine', ko:'에피네프린',
+   rx:'EPiNEPhrine', cat:'pressor',
    key:'epinephrine epi 에피네프린 에피',
    brand:'EpiNEPHrine inj 10 mg + 5DW 200 ml',
    ef:'심정지·아나필락시스 최후 승압제 / 빈맥·부정맥·농축은 중심정맥',
@@ -776,7 +791,8 @@ const DRUGS = [
    fine:[0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.1, 0.12, 0.15, 0.18, 0.2, 0.25, 0.3],
    },
 
-  {no:6, id:'esmo', en:'esmolol', ko:'에스몰롤(브레비블록)', cat:'pressor',
+  {no:6, id:'esmo', en:'esmolol', ko:'에스몰롤(브레비블록)',
+   rx:'esmolol', cat:'pressor',
    key:'esmolol 에스몰롤 브레비블록',
    ef:'빠른 맥·혈압 몇 분 만에 내리는 초단시간 β차단제 / 저혈압·서맥·48h 넘기지 않기',
    bu:'mcg',
@@ -786,7 +802,8 @@ const DRUGS = [
    fine:[50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 175, 200],
    },
 
-  {no:7, id:'fent', en:'Fentanyl', ko:'펜타닐', cat:'sed',
+  {no:7, id:'fent', en:'Fentanyl', ko:'펜타닐',
+   rx:'Fentanyl', cat:'sed',
    key:'fentanyl 펜타닐 펜타',
    brand:'Fentanyl inj (Hanlim) 50 mcg AMP',
    ef:'중환자실 통증·튜브 불편감 잡는 기본 마약 진통제 / 호흡억제·흉벽경직·24h 교체',
@@ -798,7 +815,8 @@ const DRUGS = [
    fine:[1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 9, 10],
    },
 
-  {no:8, id:'hep', en:'HEPARIN', ko:'헤파린', cat:'etc', special:'heparin',
+  {no:8, id:'hep', en:'HEPARIN', ko:'헤파린',
+   rx:'HEPARIN', cat:'etc', special:'heparin',
    key:'heparin 헤파린',
    ef:'혈전 생기는 것 막는 항응고제 / 출혈·aPTT 50–75·1400↑ 노티',
    bu:'iu',
@@ -809,7 +827,8 @@ const DRUGS = [
    fine:[500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400],
    },
 
-  {no:9, id:'hydro', en:'hydromorphone', ko:'히드로몰폰(달리드)', cat:'sed',
+  {no:9, id:'hydro', en:'hydromorphone', ko:'히드로몰폰(달리드)',
+   rx:'hydromorphone', cat:'sed',
    key:'hydromorphone 히드로몰폰 달리드 딜라우디드',
    ef:'모르핀보다 강한 마약 진통제(신부전 선호) / 호흡억제·신기능↓ 감량',
    bu:'mg', concs:[{a:5, au:'mg', v:100, dil:'D5W', tag:'50mcg/ml', sw:'NS 가능'}],
@@ -818,7 +837,8 @@ const DRUGS = [
    fine:[0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.5, 1.75, 2],
    },
 
-  {no:10, id:'ket', en:'ketAMINE', ko:'케타민', cat:'sed',
+  {no:10, id:'ket', en:'ketAMINE', ko:'케타민',
+   rx:'KetAMINE HCL', cat:'sed',
    key:'ketamine 케타민 케타',
    brand:'KetAMINE HCL inj 500 mg + 5DW 100 ml',
    ef:'진정+진통 한 번에 되는 마취 보조제 / 환각·혈압·맥↑·분비물↑',
@@ -830,7 +850,8 @@ const DRUGS = [
    fine:[5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17.5, 20],
    },
 
-  {no:11, id:'mor', en:'Morphine sulfate', ko:'모르핀', cat:'sed',
+  {no:11, id:'mor', en:'Morphine sulfate', ko:'모르핀',
+   rx:'Morphine sulfate', cat:'sed',
    key:'morphine 모르핀 몰핀',
    ef:'중증 통증 잡는 대표 마약 진통제 / 호흡억제·저혈압·변비',
    bu:'mg',
@@ -841,7 +862,8 @@ const DRUGS = [
    fine:[0.8, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 30, 35],
    },
 
-  {no:12, id:'norepi', en:'norepinephrine', ko:'노르핀', cat:'pressor',
+  {no:12, id:'norepi', en:'norepinephrine', ko:'노르핀',
+   rx:'Norpin', cat:'pressor',
    key:'norepinephrine norepi 레보펠 노르핀 노르에피네프린',
    ef:'쇼크 혈압 올리는 1차 승압제 / 빈맥·말초허혈·누출 시 괴사',
    bu:'mcg',
@@ -852,7 +874,8 @@ const DRUGS = [
    fine:[0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5],
    },
 
-  {no:13, id:'phenyl', en:'phenylephrine', ko:'페닐레프린', cat:'pressor',
+  {no:13, id:'phenyl', en:'phenylephrine', ko:'페닐레프린',
+   rx:'phenylephrine', cat:'pressor',
    key:'phenylephrine 페닐레프린 페닐',
    ef:'혈압만 올리는 순수 혈관수축제(α1) / 반사성 서맥·말초허혈',
    bu:'mcg', concs:[{a:50, au:'mg', v:250, dil:'NS', tag:'200mcg/ml'}],
@@ -861,7 +884,8 @@ const DRUGS = [
    fine:[0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.5],
    },
 
-  {no:14, id:'prop', en:'propofol', ko:'프로포폴(프레조폴)', cat:'sed',
+  {no:14, id:'prop', en:'propofol', ko:'프로포폴(프레조폴)',
+   rx:'FreSOfol MCT 2%', cat:'sed',
    key:'propofol 프로포폴 프레조폴',
    brand:'FreSOfol MCT inj 2% 1000 mg / 50 ml 1 VIA',
    ef:'인공호흡기 환자 빠른 수면·진정제 / 저혈압·고지질·12h 교체',
@@ -871,7 +895,8 @@ const DRUGS = [
    fine:[0.3, 0.5, 0.7, 1, 1.2, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5],
    },
 
-  {no:15, id:'ins', en:'regular INsulin', ko:'레귤러 인슐린(휴물린알)', cat:'etc',
+  {no:15, id:'ins', en:'regular INsulin', ko:'레귤러 인슐린(휴물린알)',
+   rx:'Humulin R', cat:'etc',
    key:'insulin 인슐린 휴물린',
    brand:'Humulin R inj 1000 iu / NS 50 ml',
    ef:'고혈당 내리는 지속 인슐린 / 저혈당·K+↓·전용라인',
@@ -883,7 +908,8 @@ const DRUGS = [
    fine:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15],
    },
 
-  {no:16, id:'remi', en:'REMIfentanil', ko:'레미펜타닐(울티안)', cat:'sed',
+  {no:16, id:'remi', en:'REMIfentanil', ko:'레미펜타닐(울티안)',
+   rx:'Remiva', cat:'sed',
    key:'remifentanil 레미펜타닐 울티안 레미바',
    brand:'Remiva inj 5 mg / 5DW 50 ml',
    ef:'끄면 5분 만에 깨는 초단시간 진통·진정제 / 호흡억제·서맥·전환 계획',
@@ -893,7 +919,8 @@ const DRUGS = [
    fine:[0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.16, 0.17, 0.18, 0.19, 0.2],
    },
 
-  {no:17, id:'rocu', en:'ROCUronium', ko:'로쿠로늄(로쿠메론)', cat:'nmb',
+  {no:17, id:'rocu', en:'ROCUronium', ko:'로쿠로늄(로쿠메론)',
+   rx:'ROCUronium', cat:'nmb',
    key:'rocuronium 로쿠로늄 로쿠메론',
    ef:'삽관·시술 때 몸 묶는 중간시간 근이완제 / 호흡정지·TOF 확인·진정 필수',
    bu:'mcg', concs:[{a:250, au:'mg', v:50, dil:'D5W', tag:'5mg/ml', sw:'NS 가능'}],
@@ -902,7 +929,8 @@ const DRUGS = [
    fine:[8, 8.5, 9, 9.5, 10, 10.5, 11, 11.5, 12],
    },
 
-  {no:18, id:'vecu', en:'vecuronium', ko:'베쿠로늄(베카론)', cat:'nmb',
+  {no:18, id:'vecu', en:'vecuronium', ko:'베쿠로늄(베카론)',
+   rx:'Vecaron', cat:'nmb',
    key:'vecuronium 베쿠로늄 베카론',
    ef:'장시간 근이완 유지하는 근이완제 / 호흡정지·TOF 확인·신기능↓ 축적',
    bu:'mcg', concs:[{a:50, au:'mg', v:50, dil:'D5W', tag:'1mg/ml', sw:'NS 가능'}],
@@ -911,7 +939,8 @@ const DRUGS = [
    fine:[0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2],
    },
 
-  {no:19, id:'combiflex', en:'Combiflex + Tamipool', ko:'콤비플렉스+타미풀(중심정맥 TPN)', cat:'etc',
+  {no:19, id:'combiflex', en:'Combiflex + Tamipool', ko:'콤비플렉스+타미풀(중심정맥 TPN)',
+   rx:'Combiflex', cat:'etc',
    key:'combiflex 콤비플렉스 타미풀 tamipool tpn 중심정맥 영양',
    brand:'Combiflex inj (중심정맥용) 1000 ml + Tamipool 1 VIA',
    ef:'한 봉지로 다 주는 중심정맥 영양(TPN) / 중심정맥 전용·혈당·24h 교체',
@@ -924,7 +953,8 @@ const DRUGS = [
    },
 
   /* ── 2026-12-09 처방화면 추가 3종 (실제 믹스 기준) ── */
-  {no:48, id:'nicard', en:'Perdipine (nicardipine)', ko:'페르디핀(니카르디핀)', cat:'pressor',
+  {no:48, id:'nicard', en:'Perdipine (nicardipine)', ko:'페르디핀(니카르디핀)',
+   rx:'Perdipine', cat:'pressor',
    key:'nicardipine nicard 페르디핀 니카르디핀 카르디핀 perdipine',
    ef:'급성 고혈압 5분 단위로 내리는 칼슘차단제 / 반사빈맥·두통·5분마다 혈압',
    bu:'mcg',
@@ -934,7 +964,8 @@ const DRUGS = [
    fine:[0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.5, 1.8, 2, 2.5, 3],
    },
 
-  {no:49, id:'dilt', en:'Herben (diltiazem)', ko:'헤르벤(딜티아젬)', cat:'pressor',
+  {no:49, id:'dilt', en:'Herben (diltiazem)', ko:'헤르벤(딜티아젬)',
+   rx:'Herben', cat:'pressor',
    key:'diltiazem dilt 헤르벤 딜티아젬 herben',
    ef:'심박수·혈압 함께 낮추는 칼슘차단제 / 서맥·저혈압·갑자기 끄지 않기',
    bu:'mcg',
@@ -945,7 +976,8 @@ const DRUGS = [
    },
 
   /* ── 2026-12-10 실제 처방화면에서 새로 확인된 지속주입 5종 ── */
-  {no:51, id:'vaso', en:'Vasopressin', ko:'바소프레신', cat:'pressor',
+  {no:51, id:'vaso', en:'Vasopressin', ko:'바소프레신',
+   rx:'Vasopressin', cat:'pressor',
    key:'vasopressin 바소프레신 피트레신 아데뷰 adh',
    brand:'Vasopressin inj 20 vu + 5DW 100 ml',
    ef:'쇼크 승압제에 더하는 2차 승압제 / 0.03↑ 장·말초허혈·Na↓',
@@ -956,7 +988,8 @@ const DRUGS = [
    fine:[0.01, 0.015, 0.02, 0.025, 0.03, 0.035, 0.04, 0.045, 0.05, 0.06],
    },
 
-  {no:52, id:'ntg', en:'Nitrolingual (nitroglycerin)', ko:'니트로링구알(니트로글리세린)', cat:'pressor',
+  {no:52, id:'ntg', en:'Nitrolingual (nitroglycerin)', ko:'니트로링구알(니트로글리세린)',
+   rx:'Nitrolingual', cat:'pressor',
    key:'nitroglycerin nitroglycerine ntg nitrolingual 니트로글리세린 니트로링구알',
    brand:'Nitrolingual inj 50 mg + 5DW 200 ml (총 250 ml)',
    ef:'심장에 피 몰리는 것 줄이는 혈관확장제 / 두통·저혈압·내성',
@@ -968,7 +1001,8 @@ const DRUGS = [
    fine:[5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200],
    },
 
-  {no:53, id:'milri', en:'Primacor (milrinone)', ko:'프리마코(밀리논)', cat:'pressor',
+  {no:53, id:'milri', en:'Primacor (milrinone)', ko:'프리마코(밀리논)',
+   rx:'Primacor', cat:'pressor',
    key:'milrinone primacor 프리마코 밀리논',
    brand:'Primacor inj 10 mg + 5DW 50 ml',
    ef:'약한 심장 수축력 올리는 강심제(PDE3) / 저혈압·혈소판↓·신기능 조절',
@@ -980,7 +1014,8 @@ const DRUGS = [
    fine:[0.125, 0.2, 0.25, 0.3, 0.375, 0.45, 0.5, 0.6, 0.75],
    },
 
-  {no:56, id:'pantoci', en:'Pantoloc (지속주입)', ko:'판토록 지속(판토프라졸)', cat:'etc',
+  {no:56, id:'pantoci', en:'Pantoloc (지속주입)', ko:'판토록 지속(판토프라졸)',
+   rx:'Pantoloc', cat:'etc',
    key:'pantoloc pantoprazole 판토록 판토프라졸 지속',
    brand:'Pantoloc inj 40 mg + NS 50 ml',
    ef:'출혈 멈추게 위산 막는 PPI 지속주입 / 설사·저Mg·8mg/hr=10mL',
@@ -991,7 +1026,8 @@ const DRUGS = [
    fine:[4, 5, 6, 7, 8],
    },
 
-  {no:54, id:'winuf', en:'Winuf (중심정맥용)', ko:'위누프(중심정맥 TPN)', cat:'etc',
+  {no:54, id:'winuf', en:'Winuf (중심정맥용)', ko:'위누프(중심정맥 TPN)',
+   rx:'Winuf', cat:'etc',
    key:'winuf 위누프 tpn 중심정맥 영양',
    brand:'Winuf inj (중심정맥용) 1435 ml 1 BAG',
    ef:'3챔버로 균형 맞춘 중심정맥 영양(TPN) / 중심정맥·혈당·24h 교체',
@@ -1006,7 +1042,8 @@ const DRUGS = [
    fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
    },
 
-  {no:55, id:'fravasol', en:'Fravasol 10%', ko:'프라바솔 10%(아미노산)', cat:'etc',
+  {no:55, id:'fravasol', en:'Fravasol 10%', ko:'프라바솔 10%(아미노산)',
+   rx:'Fravasol', cat:'etc',
    key:'fravasol 프라바솔 아미노산 tpn',
    brand:'Fravasol inj 10% 250 ml',
    ef:'단백질만 따로 보충하는 아미노산 수액 / 혈당·BUN·10%까지 말초',
@@ -1021,19 +1058,21 @@ const DRUGS = [
    fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
    },
 
-  {no:50, id:'dexmed', en:'Precedex premix (dexmedetomidine)', ko:'프리세덱스(덱스메데토미딘)', cat:'sed',
+  {no:50, id:'dexmed', en:'Precedex premix (dexmedetomidine)', ko:'프리세덱스(덱스메데토미딘)',
+   rx:'Dexmedine', cat:'sed',
    key:'precedex dexmedetomidine dexmed dexmedine 프리세덱스 덱스메데토미딘 데스메데토미딘 덱스메딘',
    ef:'깨워서 대화되는 가벼운 진정제 / 서맥·저혈압·7일 넘기지 않기',
    bu:'mcg',
    concs:[{a:200, au:'mcg', v:50, dil:'NS', tag:'기본', extra:' (4mcg/ml)', sw:'D5W 가능'},
-          {a:400, au:'mcg', v:100, dil:'원액', tag:'premix · Dexmedine 2 VIA'}],
+          {a:400, au:'mcg', v:100, dil:'원액', tag:'premix · Dexmedine 2 VIA', rx:'Precedex premix'}],
    rng:{min:0.2, max:1.4, du:'mcg/kg/hr', kg:true, per:'hr'},
    steps:[0.2, 0.3, 0.4, 0.5, 0.7, 1, 1.4],
    fine:[0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.4],
    },
 
 
-  {no:52, id:'midaz', en:'Midazolam', ko:'미다졸람', cat:'sed',
+  {no:52, id:'midaz', en:'Midazolam', ko:'미다졸람',
+   rx:'Midazolam', cat:'sed',
    key:'midazolam 미다졸람 미다졸 벤조디아제핀 도르미쿰',
    brand:'Midazolam inj 15 mg (4 AMP = 60 mg) + D5W 60 ml',
    ef:'삽관 환자 잠들게 하는 진정제(벤조) / 호흡억제·저혈압·내성',
@@ -1046,7 +1085,8 @@ const DRUGS = [
    },
 
   /* ── 2026-12-10 병동 사진에서 추가 3종 ── */
-  {no:57, id:'cortisolu', en:'Cortisolu (hydrocortisone)', ko:'코티졸루(히드로코르티손)', cat:'etc',
+  {no:57, id:'cortisolu', en:'Cortisolu (hydrocortisone)', ko:'코티졸루(히드로코르티손)',
+   rx:'Cortisolu', cat:'etc',
    key:'cortisolu hydrocortisone 코티졸루 코티솔루 히드로코르티손 히드로코티손 스테로이드',
    brand:'Cortisolu inj [100mg] 2 VIA (200 mg) + D5W 200 ml',
    ef:'쇼크 혈압 버티게 하는 스테로이드 / 혈당↑·감염·10=240mg/day',
@@ -1057,7 +1097,8 @@ const DRUGS = [
    fine:[5, 6, 8, 10, 12, 14, 16, 18, 20],
    },
 
-  {no:58, id:'smof', en:'Smof Kabiven (중심정맥용)', ko:'스모프카비벤(중심정맥 TPN)', cat:'etc',
+  {no:58, id:'smof', en:'Smof Kabiven (중심정맥용)', ko:'스모프카비벤(중심정맥 TPN)',
+   rx:'Smof Kabiven', cat:'etc',
    key:'smof kabiven smofkabiven 스모프카비벤 카비벤 tpn 중심정맥 영양',
    brand:'Smof Kabiven inj (중심정맥용) 986 ml + Tamipool 1 VIA',
    ef:'지질까지 든 3챔버 중심정맥 영양(TPN) / 중심정맥·TG 400↑ 중단·24h',
@@ -1070,7 +1111,8 @@ const DRUGS = [
    fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
    },
 
-  {no:59, id:'smoflip', en:'SMOFlipid 20%', ko:'스모프리피드 20%(지질)', cat:'etc',
+  {no:59, id:'smoflip', en:'SMOFlipid 20%', ko:'스모프리피드 20%(지질)',
+   rx:'SMOFlipid', cat:'etc',
    key:'smoflipid smoful 스모프리피드 지질 lipid 20%',
    brand:'SMOFlipid inj 20% [250ml]',
    ef:'정맥 지질 보충하는 20% 지질유제 / 0.11g/kg/hr 초과 금지·TG 확인',
@@ -1086,7 +1128,8 @@ const DRUGS = [
    },
 
   /* ── 2026-12-10 병동 처방 사진 16장에서 추가 5종 ── */
-  {no:60, id:'sufental', en:'Sufental (sufentanil)', ko:'수펜탈(수펜타닐)', cat:'sed',
+  {no:60, id:'sufental', en:'Sufental (sufentanil)', ko:'수펜탈(수펜타닐)',
+   rx:'Sufental', cat:'sed',
    key:'sufentanil sufental 수펜타닐 수펜탈 마약 진통 펜타닐계',
    brand:'Sufental inj 250 mcg + 5DW 50 ml',
    ef:'펜타닐보다 강한 마약 진통·진정제 / 호흡억제·서맥·흉벽경직',
@@ -1097,7 +1140,8 @@ const DRUGS = [
    fine:[0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 0.9, 1],
    },
 
-  {no:61, id:'ntense', en:'Ntense (중심정맥용)', ko:'엔텐스(중심정맥 TPN)', cat:'etc',
+  {no:61, id:'ntense', en:'Ntense (중심정맥용)', ko:'엔텐스(중심정맥 TPN)',
+   rx:'Ntense', cat:'etc',
    key:'ntense 엔텐스 tpn 중심정맥 영양 3챔버',
    brand:'Ntense inj (중심정맥용) 506 ml + Tamipool 1 VIA + Furtman 0.5 ml',
    ef:'체액 제한 환자용 소용량 3챔버 TPN / 중심정맥·혈당·24h 교체',
@@ -1110,7 +1154,8 @@ const DRUGS = [
    fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
    },
 
-  {no:62, id:'indtpn', en:'Individualized TPN', ko:'맞춤형 TPN', cat:'etc',
+  {no:62, id:'indtpn', en:'Individualized TPN', ko:'맞춤형 TPN',
+   rx:'Individualized TPN', cat:'etc',
    key:'individualized tpn indtpn tpn1 맞춤 맞춤형 영양 중심정맥',
    brand:'Individualized TPN inj 1 BAG (처방 조제 1,400~1,500 ml)',
    ef:'환자 맞춤 조제 중심정맥 영양(TPN) / 중심정맥·조성 2인 확인·혈당',
@@ -1123,7 +1168,8 @@ const DRUGS = [
    fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
    },
 
-  {no:63, id:'txa', en:'Tranexamic acid', ko:'트라넥삼산(트란사민)', cat:'etc',
+  {no:63, id:'txa', en:'Tranexamic acid', ko:'트라넥삼산(트란사민)',
+   rx:'Tranexamic acid', cat:'etc',
    key:'tranexamic 트라넥삼산 트란사민 txa 항섬유소용해 지혈 출혈',
    brand:'Tranexamic acid inj 500 mg 4 AMP (2,000 mg) + NS 250 ml',
    ef:'출혈 줄이는 항섬유소용해 지혈제 / 혈전 위험·신기능↓ 감량',
@@ -1136,7 +1182,8 @@ const DRUGS = [
    fine:[20, 25, 30, 40, 50, 60, 70, 80, 90, 100],
    },
 
-  {no:64, id:'nimo', en:'Nimodipine', ko:'니모디핀', cat:'etc',
+  {no:64, id:'nimo', en:'Nimodipine', ko:'니모디핀',
+   rx:'Nimodipine', cat:'etc',
    key:'nimodipine nimotop 니모디핀 니모톱 지주막하 혈관경련',
    brand:'Nimodipine inj 10 mg/50 ml 1 BTL (premix)',
    ef:'지주막하출혈 뇌혈관 연축 막는 칼슘차단제 / 저혈압·차광·1mg/hr=5mL',
@@ -3863,8 +3910,10 @@ function renderSummary(){
           }
         }
       }
-      const nm = d.ko.replace(/\s*\([^)]*\)\s*/g, ' ').trim() || d.ko;
-      return '<button type="button" class="sumrow ' + cls + '" data-sum="' + d.id + '" title="' + nm + ' · ' + d.en + '">' +
+      // 병원 처방 화면에 뜨는 약명 그대로(대소문자 유지) — 농도별 처방명이 다르면 concs[].rx 가 이긴다
+      const rxnm = conc.rx || d.rx || d.en;
+      const nm = rxnm;
+      return '<button type="button" class="sumrow ' + cls + '" data-sum="' + d.id + '" title="' + nm + ' · ' + d.ko + '">' +
         '<span class="snm">' + nm + '</span>' +
         '<span class="sdose' + (dtxt === '–' ? ' none' : '') + '">' + dtxt + '</span>' +
         '<span class="srate' + (rtxt === '–' ? ' none' : '') + '">' + rtxt + '<i>mL/hr</i></span></button>';
