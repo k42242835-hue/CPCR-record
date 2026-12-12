@@ -497,7 +497,37 @@
   .foot{display:flex; align-items:center; gap:8px; border-top:1px solid #1f2b40; padding-top:6px; margin-top:auto}
   .chk{display:flex; align-items:center; gap:5px; flex:none; cursor:pointer; font-size:.72rem; font-weight:900; color:#9fb0c6}
   .chk input{width:16px; height:16px; margin:0; accent-color:#22c55e; cursor:pointer}
-  .note{margin-left:auto; text-align:right; font-size:.68rem; font-weight:800; color:#7f90a8; line-height:1.35}
+  /* ── ! 상세 보기 (한 줄 요약 아래 아코디언) ── */
+  .chead .info{
+    flex:none; display:inline-flex; align-items:center; justify-content:center;
+    width:32px; min-width:32px; min-height:32px; padding:0; border-radius:9px;
+    background:#0e1626; border:1px solid var(--bd); color:#8b9bb4;
+    font-family:inherit; font-size:1rem; font-weight:900; line-height:1; letter-spacing:0;
+    cursor:pointer; touch-action:manipulation;
+  }
+  .chead .info:active{transform:scale(.94)}
+  .chead .info[aria-expanded="true"]{background:#12203a; border-color:#2f4a72; color:#bfdbfe}
+  .dpanel{
+    display:flex; flex-direction:column; gap:8px;
+    border:1px solid #22344f; border-radius:9px; background:#0a1524; padding:8px 9px;
+  }
+  .dpanel[hidden]{display:none}
+  .dp-h{display:flex; align-items:baseline; gap:6px; font-size:.58rem; font-weight:900; color:#7f90a8; letter-spacing:.3px}
+  .dp-h b{font-size:.64rem; font-weight:900; color:#bfdbfe; letter-spacing:0}
+  .dp-h span{font-size:.58rem; font-weight:800; color:#64748b; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .dp-sec{border-left:3px solid #1e3a5f; padding-left:7px}
+  .dp-sec.ae{border-left-color:#7c2d12}
+  .dp-sec.np{border-left-color:#166534}
+  .dp-t{display:block; font-size:.6rem; font-weight:900; letter-spacing:.2px; color:#7dd3fc; margin-bottom:2px}
+  .dp-sec.ae .dp-t{color:#fca5a5}
+  .dp-sec.np .dp-t{color:#86efac}
+  .dp-p{margin:0; font-size:.75rem; font-weight:700; color:#c6d3e4; line-height:1.55; letter-spacing:-.1px}
+  .dp-ul{margin:0; padding-left:12px; font-size:.75rem; font-weight:700; color:#c6d3e4; line-height:1.55; letter-spacing:-.1px}
+  .dp-ul li{margin:0 0 3px}
+  .dp-ul li:last-child{margin-bottom:0}
+  .dp-ul li::marker{color:#4b6b8f}
+  .dp-p b,.dp-ul b{color:#e8eef7; font-weight:900}
+  .dp-foot{font-size:.56rem; font-weight:800; color:#5f7089; border-top:1px dashed #1f2b40; padding-top:5px; line-height:1.4}
   .card.checked{background:#14251c}
   .card.checked .chk{color:#4ade80}
   .card.checked .chk span::after{content:" ✓"}
@@ -543,6 +573,10 @@
     .scanmini{margin-left:0}
     .scanmini{font-size:.72rem; padding:5px 8px}
     .scantag{font-size:.74rem}
+    .chead .info{width:34px; min-width:34px; min-height:34px; font-size:1.05rem}
+    .dp-p,.dp-ul{font-size:.8rem; line-height:1.6}
+    .dp-ul{padding-left:14px}
+    .dp-t{font-size:.64rem}
   }
   @media (max-width:380px){
     h1{gap:5px}
@@ -673,7 +707,7 @@
   📷 사진 스캔 · Ctrl+V · 끌어다 놓기 — 사진은 브라우저 밖으로 나가지 않아요<br>
   출처 · 지속주입 고위험의약품 표준처방 (2026.12) · 전자의약품집 약전 (2026.09/2026.01 판) · 표준 참고용<br>
   계산은 입력 체중 기준 · 화면 값은 참고용, 처방·병원 프로토콜 우선<br>
-  <span style="opacity:.72">ver 2026-12-11 · micu-v10 · 단계별 용량표는 실무 세밀 단위 하나로 · 용량 − / + (그 약의 세밀 단위) · 속도 − / + (1 mL/hr) · 📋 요약 보기 · 항생제·IV·투석·PO 탭 정리(검색은 그대로) · 구분 열 DC 두 증거 판정 · 스캔 순서 유지</span>
+  <span style="opacity:.72">ver 2026-12-12 · micu-v11 · 한 줄 요약은 효능 / 주의 두 토막 · 카드 상단 ! 버튼 → 효능·적응증 · 부작용·금기 · 간호·투약 포인트 상세 · 단계별 용량표는 실무 세밀 단위 하나로 · 용량 − / + · 속도 − / + · 📋 요약 보기</span>
 </footer>
 
 <script>
@@ -687,48 +721,48 @@
 const DRUGS = [
   {no:1, id:'amio', en:'amiodarone', ko:'아미오다론(코다론)', cat:'pressor',
    key:'amiodarone 아미오다론 코다론',
-   ef:'항부정맥 · 심실성 부정맥 억제',
+   ef:'치명적 심실부정맥 잡는 항부정맥제 / 서맥·저혈압·D5W 전용',
    bu:'mg', concs:[{a:900, au:'mg', v:480, dil:'D5W', tag:'지속주입'}],
    rng:{min:0.5, max:1, du:'mg/min', kg:false, per:'min'},
    steps:[0.5, 0.6, 0.7, 0.8, 0.9, 1],
    fine:[0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1],
-   note:'D5W 전용 · 1mg/min 6h → 0.5mg/min 18h'},
+   },
 
   {no:2, id:'cis', en:'cisatracurium', ko:'시스아트라큐리움', cat:'nmb',
    key:'cisatracurium 시스아트라큐리움 시스아트',
-   ef:'근이완제 · 기계환기 근이완 유지',
+   ef:'인공호흡기와 싸우는 환자 몸 이완시키는 근이완제 / 호흡정지·TOF 확인·진정 필수',
    bu:'mcg',
    concs:[{a:100, au:'mg', v:100, dil:'D5W', tag:'표준', sw:'NS 가능'},
           {a:100, au:'mg', v:50, dil:'D5W', tag:'원액', extra:' (원액투여)', sw:'NS 가능'}],
    rng:{min:0.5, max:10, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[0.5, 1, 2, 3, 5, 7, 10],
    fine:[0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 9, 10],
-   note:'TOF로 근이완 확인'},
+   },
 
   {no:3, id:'dobu', en:'DOBUTamine', ko:'도부타민', cat:'pressor',
    key:'dobutamine 도부타민 이노맥',
-   ef:'강심제 · 심근수축력↑ (β1)',
+   ef:'약한 심장 수축력 올리는 강심제(β1) / 빈맥·혈압↓·심근산소↑',
    bu:'mcg',
    concs:[{a:500, au:'mg', v:250, dil:'D5W', tag:'premix', extra:' premix 1 bag', sw:'NS 가능'}],
    rng:{min:3, max:20, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[3, 5, 7.5, 10, 12.5, 15, 20],
    fine:[3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 12.5, 15, 17.5, 20],
-   note:'이노맥 premix 250ml 1 bag'},
+   },
 
   {no:4, id:'dopa', en:'DoPAmine', ko:'도파민(이노판)', cat:'pressor',
    key:'dopamine 도파민 이노판',
-   ef:'승압제 · 저용량 신혈류↑, 고용량 혈압↑ (α)',
+   ef:'쇼크 혈압 올리는 카테콜아민 승압제 / 빈맥·10↑ 말초괴사·큰정맥',
    bu:'mcg',
    concs:[{a:400, au:'mg', v:200, dil:'D5W', tag:'premix', extra:' premix 1 bag', sw:'NS 가능'}],
    rng:{min:2, max:30, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[2, 5, 7.5, 10, 15, 20, 30],
    fine:[2, 3, 4, 5, 6, 7.5, 9, 10, 12.5, 15, 17.5, 20, 25, 30],
-   note:'이노판 premix 200ml 1 bag · 10↑ α 작용'},
+   },
 
   {no:5, id:'epi', en:'EpiNEPhrine', ko:'에피네프린', cat:'pressor',
    key:'epinephrine epi 에피네프린 에피',
    brand:'EpiNEPHrine inj 10 mg + 5DW 200 ml',
-   ef:'승압제 · α1 우세 혈압↑ · 심정지·아나필락시스',
+   ef:'심정지·아나필락시스 최후 승압제 / 빈맥·부정맥·농축은 중심정맥',
    bu:'mcg',
    concs:[
      {a:4, au:'mg', v:200, dil:'D5W', tag:'표준', sw:'NS 가능'},
@@ -740,227 +774,227 @@ const DRUGS = [
    rng:{min:0.02, max:0.3, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[0.02, 0.05, 0.08, 0.1, 0.15, 0.2, 0.3],
    fine:[0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.1, 0.12, 0.15, 0.18, 0.2, 0.25, 0.3],
-   note:'중심정맥 선호(농축) · 아나필락시스 1mg/NS 500ml'},
+   },
 
   {no:6, id:'esmo', en:'esmolol', ko:'에스몰롤(브레비블록)', cat:'pressor',
    key:'esmolol 에스몰롤 브레비블록',
-   ef:'β1 차단 · 빠른 심박수·혈압 조절',
+   ef:'빠른 맥·혈압 몇 분 만에 내리는 초단시간 β차단제 / 저혈압·서맥·48h 넘기지 않기',
    bu:'mcg',
    concs:[{a:5000, au:'mg', v:250, dil:'D5W', tag:'20mg/ml', amtTxt:'5 g', sw:'NS 가능'}],
    rng:{min:50, max:200, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[50, 75, 100, 125, 150, 175, 200],
    fine:[50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 175, 200],
-   note:'Loading 500mcg/kg 1분(250–500) · 저혈압 주의'},
+   },
 
   {no:7, id:'fent', en:'Fentanyl', ko:'펜타닐', cat:'sed',
    key:'fentanyl 펜타닐 펜타',
    brand:'Fentanyl inj (Hanlim) 50 mcg AMP',
-   ef:'진통제 · 통증·진정 (빠른 작용)',
+   ef:'중환자실 통증·튜브 불편감 잡는 기본 마약 진통제 / 호흡억제·흉벽경직·24h 교체',
    bu:'mcg',
    concs:[{a:2000, au:'mcg', v:50, dil:'D5W', tag:'저용량', sw:'NS 가능'},
           {a:4000, au:'mcg', v:100, dil:'D5W', tag:'고용량', sw:'NS 가능'}],
    rng:{min:1, max:10, du:'mcg/kg/hr', kg:true, per:'hr'},
    steps:[1, 2, 3, 5, 7, 10],
    fine:[1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 9, 10],
-   note:'40mcg/ml · IVP 50mcg AMP 일시주사 가능'},
+   },
 
   {no:8, id:'hep', en:'HEPARIN', ko:'헤파린', cat:'etc', special:'heparin',
    key:'heparin 헤파린',
-   ef:'항응고 · aPTT 목표로 용량 조절',
+   ef:'혈전 생기는 것 막는 항응고제 / 출혈·aPTT 50–75·1400↑ 노티',
    bu:'iu',
    concs:[{a:20000, au:'iu', v:500, dil:'NS', tag:'Hemparinization', extra:' (Hemparinization)', sw:'D5W 가능'},
           {a:25000, au:'iu', v:500, dil:'NS', tag:'25,000 iu', extra:' (50 iu/ml)', sw:'D5W 가능'}],
    rng:{min:0, max:0, du:'iu/hr', kg:false, per:'hr'},
    steps:[500, 800, 1000, 1200, 1400],
    fine:[500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400],
-   note:'초기 800 iu/hr · 1400↑ 의사 노티 · aPTT 50–75'},
+   },
 
   {no:9, id:'hydro', en:'hydromorphone', ko:'히드로몰폰(달리드)', cat:'sed',
    key:'hydromorphone 히드로몰폰 달리드 딜라우디드',
-   ef:'진통제 · 강한 통증 완화 (μ)',
+   ef:'모르핀보다 강한 마약 진통제(신부전 선호) / 호흡억제·신기능↓ 감량',
    bu:'mg', concs:[{a:5, au:'mg', v:100, dil:'D5W', tag:'50mcg/ml', sw:'NS 가능'}],
    rng:{min:0.2, max:2, du:'mg/hr', kg:false, per:'hr'},
    steps:[0.2, 0.4, 0.6, 0.8, 1, 1.5, 2],
    fine:[0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.5, 1.75, 2],
-   note:'eGFR 30–60 0.25mg · <30 0.125mg(1회)'},
+   },
 
   {no:10, id:'ket', en:'ketAMINE', ko:'케타민', cat:'sed',
    key:'ketamine 케타민 케타',
    brand:'KetAMINE HCL inj 500 mg + 5DW 100 ml',
-   ef:'진정·진통·기관지확장 (해리성 진정)',
+   ef:'진정+진통 한 번에 되는 마취 보조제 / 환각·혈압·맥↑·분비물↑',
    bu:'mcg',
    concs:[{a:500, au:'mg', v:200, dil:'D5W', tag:'표준', sw:'NS 가능'},
           {a:500, au:'mg', v:100, dil:'D5W', tag:'5DW 100ml', extra:' (5mg/ml)', sw:'NS 가능'}],
    rng:{min:5, max:20, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[5, 7.5, 10, 12.5, 15, 20],
    fine:[5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17.5, 20],
-   note:'환각·혈압/심박↑ 주의 · 사진 예 8mcg/kg/min'},
+   },
 
   {no:11, id:'mor', en:'Morphine sulfate', ko:'모르핀', cat:'sed',
    key:'morphine 모르핀 몰핀',
-   ef:'진통제 · 통증 완화 · 호흡수↓',
+   ef:'중증 통증 잡는 대표 마약 진통제 / 호흡억제·저혈압·변비',
    bu:'mg',
    concs:[{a:100, au:'mg', v:100, dil:'D5W', tag:'기본', sw:'NS 가능'},
           {a:200, au:'mg', v:200, dil:'D5W', tag:'고용량', sw:'NS 가능'}],
    rng:{min:0.8, max:35, du:'mg/hr', kg:false, per:'hr'},
    steps:[0.8, 2, 4, 6, 10, 20, 35],
    fine:[0.8, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 30, 35],
-   note:'6mg/hr↑ → 200mg/200ml 로 교체'},
+   },
 
   {no:12, id:'norepi', en:'norepinephrine', ko:'노르핀', cat:'pressor',
    key:'norepinephrine norepi 레보펠 노르핀 노르에피네프린',
-   ef:'승압제 · α1 우세 혈압↑ (패혈증 1차)',
+   ef:'쇼크 혈압 올리는 1차 승압제 / 빈맥·말초허혈·누출 시 괴사',
    bu:'mcg',
    concs:[{a:20, au:'mg', v:200, dil:'D5W', tag:'농축', extra:' (중심정맥 선호)'},
           {a:4, au:'mg', v:200, dil:'D5W', tag:'표준', sw:'NS 가능'}],
    rng:{min:0.02, max:0.5, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5],
    fine:[0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5],
-   note:'중심정맥 선호(농축 100mcg/ml)'},
+   },
 
   {no:13, id:'phenyl', en:'phenylephrine', ko:'페닐레프린', cat:'pressor',
    key:'phenylephrine 페닐레프린 페닐',
-   ef:'승압제 · 순수 α1 혈관수축 (반사성 서맥)',
+   ef:'혈압만 올리는 순수 혈관수축제(α1) / 반사성 서맥·말초허혈',
    bu:'mcg', concs:[{a:50, au:'mg', v:250, dil:'NS', tag:'200mcg/ml'}],
    rng:{min:0.05, max:1.5, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[0.05, 0.1, 0.2, 0.5, 0.8, 1, 1.5],
    fine:[0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.5],
-   note:'반사성 서맥 주의'},
+   },
 
   {no:14, id:'prop', en:'propofol', ko:'프로포폴(프레조폴)', cat:'sed',
    key:'propofol 프로포폴 프레조폴',
    brand:'FreSOfol MCT inj 2% 1000 mg / 50 ml 1 VIA',
-   ef:'진정제 · 빠른 진정·각성 (저혈압 주의)',
+   ef:'인공호흡기 환자 빠른 수면·진정제 / 저혈압·고지질·12h 교체',
    bu:'mg', concs:[{a:1000, au:'mg', v:50, dil:'원액', tag:'FreSOfol MCT 2%'}],
    rng:{min:0.3, max:5, du:'mg/kg/hr', kg:true, per:'hr'},
    steps:[0.3, 0.5, 1, 2, 3, 4, 5],
    fine:[0.3, 0.5, 0.7, 1, 1.2, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5],
-   note:'2% 원액 · 12시간 교체 · lipid base'},
+   },
 
   {no:15, id:'ins', en:'regular INsulin', ko:'레귤러 인슐린(휴물린알)', cat:'etc',
    key:'insulin 인슐린 휴물린',
    brand:'Humulin R inj 1000 iu / NS 50 ml',
-   ef:'혈당조절 · 고혈당 지속주입 (프로토콜)',
+   ef:'고혈당 내리는 지속 인슐린 / 저혈당·K+↓·전용라인',
    bu:'iu',
    concs:[{a:50, au:'iu', v:50, dil:'NS', tag:'농축 1 iu/ml', extra:' (중환자실 기본)'},
           {a:50, au:'iu', v:500, dil:'NS', tag:'표준 0.1 iu/ml'}],
    rng:{min:1, max:15, du:'iu/hr', kg:false, per:'hr'},
    steps:[1, 2, 3, 5, 7, 10, 15],
    fine:[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15],
-   note:'인슐린 프로토콜 · 혈당 따라 조절'},
+   },
 
   {no:16, id:'remi', en:'REMIfentanil', ko:'레미펜타닐(울티안)', cat:'sed',
    key:'remifentanil 레미펜타닐 울티안 레미바',
    brand:'Remiva inj 5 mg / 5DW 50 ml',
-   ef:'진정·진통제 · 초단시간 (빠른 회복)',
+   ef:'끄면 5분 만에 깨는 초단시간 진통·진정제 / 호흡억제·서맥·전환 계획',
    bu:'mcg', concs:[{a:5, au:'mg', v:50, dil:'D5W', tag:'5mg/50ml', sw:'NS 가능'}],
    rng:{min:0.1, max:0.2, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[0.1, 0.12, 0.14, 0.16, 0.18, 0.2],
    fine:[0.1, 0.11, 0.12, 0.13, 0.14, 0.15, 0.16, 0.17, 0.18, 0.19, 0.2],
-   note:'0.025씩 증량 · 호흡억제 시 0.02부터'},
+   },
 
   {no:17, id:'rocu', en:'ROCUronium', ko:'로쿠로늄(로쿠메론)', cat:'nmb',
    key:'rocuronium 로쿠로늄 로쿠메론',
-   ef:'근이완제 · 삽관·근이완 (중간시간)',
+   ef:'삽관·시술 때 몸 묶는 중간시간 근이완제 / 호흡정지·TOF 확인·진정 필수',
    bu:'mcg', concs:[{a:250, au:'mg', v:50, dil:'D5W', tag:'5mg/ml', sw:'NS 가능'}],
    rng:{min:8, max:12, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[8, 9, 10, 11, 12],
    fine:[8, 8.5, 9, 9.5, 10, 10.5, 11, 11.5, 12],
-   note:'TOF로 근이완 확인'},
+   },
 
   {no:18, id:'vecu', en:'vecuronium', ko:'베쿠로늄(베카론)', cat:'nmb',
    key:'vecuronium 베쿠로늄 베카론',
-   ef:'근이완제 · 장시간 근이완 유지',
+   ef:'장시간 근이완 유지하는 근이완제 / 호흡정지·TOF 확인·신기능↓ 축적',
    bu:'mcg', concs:[{a:50, au:'mg', v:50, dil:'D5W', tag:'1mg/ml', sw:'NS 가능'}],
    rng:{min:0.8, max:1.2, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[0.8, 0.9, 1, 1.1, 1.2],
    fine:[0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2],
-   note:'TOF로 근이완 확인'},
+   },
 
   {no:19, id:'combiflex', en:'Combiflex + Tamipool', ko:'콤비플렉스+타미풀(중심정맥 TPN)', cat:'etc',
    key:'combiflex 콤비플렉스 타미풀 tamipool tpn 중심정맥 영양',
    brand:'Combiflex inj (중심정맥용) 1000 ml + Tamipool 1 VIA',
-   ef:'중심정맥 영양(TPN) · 종합비타민 믹스',
+   ef:'한 봉지로 다 주는 중심정맥 영양(TPN) / 중심정맥 전용·혈당·24h 교체',
    bu:'mL', concs:[{a:1000, au:'mL', v:1000, dil:'원액', tag:'Combiflex 1000ml'}],
    mixTxt:'Combiflex 1000 ml 1 BAG + Tamipool 1 VIA', mcTxt:'1000 ml',
    concHead:'Combiflex 1000 ml + Tamipool 1 VIA',
    rng:{min:10, max:100, du:'mL/hr', kg:false, per:'hr'},
    steps:[10, 20, 30, 40, 50, 60, 100],
    fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
-   note:'중심정맥관 전용 · 필터·차광·혈당 모니터링'},
+   },
 
   /* ── 2026-12-09 처방화면 추가 3종 (실제 믹스 기준) ── */
   {no:48, id:'nicard', en:'Perdipine (nicardipine)', ko:'페르디핀(니카르디핀)', cat:'pressor',
    key:'nicardipine nicard 페르디핀 니카르디핀 카르디핀 perdipine',
-   ef:'혈압강하 · 칼슘채널차단 (급성 고혈압)',
+   ef:'급성 고혈압 5분 단위로 내리는 칼슘차단제 / 반사빈맥·두통·5분마다 혈압',
    bu:'mcg',
    concs:[{a:50, au:'mg', v:125, dil:'D5W', tag:'표준', extra:' (10mg 5 AMP)', sw:'NS 가능'}],
    rng:{min:0.3, max:3, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[0.3, 0.5, 0.7, 1, 1.5, 2, 2.5, 3],
    fine:[0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.5, 1.8, 2, 2.5, 3],
-   note:'400 mcg/ml · 0.3 = 2.79 · 0.7 = 6.51 mL/hr (@62kg) · 반사빈택·두통'},
+   },
 
   {no:49, id:'dilt', en:'Herben (diltiazem)', ko:'헤르벤(딜티아젬)', cat:'pressor',
    key:'diltiazem dilt 헤르벤 딜티아젬 herben',
-   ef:'심박수·혈압 조절 · 칼슘채널차단',
+   ef:'심박수·혈압 함께 낮추는 칼슘차단제 / 서맥·저혈압·갑자기 끄지 않기',
    bu:'mcg',
    concs:[{a:100, au:'mg', v:100, dil:'D5W', tag:'표준', extra:' (50mg 2 AMP)', sw:'NS 가능'}],
    rng:{min:1, max:5, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[1, 1.5, 2, 2.5, 3, 4, 5],
    fine:[1, 1.2, 1.5, 1.8, 2, 2.5, 3, 3.5, 4, 4.5, 5],
-   note:'1000 mcg/ml = 1 mg/ml · 1 = 3.72 mL/hr (@62kg) · 서맥·저혈압 주의'},
+   },
 
   /* ── 2026-12-10 실제 처방화면에서 새로 확인된 지속주입 5종 ── */
   {no:51, id:'vaso', en:'Vasopressin', ko:'바소프레신', cat:'pressor',
    key:'vasopressin 바소프레신 피트레신 아데뷰 adh',
    brand:'Vasopressin inj 20 vu + 5DW 100 ml',
-   ef:'승압제 · V1 혈관수축 (패혈증 쇼크 보조)',
+   ef:'쇼크 승압제에 더하는 2차 승압제 / 0.03↑ 장·말초허혈·Na↓',
    bu:'vu',
    concs:[{a:20, au:'vu', v:100, dil:'D5W', tag:'표준'}],
    rng:{min:0.01, max:0.06, du:'vu/min', kg:false, per:'min'},
    steps:[0.01, 0.02, 0.03, 0.04, 0.05, 0.06],
    fine:[0.01, 0.015, 0.02, 0.025, 0.03, 0.035, 0.04, 0.045, 0.05, 0.06],
-   note:'0.2 vu/ml · 0.02 = 6 mL/hr · 0.03↑ 장허혈·말초 허혈 확인'},
+   },
 
   {no:52, id:'ntg', en:'Nitrolingual (nitroglycerin)', ko:'니트로링구알(니트로글리세린)', cat:'pressor',
    key:'nitroglycerin nitroglycerine ntg nitrolingual 니트로글리세린 니트로링구알',
    brand:'Nitrolingual inj 50 mg + 5DW 200 ml (총 250 ml)',
-   ef:'혈관확장 · 정맥 확장 (폐부종·협심증·혈압 조절)',
+   ef:'심장에 피 몰리는 것 줄이는 혈관확장제 / 두통·저혈압·내성',
    bu:'mcg',
    concs:[{a:50, au:'mg', v:250, dil:'D5W', tag:'표준'},
           {a:50, au:'mg', v:100, dil:'D5W', tag:'농축'}],
    rng:{min:5, max:200, du:'mcg/min', kg:false, per:'min'},
    steps:[5, 10, 20, 30, 50, 100, 200],
    fine:[5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200],
-   note:'50mg 앰플 + D5W 200 ml = 총 250 ml · 5 = 1.5 mL/hr · 두통·저혈압·내성'},
+   },
 
   {no:53, id:'milri', en:'Primacor (milrinone)', ko:'프리마코(밀리논)', cat:'pressor',
    key:'milrinone primacor 프리마코 밀리논',
    brand:'Primacor inj 10 mg + 5DW 50 ml',
-   ef:'강심제 · PDE3 억제 (수축력↑·혈관확장)',
+   ef:'약한 심장 수축력 올리는 강심제(PDE3) / 저혈압·혈소판↓·신기능 조절',
    bu:'mcg',
    concs:[{a:10, au:'mg', v:50, dil:'D5W', tag:'기본 1 AMP'},
           {a:20, au:'mg', v:100, dil:'D5W', tag:'2 AMP 20mg/100ml'}],
    rng:{min:0.125, max:0.75, du:'mcg/kg/min', kg:true, per:'min'},
    steps:[0.125, 0.2, 0.3, 0.375, 0.5, 0.75],
    fine:[0.125, 0.2, 0.25, 0.3, 0.375, 0.45, 0.5, 0.6, 0.75],
-   note:'200 mcg/ml · 0.375 = 6.29 mL/hr (@55.9kg) · 저혈압·혈소판↓ · 신기능 조절'},
+   },
 
   {no:56, id:'pantoci', en:'Pantoloc (지속주입)', ko:'판토록 지속(판토프라졸)', cat:'etc',
    key:'pantoloc pantoprazole 판토록 판토프라졸 지속',
    brand:'Pantoloc inj 40 mg + NS 50 ml',
-   ef:'PPI 지속주입 · 스트레스 궤양 출혈 예방·치료',
+   ef:'출혈 멈추게 위산 막는 PPI 지속주입 / 설사·저Mg·8mg/hr=10mL',
    bu:'mg',
    concs:[{a:40, au:'mg', v:50, dil:'NS', tag:'표준'}],
    rng:{min:4, max:8, du:'mg/hr', kg:false, per:'hr'},
    steps:[4, 6, 8],
    fine:[4, 5, 6, 7, 8],
-   note:'40mg 1 VIA + NS 50 ml = 0.8 mg/ml · 8 mg/hr = 10 mL/hr · IVP 40mg q24h 는 일반 IV 카드'},
+   },
 
   {no:54, id:'winuf', en:'Winuf (중심정맥용)', ko:'위누프(중심정맥 TPN)', cat:'etc',
    key:'winuf 위누프 tpn 중심정맥 영양',
    brand:'Winuf inj (중심정맥용) 1435 ml 1 BAG',
-   ef:'중심정맥 영양(TPN) · 3챔버 종합영양',
+   ef:'3챔버로 균형 맞춘 중심정맥 영양(TPN) / 중심정맥·혈당·24h 교체',
    bu:'mL',
    concs:[{a:1435, au:'mL', v:1435, dil:'원액', tag:'Winuf 1435ml'},
           {a:1090, au:'mL', v:1090, dil:'원액', tag:'A plus 1090ml',
@@ -970,12 +1004,12 @@ const DRUGS = [
    rng:{min:10, max:100, du:'mL/hr', kg:false, per:'hr'},
    steps:[10, 20, 30, 40, 50, 60, 100],
    fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
-   note:'중심정맥관 전용 · 필터·차광·혈당 모니터링'},
+   },
 
   {no:55, id:'fravasol', en:'Fravasol 10%', ko:'프라바솔 10%(아미노산)', cat:'etc',
    key:'fravasol 프라바솔 아미노산 tpn',
    brand:'Fravasol inj 10% 250 ml',
-   ef:'아미노산 수액 · TPN 단백질 공급',
+   ef:'단백질만 따로 보충하는 아미노산 수액 / 혈당·BUN·10%까지 말초',
    bu:'mL',
    concs:[{a:250, au:'mL', v:250, dil:'원액', tag:'Fravasol 10% 250ml'},
           {a:500, au:'mL', v:500, dil:'원액', tag:'10% 500ml',
@@ -985,48 +1019,48 @@ const DRUGS = [
    rng:{min:10, max:100, du:'mL/hr', kg:false, per:'hr'},
    steps:[10, 20, 30, 40, 50, 60, 100],
    fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
-   note:'TPN 단백질 · 중심정맥·말초(10%까지) · 혈당·BUN 확인'},
+   },
 
   {no:50, id:'dexmed', en:'Precedex premix (dexmedetomidine)', ko:'프리세덱스(덱스메데토미딘)', cat:'sed',
    key:'precedex dexmedetomidine dexmed dexmedine 프리세덱스 덱스메데토미딘 데스메데토미딘 덱스메딘',
-   ef:'진정제 · α2 작동 (삽관 환자 진정)',
+   ef:'깨워서 대화되는 가벼운 진정제 / 서맥·저혈압·7일 넘기지 않기',
    bu:'mcg',
    concs:[{a:200, au:'mcg', v:50, dil:'NS', tag:'기본', extra:' (4mcg/ml)', sw:'D5W 가능'},
           {a:400, au:'mcg', v:100, dil:'원액', tag:'premix · Dexmedine 2 VIA'}],
    rng:{min:0.2, max:1.4, du:'mcg/kg/hr', kg:true, per:'hr'},
    steps:[0.2, 0.3, 0.4, 0.5, 0.7, 1, 1.4],
    fine:[0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1, 1.2, 1.4],
-   note:'4 mcg/ml · 0.3 = 4.65 mL/hr (@62kg) · 서맥·저혈압'},
+   },
 
 
   {no:52, id:'midaz', en:'Midazolam', ko:'미다졸람', cat:'sed',
    key:'midazolam 미다졸람 미다졸 벤조디아제핀 도르미쿰',
    brand:'Midazolam inj 15 mg (4 AMP = 60 mg) + D5W 60 ml',
-   ef:'진정제 · 벤조디아제핀 (기억소실·호흡억제)',
+   ef:'삽관 환자 잠들게 하는 진정제(벤조) / 호흡억제·저혈압·내성',
    bu:'mg',
    concs:[{a:60, au:'mg', v:60, dil:'D5W', tag:'기본', extra:' (1mg/ml)', sw:'NS 가능'},
           {a:50, au:'mg', v:50, dil:'D5W', tag:'1mg/ml', sw:'NS 가능'}],
    rng:{min:0.02, max:0.2, du:'mg/kg/hr', kg:true, per:'hr'},
    steps:[0.02, 0.04, 0.06, 0.1, 0.15, 0.2],
    fine:[0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.1, 0.12, 0.15, 0.2],
-   note:'1 mg/ml · 0.06 = 4.74 mL/hr (@79kg) · 호흡억제·저혈압'},
+   },
 
   /* ── 2026-12-10 병동 사진에서 추가 3종 ── */
   {no:57, id:'cortisolu', en:'Cortisolu (hydrocortisone)', ko:'코티졸루(히드로코르티손)', cat:'etc',
    key:'cortisolu hydrocortisone 코티졸루 코티솔루 히드로코르티손 히드로코티손 스테로이드',
    brand:'Cortisolu inj [100mg] 2 VIA (200 mg) + D5W 200 ml',
-   ef:'부신피질호르몬 · 패혈성 쇼크 (지속주입)',
+   ef:'쇼크 혈압 버티게 하는 스테로이드 / 혈당↑·감염·10=240mg/day',
    bu:'mg',
    concs:[{a:200, au:'mg', v:200, dil:'D5W', tag:'기본', extra:' (1mg/ml)', sw:'NS 가능'}],
    rng:{min:5, max:20, du:'mg/hr', kg:false, per:'hr'},
    steps:[5, 8, 10, 12, 15, 20],
    fine:[5, 6, 8, 10, 12, 14, 16, 18, 20],
-   note:'1 mg/ml · 10 = 10 mL/hr (240 mg/day) · 혈당·감염 확인'},
+   },
 
   {no:58, id:'smof', en:'Smof Kabiven (중심정맥용)', ko:'스모프카비벤(중심정맥 TPN)', cat:'etc',
    key:'smof kabiven smofkabiven 스모프카비벤 카비벤 tpn 중심정맥 영양',
    brand:'Smof Kabiven inj (중심정맥용) 986 ml + Tamipool 1 VIA',
-   ef:'중심정맥 영양(TPN) · 3-chamber (지질 포함)',
+   ef:'지질까지 든 3챔버 중심정맥 영양(TPN) / 중심정맥·TG 400↑ 중단·24h',
    bu:'mL',
    concs:[{a:986, au:'mL', v:986, dil:'원액', tag:'Smof Kabiven 986ml'}],
    mixTxt:'Smof Kabiven 986 ml 1 BAG + Tamipool 1 VIA', mcTxt:'986 ml',
@@ -1034,12 +1068,12 @@ const DRUGS = [
    rng:{min:10, max:100, du:'mL/hr', kg:false, per:'hr'},
    steps:[10, 20, 30, 40, 50, 60, 100],
    fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
-   note:'중심정맥관 전용 · 지질 포함 · 혈당·TG 확인'},
+   },
 
   {no:59, id:'smoflip', en:'SMOFlipid 20%', ko:'스모프리피드 20%(지질)', cat:'etc',
    key:'smoflipid smoful 스모프리피드 지질 lipid 20%',
    brand:'SMOFlipid inj 20% [250ml]',
-   ef:'지질 유제 20% · 정맥 지질 보급',
+   ef:'정맥 지질 보충하는 20% 지질유제 / 0.11g/kg/hr 초과 금지·TG 확인',
    bu:'mL',
    concs:[{a:250, au:'mL', v:250, dil:'원액', tag:'20% 250ml'},
           {a:100, au:'mL', v:100, dil:'원액', tag:'20% 100ml',
@@ -1049,24 +1083,24 @@ const DRUGS = [
    rng:{min:10, max:60, du:'mL/hr', kg:false, per:'hr'},
    steps:[10, 20, 30, 40, 50, 60],
    fine:[10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60],
-   note:'지질 0.11 g/kg/hr 초과 금지 · TG·간수치 확인'},
+   },
 
   /* ── 2026-12-10 병동 처방 사진 16장에서 추가 5종 ── */
   {no:60, id:'sufental', en:'Sufental (sufentanil)', ko:'수펜탈(수펜타닐)', cat:'sed',
    key:'sufentanil sufental 수펜타닐 수펜탈 마약 진통 펜타닐계',
    brand:'Sufental inj 250 mcg + 5DW 50 ml',
-   ef:'진통제 · 강력한 μ 오피오이드 (지속진통·진정 보조)',
+   ef:'펜타닐보다 강한 마약 진통·진정제 / 호흡억제·서맥·흉벽경직',
    bu:'mcg',
    concs:[{a:250, au:'mcg', v:50, dil:'D5W', tag:'표준', extra:' (5mcg/ml)', sw:'NS 가능'}],
    rng:{min:0.1, max:1, du:'mcg/kg/hr', kg:true, per:'hr'},
    steps:[0.1, 0.2, 0.3, 0.5, 0.75, 1],
    fine:[0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 0.9, 1],
-   note:'5 mcg/ml · 0.2 = 2.28 mL/hr (@57kg) · 호흡억제·서맥·흉벽경직'},
+   },
 
   {no:61, id:'ntense', en:'Ntense (중심정맥용)', ko:'엔텐스(중심정맥 TPN)', cat:'etc',
    key:'ntense 엔텐스 tpn 중심정맥 영양 3챔버',
    brand:'Ntense inj (중심정맥용) 506 ml + Tamipool 1 VIA + Furtman 0.5 ml',
-   ef:'중심정맥 영양(TPN) · 3-chamber',
+   ef:'체액 제한 환자용 소용량 3챔버 TPN / 중심정맥·혈당·24h 교체',
    bu:'mL',
    concs:[{a:506, au:'mL', v:506, dil:'원액', tag:'Ntense 506ml'}],
    mixTxt:'Ntense 506 ml 1 BAG + Tamipool 1 VIA + Furtman 0.5 ml', mcTxt:'506 ml',
@@ -1074,12 +1108,12 @@ const DRUGS = [
    rng:{min:10, max:100, du:'mL/hr', kg:false, per:'hr'},
    steps:[10, 20, 30, 40, 50, 60, 100],
    fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
-   note:'중심정맥관 전용 · 처방 예 20 cc/hr · 혈당·전해질 확인'},
+   },
 
   {no:62, id:'indtpn', en:'Individualized TPN', ko:'맞춤형 TPN', cat:'etc',
    key:'individualized tpn indtpn tpn1 맞춤 맞춤형 영양 중심정맥',
    brand:'Individualized TPN inj 1 BAG (처방 조제 1,400~1,500 ml)',
-   ef:'중심정맥 영양(TPN) · 환자별 맞춤 조제',
+   ef:'환자 맞춤 조제 중심정맥 영양(TPN) / 중심정맥·조성 2인 확인·혈당',
    bu:'mL',
    concs:[{a:1500, au:'mL', v:1500, dil:'원액', tag:'맞춤 1 BAG'}],
    mixTxt:'Individualized TPN 1 BAG (처방 조제 · 1,400~1,500 ml)', mcTxt:'1 BAG',
@@ -1087,12 +1121,12 @@ const DRUGS = [
    rng:{min:10, max:100, du:'mL/hr', kg:false, per:'hr'},
    steps:[10, 20, 40, 60, 80, 100],
    fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
-   note:'중심정맥관 전용 · 처방 예 55 cc/hr (1,400 ml) · 60 cc/hr (1,500 ml) · 혈당·전해질 확인'},
+   },
 
   {no:63, id:'txa', en:'Tranexamic acid', ko:'트라넥삼산(트란사민)', cat:'etc',
    key:'tranexamic 트라넥삼산 트란사민 txa 항섬유소용해 지혈 출혈',
    brand:'Tranexamic acid inj 500 mg 4 AMP (2,000 mg) + NS 250 ml',
-   ef:'항섬유소용해제 · 출혈 감소 (수술·외상·심장수술)',
+   ef:'출혈 줄이는 항섬유소용해 지혈제 / 혈전 위험·신기능↓ 감량',
    bu:'mL',
    concs:[{a:250, au:'mL', v:250, dil:'NS', tag:'표준', extra:' + Tranexamic acid 2,000 mg'}],
    mixTxt:'Tranexamic acid 2,000 mg (500mg 4 AMP) + NS 250 ml', mcTxt:'8 mg/ml',
@@ -1100,18 +1134,18 @@ const DRUGS = [
    rng:{min:20, max:100, du:'mL/hr', kg:false, per:'hr'},
    steps:[20, 30, 40, 50, 60, 80, 100],
    fine:[20, 25, 30, 40, 50, 60, 70, 80, 90, 100],
-   note:'8 mg/ml · 100 cc/hr = 800 mg/hr (처방 예) · 신기능↓ 감량 · 혈전 위험'},
+   },
 
   {no:64, id:'nimo', en:'Nimodipine', ko:'니모디핀', cat:'etc',
    key:'nimodipine nimotop 니모디핀 니모톱 지주막하 혈관경련',
    brand:'Nimodipine inj 10 mg/50 ml 1 BTL (premix)',
-   ef:'칼슘채널차단 · 지주막하출혈 혈관경련 예방',
+   ef:'지주막하출혈 뇌혈관 연축 막는 칼슘차단제 / 저혈압·차광·1mg/hr=5mL',
    bu:'mg',
    concs:[{a:10, au:'mg', v:50, dil:'원액', tag:'premix 10mg/50ml'}],
    rng:{min:0.5, max:2, du:'mg/hr', kg:false, per:'hr'},
    steps:[0.5, 0.75, 1, 1.25, 1.5, 2],
    fine:[0.5, 0.6, 0.75, 0.9, 1, 1.1, 1.25, 1.4, 1.5, 1.75, 2],
-   note:'0.2 mg/ml · 1 mg/hr = 5 mL/hr (처방 예) · 저혈압 시 감량·차광'},
+   },
 
   /* ─────────── 일반 IV · 항생제 · 전해질 (표준 기준) ───────────
      지속주입이 아닌 1회·간헐 투여약. 계산기 대신 믹스·용량·주입시간·주의를 보여줌.
@@ -1375,6 +1409,677 @@ const DRUGS = [
    bigL:'흡입', bigV:'AER Q6H',
    warn:'네불라이저 전용 — IV·PO 절대 금지 · 눈 접촉 시 녹내장 악화 · 유황 냄새·기관지경련'}
 ];
+/* ─────────── ! 상세 보기 : 효능·적응증 / 부작용·금기 / 간호·투약 포인트 ───────────
+   카드의 ! 버튼을 누르면 카드 안에서 펼쳐진다(다시 누르면 접힘).
+   문자열 = 한 문단, 배열 = 줄글 목록. 모두 표준 참고용 — 최종 판단은 처방·병동 프로토콜. */
+/* ─────────── ! 상세 보기 : 효능·적응증 / 부작용·금기 / 간호·투약 포인트 ───────────
+   카드의 ! 버튼을 누르면 카드 안에서 펼쳐진다(다시 누르면 접힘).
+   문자열 = 한 문단, 배열 = 줄글 목록. 모두 표준 참고용 — 최종 판단은 처방·병동 프로토콜. */
+const DET = {
+  amio:{
+    ind:'심방세동·심방조동을 동율동으로 돌리거나, 심실빈맥·심실세동 같은 치명적 부정맥을 막을 때 씁니다. 심장 전기신호가 도는 통로(칼륨·칼슘·나트륨)를 넓게 막아 맥을 고르게 만들고, 다른 항부정맥제가 듣지 않는 심실성 부정맥에도 씁니다.',
+    ae:['서맥·맥 정지, 혈압 하강 — QRS가 넓어지거나 맥이 50 미만이면 중단·보고',
+        '갑상선 기능 항진·저하(요오드 함유), 간수치 상승, 각막·피부 색소침착, 폐섬유화(장기 복용)',
+        '말초 정맥으로 새면 조직 괴사 — 주입 부위 통증·부종 즉시 확인',
+        '심한 서맥·2~3도 심차단·QT 연장·갑상선 질환에서는 금기 또는 신중'],
+    np:['D5W 전용 — NS(생리식염수)에 섞으면 침전이 생깁니다. 다른 약과 Y-site 혼합 금지, 전용 라인 권장',
+        '유지 용량 1 mg/min × 6시간 → 0.5 mg/min × 18시간 (24시간 뒤 유지 용량으로)',
+        '부하 시작 직후 30분은 5~15분마다 혈압·맥 — 급격한 저혈압이 가장 흔한 사고',
+        '맥 50 미만·수축기 90 미만이 15분 이상 지속되면 감량·중단하고 즉시 보고',
+        '12시간마다 새 백으로 교체, 차광(빛에 노출되면 변색)',
+        '농축은 중심정맥, 말초는 되도록 2 mg/ml 이하로 — 손등·가는 혈관은 피하기',
+        '주입 부위 창백·통증·부종 시 즉시 멈추고 보고(말초누출은 괴사로 진행)',
+        '흉통·호흡곤란·실신 호소 시 심전도와 함께 확인(부정맥 악화)',
+        '갑상선·간 기능 검사는 장기 투여 시 주기적으로']},
+
+  cis:{
+    ind:'기계환기 중인 환자가 인공호흡기와 싸우거나(patient-ventilator dyssynchrony), ARDS·중증 저산소혈증에서 폐를 최대한 쉬게 해야 할 때 근육을 완전히 이완시킵니다. 아세틸콜린 수용체를 막아 스스로 숨 쉬지 못하게 만듭니다.',
+    ae:['근이완 과다 → 회복 지연·호흡 정지 (반드시 기계환기 중에만 사용)',
+        '히스타민 유리 → 혈압 하강·맥 상승(빠르게 주입할 때)',
+        '장기 사용 시 폐렴·욕창·심부정맥혈전·각막 손상, ICU 후 근육 약화',
+        '저체온·대사성 산증에서는 회복이 지연되고, 신경근 차단제 알레르기에서는 금기'],
+    np:['기도삽관·기계환기 상태에서만 사용, 자발호흡이 돌아오기 전 발관 절대 금지',
+        'D5W 또는 NS 희석(원액 100 mg/50 ml = 2 mg/ml도 가능)',
+        'TOF(time of flight)로 1~2/4 정도 유지 — TOF 0이 오래 지속되면 근이완 과다',
+        '진정·진통이 먼저 충분해야 합니다 — 근이완만 하면 깨어 있어도 못 움직여 극심한 고통(매 교대 RASS·CPOT 확인)',
+        '눈을 감지 못하므로 안구건조·각막손상 예방(안연고·거즈), 4시간마다 눈 상태 확인',
+        '장기 사용 시 스테로이드와 병용하면 중증 근무력증 위험 — 병용 여부 확인',
+        '중단은 TOF 4/4·자발호흡·호기말 이산화탄소 확인 후, 필요하면 신경근 자극으로 회복 확인',
+        '주입 중 환자가 눈을 뜨거나 삼키려 하면 진정 부족 신호 — 즉시 확인',
+        '4시간마다 체위·피부·관절 상태 확인(움직이지 못해 압박 손상 위험)',
+        '호흡기 회로 분리·튜브 이동 시 알람과 SpO2 즉시 확인', '주입 시작 전 기도·산소·흡인기 준비 상태 확인']},
+
+  dobu:{
+    ind:'심장 수축력이 떨어져 혈압은 그럭저럭 유지되지만 말초 관류가 나쁠 때(심부전, 심근경색 후, 패혈증 심근억제) 심박출량을 올립니다. β1 수용체를 자극해 심장이 더 세게 뛰게 하는 강심 목적의 약입니다.',
+    ae:['맥 상승·빈맥, 심실성 부정맥',
+        '혈압 하강(β2 혈관확장) — 저혈압 환자에서는 악화될 수 있음',
+        '심근 산소 소모 증가 → 협심증·심근경색 악화',
+        '두통·떨림·호흡곤란, 심한 대동맥판 협착·비후성 심근병증에서는 금기'],
+    np:['premix 500 mg/250 ml(2 mg/ml) 1 bag 그대로, NS·D5W 모두 가능',
+        '중심정맥 권장 — 말초는 2.5 mg/ml 이하, 같은 부위 72시간 넘기지 않기',
+        '3~20 mcg/kg/min, 5~10분마다 혈압·맥·관류(소변량·말초 냉감·젖산) 확인',
+        '맥이 10~20% 이상 오르면서 혈압이 떨어지면 노르핀 추가를 고려하고 보고',
+        '효과는 1~2분 내, 끄면 몇 분 내 사라짐 — 중단 전 다른 승압제 준비 필수',
+        '용량을 올려도 혈압이 안 오르면 용적 부족·산증·심장압전 같은 원인을 먼저 확인',
+        '24시간 교체, 주입 부위 정맥염 확인',
+        '증량할 때마다 혈압·맥 반응 확인(최대 효과 5분 내)',
+        '심전도로 부정맥(심실성 조기박동·빈맥) 확인',
+        '소변량 0.5 ml/kg/hr 미만이면 관류 부족 — 보고', '주입 시작 전 심전도 리듬·혈압 기준값 기록']},
+
+  dopa:{
+    ind:'혈압이 떨어져 장기 관류가 안 될 때 혈압을 올리고, 저용량에서는 콩팥·장 혈류를 늘리는 목적으로 시작합니다(요즘은 혈압 목적으로 씀). 용량이 커지면 α 작용이 우세해져 혈관을 수축시킵니다.',
+    ae:['빈맥·심실성 부정맥(용량 의존적)',
+        '말초 허혈·조직 괴사 — 농축이 말초로 샐 때',
+        '저용량에서 혈압 하강(β2), 오심·구토',
+        '갈색세포종·조절되지 않는 빈맥·심실세동에서는 금기, MAO 억제제 복용 시 고혈압 위기'],
+    np:['premix 400 mg/200 ml(2 mg/ml) 1 bag, NS·D5W 가능',
+        'α(혈관수축) 작용은 대략 10 mcg/kg/min 이상부터 — 그 위로는 말초 허혈 위험이 커짐',
+        '2~30 mcg/kg/min, MAP 65 이상 유지가 목표(처방 목표 확인)',
+        '말초로 투여 시 5 mg/ml 이하, 굵은 정맥(전완) 사용, 12~24시간마다 부위 교체',
+        '주입 부위 창백·냉감·통증 → 즉시 중단, 국소 phentolamine 고려(의사 판단)',
+        '맥 120 이상 지속되면 부정맥 위험이 커지므로 감량·보고',
+        '24시간 교체, 차광 불필요',
+        '증량할 때마다 혈압·맥 반응 확인(최대 효과 5분 내)',
+        '소변량으로 콩팥 관류 확인(0.5 ml/kg/hr 이상)',
+        '다른 승압제로 전환 시 겹쳐 시작한 뒤 감량(혈압 급락 방지)', '주입 시작 전 큰 정맥 확보·라인 누출 여부 확인(말초 괴사 예방)']},
+
+  epi:{
+    ind:'심정지(무맥·심실세동)에서 심장을 다시 뛰게 하고, 아나필락시스에서 기도부종·혈관확장을 되돌릴 때, 노르핀·도파민으로 혈압이 안 잡히는 심한 쇼크에서 마지막 승압제로 씁니다.',
+    ae:['빈맥·심실성 부정맥·심실세동',
+        '혈압 급상승 → 뇌출혈·심근경색',
+        '혈당 상승·저칼륨, 심근 산소 소모 증가',
+        '말초 허혈·조직 괴사(누출 시), 협심증·조절 안 되는 빈맥·갈색세포종에서는 금기'],
+    np:['표준 4 mg/200 ml(20 mcg/ml), 농축 10 mg/200 ml(50 mcg/ml)는 반드시 중심정맥',
+        '아나필락시스용은 1 mg/NS 500 ml(2 mcg/ml)로 따로 희석 — 근육주사 0.3~0.5 mg과는 별개',
+        '0.02~0.3 mcg/kg/min, MAP 65 이상 목표. 1 mcg/kg/min을 넘으면 말초 괴사 위험',
+        'D5W·NS 모두 가능, 24시간 교체(차광 불필요)',
+        '맥·혈압 5분마다, 혈당·K+ 4시간마다(고혈당·저칼륨이 잘 생김)',
+        '주입 부위 창백·통증·경결 확인 — 이상 시 즉시 중단·보고',
+        '심정지 중에는 3~5분마다 1 mg IV bolus — 지속주입 라인과 다른 경로',
+        '증량·감량 후 5분 내 혈압 반응 확인',
+        '심전도·SpO2 지속 감시(부정맥·심근 허혈 확인)',
+        '아나필락시스에서는 기도·산소·수액과 함께 평가(승압제만으로는 부족)', '주입 시작 전 심전도·SpO2 부착 확인', '아나필락시스 후 24시간은 지연 반응(재발) 관찰']},
+
+  esmo:{
+    ind:'수술 중·후, 급성 심방세동·동성빈맥에서 맥과 혈압을 몇 분 안에 조절해야 할 때 씁니다. 작용시간이 9분 정도로 아주 짧아, 조절이 안 되면 곧 원래대로 돌아오는 것이 장점입니다.',
+    ae:['저혈압(가장 흔함)·서맥',
+        '심부전 악화·전도장애, 기관지수축(천식·COPD)',
+        '주입 부위 정맥염·통증',
+        '48시간 넘게 지속하면 금단(반동 빈맥·고혈압), 심한 서맥·심부전·천식에서는 금기'],
+    np:['20 mg/ml(5,000 mg/250 ml)로 희석, NS·D5W 가능. 10 mg/ml 이하 권장(정맥염)',
+        '부하 500 mcg/kg 1분(250~500) → 50 mcg/kg/min부터 50씩 증량, 최대 200',
+        '부하·증량 중 2~3분마다 혈압·맥 — 급격한 저혈압이 흔합니다',
+        '목표 맥 80~100, 수축기 90 이상 유지',
+        '48시간을 넘기지 말고, 중단 시 반동 빈맥을 예상해 경구 β차단제 전환을 미리 준비',
+        '천식·COPD·심부전 환자는 저용량부터, 12시간마다 교체',
+        '주입 부위는 굵은 정맥, 10 mg/ml 이하로 희석(정맥염 예방)',
+        '부하 중 서맥·저혈압이 나타나면 즉시 중단·보고',
+        '중단 후 30분은 맥·혈압을 다시 확인(반동 빈맥)', '맥·혈압이 목표에 들어오면 증량을 멈추고 유지', '장기 지속 시 금단으로 협심증·심근경색 악화 가능']},
+
+  fent:{
+    ind:'중환자실에서 통증·시술 통증·튜브와 체위로 인한 불편감을 조절할 때 기본으로 쓰는 오피오이드입니다. 작용이 1~2분으로 빠르고 축적이 적어 지속·간헐 투여 모두에 쓰며, 혈압이 낮은 환자에서도 비교적 안전합니다.',
+    ae:['호흡 억제(용량 의존적), 빠른 bolus 시 흉벽 강직',
+        '서맥·저혈압, 오심·구토·변비',
+        '내성·금단, 다른 세로토닌 약과 병용 시 세로토닌 증후군',
+        '아편유사제 알레르기에서는 금기'],
+    np:['표준 2,000 mcg/50 ml, 고용량 4,000 mcg/100 ml(둘 다 40 mcg/ml). NS·D5W 가능',
+        '1~10 mcg/kg/hr, RASS와 통증점수(CPOT·NRS)로 조절',
+        'IVP 50 mcg AMP 일시주사 가능(시술 전·튜브 삽입 전) — 지속주입과 별개로 기록',
+        '호흡수 8회 미만·SpO2 하락·과진정 시 감량·중단, naloxone 준비',
+        '빠른 bolus는 흉벽 강직을 유발 — 1분 이상 천천히',
+        '소변 저류·장폐색 확인, 오심에는 metoclopramide 고려',
+        '24시간 교체, 고위험 의약품 취급 규정 준수',
+        '주입 시작 15분마다 호흡수·SpO2·RASS(첫 30분이 가장 위험)',
+        '통증점수(CPOT 3점 이하·NRS 4점 이하) 목표로 조절',
+        '장기 사용 시 감량 계획(금단: 초조·발한·빈맥)', '주입 시작 전 마약 2인 확인·잠금 보관 규정 준수']},
+
+  hep:{
+    ind:'혈전이 생기거나 커지는 것을 막을 때 씁니다 — 심방세동·기계판막·폐색전증·심부정맥혈전, CRRT·ECMO 회로 항응고 등. 항트롬빈을 매개로 트롬빈을 억제합니다.',
+    ae:['출혈(주입 부위·위장관·뇌) — 가장 중요한 부작용',
+        '헤파린 유도 혈소판감소증(HIT) — 5~10일째 혈소판이 50% 이상 감소',
+        '고칼륨혈증, 장기 사용 시 골다공증',
+        '두개내 출혈·활동성 출혈·중증 혈소판감소증에서는 금기 또는 신중'],
+    np:['20,000 iu/500 ml(40 iu/ml) 또는 25,000 iu/500 ml(50 iu/ml). NS·D5W 가능',
+        '보통 800 iu/hr로 시작 → 6시간 뒤 aPTT 확인(목표 50~75초 또는 기관 기준 1.5~2.0배), 이후 6~24시간 간격',
+        '1,400 iu/hr 넘게 필요하면 의사에게 노티 — 과도한 항응고·출혈 의심',
+        '혈소판은 5일째와 격일로 확인 — 50% 이상 떨어지면 HIT 의심, 즉시 보고·중단',
+        '잇몸·소변·대변·주입 부위 출혈 확인, 혈종은 압박',
+        'CRRT·ECMO 회로에 쓰면 회로 응고와 환자 출혈을 함께 봅니다',
+        '해독제는 프로타민 — 반감기가 1~2시간이라 중단하면 효과가 빨리 사라짐',
+        '주입 시작 시 aPTT 기준값을 확인하고 6시간 뒤 첫 추적',
+        '채혈 부위·라인 오염으로 aPTT가 과다하게 나올 수 있음 — 재검 확인',
+        '천자·삽관 같은 출혈 위험 시술 전에는 최근 aPTT·혈소판 확인',
+        '프로타민 투여 시 과민반응·저혈압 주의(천천히)', '주입 시작 전 기준 혈소판·aPTT·출혈 병력 확인']},
+
+  hydro:{
+    ind:'모르핀보다 강하고 지용성인 오피오이드로, 중증 통증·말기 통증·신기능이 떨어진 환자의 통증 조절에 씁니다(대사산물이 적어 신부전에서 모르핀보다 선호).',
+    ae:['호흡 억제·과진정',
+        '저혈압·서맥, 가려움·오심·변비',
+        '신기능 저하 시 축적 — 용량·간격 조절 필요',
+        '내성·금단, 아편유사제 알레르기에서는 금기'],
+    np:['5 mg/100 ml(50 mcg/ml), NS·D5W 가능, 24시간 교체',
+        '0.2~2 mg/hr, 통증점수와 RASS로 조절',
+        'eGFR 30~60은 0.25 mg, eGFR 30 미만은 0.125 mg 1회 — 용량·간격 조절 필수',
+        '호흡수·SpO2·과진정(불러도 반응 없음) 확인',
+        'naloxone 준비 — 과량 시 호흡 억제',
+        '변비 예방(장운동·완하제), 소변량 확인',
+        '주입 시작·증량 후 30분은 15분마다 호흡수·SpO2·RASS 확인',
+        '통증점수(CPOT·NRS)가 목표 아래로 내려가면 감량 시도(과진정 예방)',
+        '가려움·발진은 히스타민 반응 — 항히스타민제·속도 조정(의사 판단)',
+        '장음 감소·복부 팽만은 장폐색 신호 — 보고', '첫 투여 전 RASS·호흡수·통증점수 기준값 기록(작용 5분 내, 2~3시간 지속)']},
+
+  ket:{
+    ind:'진정과 진통을 동시에 얻으려는 짧은 시술(드레싱·흉관 삽입·기관지경)이나, 오피오이드·벤조디아제핀으로 혈압이 떨어지는 환자의 진정 보조로 씁니다. 기관지 확장 효과가 있어 천명이 있는 환자에 유리합니다.',
+    ae:['각성 시 환각·섬망, 혈압·맥 상승',
+        '타액·분비물 증가, 빠른 bolus 시 호흡 억제',
+        '두개내압 상승, 장기 사용 시 간수치·방광 기능 이상',
+        '조절되지 않는 고혈압·두개내압 상승·정신증에서는 신중'],
+    np:['500 mg/200 ml(2.5 mg/ml) 또는 500 mg/100 ml(5 mg/ml), NS·D5W 가능',
+        '5~20 mcg/kg/min, 30~60분마다 RASS 평가',
+        '혈압·맥·SpO2 모니터 — 혈압이 20% 이상 오르면 감량·보고',
+        '분비물·타액이 늘어 흡인이 필요할 수 있음(atropine은 의사 판단)',
+        '각성 시 환각·악몽 — 조명을 낮추고 조용한 환경, 필요하면 미다졸람 병용',
+        '24시간 교체, 차광 권장',
+        '시술 전 RASS 기준을 기록하고 종료 후 30분은 관찰',
+        '분비물·후두경련 대비 흡인·산소 준비',
+        '혈압이 높은 환자는 시작 전 혈압 확인 후 저용량부터',
+        '장기 사용 시 배뇨통·방광 자극 확인', '주입 종료 후 15~30분은 흡인·SpO2 관찰(재진정 위험)']},
+
+  mor:{
+    ind:'중등도~중증 통증, 특히 암성 통증·수술 후 통증·심근경색 통증에 쓰는 대표적 오피오이드입니다. μ 수용체를 자극해 통증 인지를 낮추고, 정맥 확장 효과로 심인성 폐부종의 호흡곤란에도 도움이 됩니다.',
+    ae:['호흡 억제·과진정',
+        '저혈압(정맥 확장) — 용적이 부족한 환자에서 두드러짐',
+        '오심·구토·변비, 가려움·발진(히스타민)',
+        '신기능 저하 시 M6G 축적 → 호흡 억제가 늦게 나타남',
+        '담도·요로 경련, 두개내압 상승 환자에서는 신중'],
+    np:['100 mg/100 ml 또는 200 mg/200 ml(1 mg/ml), NS·D5W 가능',
+        '0.8~35 mg/hr로 범위가 넓음 — 처방 용량을 먼저 확인하고 통증점수로 조절',
+        '처방 예: 6 mg/hr를 넘으면 200 mg/200 ml 큰 백으로 교체(백 교체 주기 단축)',
+        '호흡수 8 미만·RASS -3 이하 → 중단·보고, naloxone 준비',
+        '신기능 저하 환자는 간격을 늘리기(대사산물 축적)',
+        '변비 예방 필수, 오심은 metoclopramide로 조절',
+        '투여 30분·1시간 뒤 통증점수 재평가',
+        '주입 시작 후 15분마다 호흡수·SpO2(특히 첫 30분)',
+        '통증·진정 균형(CPOT·RASS)을 함께 보며 조절',
+        '주입 부위 통증·발진 확인(히스타민 반응)',
+        '장음·복부 팽만으로 장폐색 확인', '주입 시작 전 호흡 억제 위험(수면무호흡·비만) 확인']},
+
+  norepi:{
+    ind:'패혈증 쇼크·심인성 쇼크·출혈 후 쇼크에서 MAP 65 이상을 유지하는 1차 승압제입니다. α1 자극으로 혈관을 수축시키고 β1 작용으로 심수축력을 약간 올립니다.',
+    ae:['빈맥·부정맥, 말초 허혈(손끝·발끝 청색·냉감, 장허혈)',
+        '혈압 급상승 → 반사성 서맥',
+        '주입 부위 누출 시 조직 괴사(가장 위험한 사고)',
+        '용적 부족을 교정하지 않고 먼저 쓰면 허혈이 악화됨',
+        '장기 고용량 사용 시 심근 손상'],
+    np:['표준 4 mg/200 ml(20 mcg/ml), 농축 20 mg/200 ml(100 mcg/ml)는 중심정맥 선호',
+        '0.02~0.5 mcg/kg/min, MAP 65 이상 목표. 0.5를 넘으면 바소프레신 등 2차 승압제 추가 고려',
+        '농축을 말초로 쓸 때는 12시간마다 부위 교체·창백 확인, 가능하면 중심정맥',
+        '주입 부위 통증·창백·경결 → 즉시 중단, phentolamine 국소주사 고려(의사 판단)',
+        'MAP·맥 5분마다, 젖산·소변량·말초 관류 1~2시간마다',
+        '시작 전 용적 부족 교정(수액 부하)이 우선',
+        '24시간 교체, 차광 불필요',
+        '주입 시작 전 기준 MAP·젖산·소변량 기록',
+        '소변량·피부 온도·모세혈관 재충만으로 관류 확인',
+        '다른 승압제 추가·감량 시 겹쳐서 조절(혈압 급변 방지)', '주입 시작 전 중심정맥·말초 라인과 누출 여부 확인(괴사 예방)', '승압제 용량 추세를 교대 인계에 기록']},
+
+  phenyl:{
+    ind:'마취 중·수술 후 혈압 하강, 심방세동·패혈증에서 혈관저항이 떨어져 혈압만 올리고 싶을 때 씁니다. 순수 α1 작용이라 심장을 직접 자극하지 않아 맥은 오히려 느려집니다.',
+    ae:['반사성 서맥(맥 40~50까지 떨어짐)',
+        '혈압 급상승 → 두통·뇌출혈',
+        '말초 허혈',
+        '심한 관상동맥질환·서맥·폐쇄성 말초혈관질환에서는 신중'],
+    np:['50 mg/250 ml(200 mcg/ml), NS 기준(D5W도 가능하나 NS가 안정적)',
+        '0.05~1.5 mcg/kg/min, 5분마다 혈압 확인',
+        '맥이 50 미만으로 떨어지면 감량·보고(atropine 고려)',
+        '말초 투여는 큰 정맥으로, 12시간마다 부위 교체',
+        '수축기 160 이상이 지속되면 감량·보고',
+        '혈압은 올리지만 심박출량은 늘지 않음 — 심부전 환자에는 부적합',
+        '주입 시작 15분은 5분마다 혈압, 안정되면 30분마다',
+        '소변량·피부 온도로 관류 확인',
+        '다른 승압제로 전환할 때는 겹쳐 시작 후 감량',
+        '주입 부위 누출 시 국소 허혈·괴사 — 즉시 확인', '주입 시작 15분은 5분마다 혈압, 안정되면 30분마다']},
+
+  prop:{
+    ind:'기계환기 환자의 지속 진정(가장 흔함), 시술 전 진정, 두개내압 상승 환자의 진정에 씁니다. 작용·회복이 1~2분으로 빨라 매일 깨워 신경학적 평가(일일 중단)를 하기에 좋습니다.',
+    ae:['저혈압(특히 용적 부족·고령)',
+        '호흡 억제·무호흡, 말초 주입 시 통증',
+        '고지혈증·췌장염(장기 고용량)',
+        '프로포폴 주입증후군(PRIS) — 산증·횡문근융해·심부전, 고용량 장기 사용 시',
+        '계란·대두 알레르기에서는 금기'],
+    np:['2% 원액(1,000 mg/50 ml = 20 mg/ml) 그대로, 희석하지 않음',
+        '12시간마다 새 vial로 교체(지질 유제라 세균이 증식) — 라벨에 개봉·교체 시각 표기',
+        '0.3~5 mg/kg/hr, RASS -2 정도가 목표. 5를 넘으면 PRIS 위험',
+        '중심정맥·말초 모두 가능하나 말초는 큰 정맥, 통증 시 lidocaine 병용(프로토콜)',
+        '시작 30분은 15분마다, 이후 1시간마다 혈압·맥·SpO2',
+        '장기 사용 시 TG와 4시간마다 혈당 확인',
+        '매일 진정을 풀어 각성 평가, 무균 조작 철저',
+        'PRIS 의심(산증·CK↑·심부전) 시 즉시 중단·보고',
+        '장기 사용 시 4시간마다 혈당·TG(PRIS 감시)',
+        '말초 투여 시 주입 부위 통증·정맥염 확인',
+        '일일 중단 시 초조·섬망 감별', '주입 시작 전 기도·산소·흡인기 준비 확인']},
+
+  ins:{
+    ind:'중환자실 고혈당(보통 140~180 mg/dL 목표)을 프로토콜로 조절할 때 쓰는 지속 인슐린입니다. 정맥 지속주입이 피하주사보다 조절이 빠르고 예측 가능합니다.',
+    ae:['저혈당 — 가장 위험(혼돈·발한·경련·사망)',
+        '저칼륨 — 인슐린이 K+를 세포 안으로 이동시킴',
+        '주입 중단·라인 막힘 시 고혈당·케톤산증',
+        '인슐린 알레르기(드묾)'],
+    np:['농축 1 iu/ml(50 iu/50 ml NS)이 중환자실 기본, 표준 0.1 iu/ml(50 iu/500 ml)',
+        '전용 라인 유지(다른 약과 섞지 않음). 인슐린은 백 벽에 붙어 농도가 불균일하므로 주입 전 충분히 섞고 라인 priming',
+        '1~15 iu/hr, 혈당 1시간마다(안정되면 2시간)',
+        '혈당 70 미만 → 즉시 중단·D50W 투여·보고(프로토콜 확인)',
+        'K+ 3.5 미만이면 보충 여부 확인',
+        '백·라인 교체 시각을 라벨로 관리, 수액세트 24시간마다 교체',
+        '혈당이 갑자기 흔들리면 감염·스테로이드·영양 변경을 함께 확인',
+        '주입 시작 전 라인 공기 제거, 백 라벨에 농도·시작 시각 표기',
+        '중단 시 1시간 뒤 혈당 재확인(반동 고혈당)',
+        '저혈당 증상(발한·떨림·혼돈)은 혈당 확인 전에 먼저 대응',
+        '수술·시술 전후에는 프로토콜에 따라 속도 조정(처방 확인)', '주입 시작 전 경구 혈당강하제·다른 인슐린 중복 여부 확인']},
+
+  remi:{
+    ind:'기계환기 환자의 진정·진통, 특히 회복이 빨라야 하는 환자(신경학적 평가 필요·발관 예정)에 씁니다. 혈장 에스테라제로 대사돼 축적이 거의 없고, 끄면 5~10분 안에 깨어납니다.',
+    ae:['호흡 억제·무호흡',
+        '서맥·저혈압, 빠른 bolus 시 흉벽 강직',
+        '장기 사용 시 내성이 빨리 생김',
+        '아편유사제 알레르기에서는 금기'],
+    np:['5 mg/50 ml(100 mcg/ml), NS·D5W 가능, 12시간 교체',
+        '0.1~0.2 mcg/kg/min(0.05~0.3 범위), 0.025씩 증량',
+        '호흡 억제가 나타나면 0.02부터 다시 시작',
+        '0.2를 넘게 필요하면 다른 진통제 추가를 고려(내성이 빠름)',
+        '중단 5~10분 안에 각성 — 발관·신경학적 평가 타이밍에 활용',
+        '맥 50 미만·혈압 하강 시 감량, 5분마다 활력징후 확인',
+        'RASS·BIS로 진정 깊이 평가',
+        '증량 0.025 단위마다 반응(호흡수·통증점수) 확인',
+        '발관 전 RASS·자발호흡·SpO2 확인 후 감량(5~10분 내 각성)',
+        '다른 진통제로 전환할 때 겹쳐 시작(끊자마자 통증 급증)',
+        '주입 부위·라인 연결 확인(반감기가 짧아 중단 즉시 효과 소실)', '주입 시작 전 진통·진정 목표(RASS·CPOT)를 기록']},
+
+  rocu:{
+    ind:'삽관·기관지경·시술 때 근육을 이완시키거나 기계환기 환자의 짧은 근이완이 필요할 때 씁니다. 작용은 30~60분 정도로 중간이고, 신기능 저하에서도 비교적 안전합니다.',
+    ae:['근이완 과다·회복 지연(잔여 신경근 차단)',
+        '아나필락시스(드물지만 치명적)',
+        '주입 부위 통증, 장기 스테로이드 병용 시 근병증',
+        '신경근 차단제 알레르기에서는 금기'],
+    np:['250 mg/50 ml(5 mg/ml), NS·D5W 가능, 24시간 교체',
+        '8~12 mcg/kg/min, TOF 1~2/4 유지',
+        'TOF 0이 지속되면 감량·중단 — 자발호흡이 돌아오기 전 발관 금지',
+        '진정·진통이 충분한 상태에서만(각성 시 공포·고통)',
+        '신경근 자극(TOF) 전극 부착 위치·피부 상태 확인',
+        'Sugammadex가 해독제 — 보유·사용 가능 여부 확인',
+        '눈 감김 안 됨 → 각막 보호, 욕창·심부정맥혈전 예방',
+        '삽관·시술 전 진정·진통을 먼저 확보(근이완만 하면 안 됨)',
+        'TOF 4/4 회복 전 발관·튜브 조작 금지',
+        '주입 중 자발호흡 없음 — 회로 연결·알람 유지',
+        '회복 지연 시 잔여 근이완 의심, 호흡 억제·무기폐 확인', '주입 시작 전 기도·산소·흡인기 준비 확인']},
+
+  vecu:{
+    ind:'장시간 근이완이 필요한 환자(ARDS 폐 보호, 뇌압 조절, 중증 파상풍)에 씁니다. 로쿠로늄보다 작용이 길고(60~90분) 신기능 저하 시 축적됩니다.',
+    ae:['근이완 회복 지연 — 특히 신부전·간부전',
+        '서맥·저혈압(히스타민 유리)',
+        '장기 사용 시 ICU 획득 근육 약화',
+        '신경근 차단제 알레르기에서는 금기'],
+    np:['50 mg/50 ml(1 mg/ml), NS·D5W 가능, 24시간 교체',
+        '0.8~1.2 mcg/kg/min, TOF 1~2/4 유지',
+        '신기능 저하 환자는 회복이 오래 걸림 — 반드시 TOF로 확인 후 감량',
+        '진정·진통 병행 필수',
+        '장기 사용 시 스테로이드 병용은 피하기(근병증)',
+        '4시간마다 눈·체위·피부 확인, 혈전 예방',
+        '간기능 저하 시 작용이 길어짐 — TOF 확인 간격을 짧게',
+        '주입 시작 15분마다 혈압·맥(서맥·저혈압 확인)',
+        '자발호흡·TOF 4/4 회복 확인 후 중단·발관',
+        '장기 사용 후 근력 약화로 발관 지연·재활 기간 연장', '감량·중단 후 TOF 4/4 회복까지 최소 1시간 관찰', '주입 부위 반응·부종 확인']},
+
+  combiflex:{
+    ind:'경구 섭취가 안 되는 환자에게 탄수화물·단백·지방·전해질·비타민을 정맥으로 공급하는 3챔버 TPN입니다(Combiflex 1,000 ml + Tamipool 비타민). 중심정맥으로 하루 종일 일정 속도로 주입합니다.',
+    ae:['고혈당·저혈당',
+        '전해질 이상(K↓·P↓·Mg↓, 재급식증후군)',
+        '감염(라인·백 오염)',
+        '지질 과부하·TG 상승, 간수치 상승·담즙정체, 용적 과부하'],
+    np:['중심정맥관 전용 — 말초는 금기(삼투압이 높음)',
+        '0.2 µm 필터(지질 함유 시 1.2 µm), 다른 약과 같은 라인 금지',
+        '차광 권장, 개봉 후 24시간 내 교체(프로토콜 확인)',
+        '10~100 mL/hr, 처방 속도 유지 — 갑자기 올리면 혈당이 급등',
+        '시작 24~48시간은 4~6시간마다 혈당, 이후 1일 1~2회',
+        'K·P·Mg 매일 확인, 저영양 환자는 재급식증후군 주의',
+        '갑자기 끄면 저혈당 — 감량하며 중단, TG·간수치 주 1~2회',
+        '3챔버 혼합과 Tamipool 주입 후 라벨(조성·총량) 확인',
+        '주입 시작 전 혈당·전해질 기준값을 기록',
+        '교대마다 남은 양과 속도를 확인, 24시간 넘긴 백은 교체',
+        '중심정맥관 감염 징후(발적·삼출물) 확인', '주입 시작 30분은 15분마다 혈압·혈당(첫 반응 확인)']},
+
+  nicard:{
+    ind:'급성 고혈압(수축기 180 이상, 뇌내출혈·대동맥박리·수술 전후)에서 5~10분 단위로 혈압을 조절할 때 쓰는 1차 정맥 혈압강하제입니다. 혈관 평활근의 칼슘 유입을 막아 말초 저항을 낮춥니다.',
+    ae:['반사성 빈맥·두통·홍조',
+        '저혈압 — 너무 빨리 내리면 뇌·심장 관류가 떨어짐',
+        '주입 부위 정맥염·통증',
+        '혈소판 감소(드묾), 대동맥판 협착·심인성 쇼크에서는 금기'],
+    np:['50 mg/125 ml(400 mcg/ml, 10 mg 5 AMP + D5W), NS·D5W 가능',
+        '0.3~3 mcg/kg/min, MAP를 한 번에 10~15%씩 목표까지 내림(급격한 강하 금지)',
+        '5~15분마다 혈압, 목표 도달 후 30분마다 — 뇌내출혈은 목표가 다르므로 처방 확인',
+        '맥 100 이상·두통이 심하면 감량·보고',
+        '말초 가능하나 큰 정맥 사용, 12~24시간마다 부위 교체',
+        '빛에 예민 → 차광 권장, 24시간 교체',
+        '혈압과 함께 의식·동공 등 신경학적 상태 확인',
+        '주입 시작 15분은 5분마다 혈압, 이후 15분마다',
+        '혈압이 목표보다 낮으면 즉시 중단·보고(뇌관류 저하 위험)',
+        '주입 부위 정맥염·통증 확인(큰 정맥 사용)',
+        '두통·오심·의식 변화는 과도한 혈압 강하 신호', '주입 시작 전 처방된 혈압 목표와 기준 혈압 기록']},
+
+  dilt:{
+    ind:'빠른 심방세동·심방조동에서 맥을 조절하거나, 관상동맥 연축·협심증, 수술 후 고혈압에 씁니다. 칼슘 통로를 막아 심장 전도와 혈관을 함께 이완시킵니다.',
+    ae:['서맥·전도장애(2~3도 심차단)',
+        '저혈압, 심부전 악화',
+        '변비·두통',
+        '급격한 중단 시 반동(빈맥·협심증), WPW+심방세동·심한 심부전·2~3도 차단에서는 금기'],
+    np:['100 mg/100 ml(1 mg/ml = 1,000 mcg/ml, 50 mg 2 AMP + D5W), NS·D5W 가능',
+        '1~5 mcg/kg/min, 목표 맥(보통 80~100)에 맞춰 조절',
+        '맥 50 미만·수축기 90 미만이면 감량·중단·보고',
+        'β차단제와 병용하면 서맥 위험이 커짐 — 병용 확인',
+        '24시간 교체, 차광 권장, 주입 부위 정맥염 확인',
+        '12시간 이상 지속하면 경구 전환을 고려',
+        '주입 중 15분마다 맥·혈압, 안정되면 1시간마다',
+        '심전도로 전도장애(PR 연장·QRS 넓어짐) 확인',
+        '주입 부위 통증·정맥염 확인(농도가 높음)',
+        '경구 전환 시 용량 환산은 처방·약사 확인', '주입 시작 전 기준 맥·혈압을 기록']},
+
+  vaso:{
+    ind:'노르핀으로 MAP이 안 잡히는 패혈증 쇼크에서 추가하는 2차 승압제입니다. V1 수용체를 통해 카테콜아민과 다른 경로로 혈관을 수축시켜, 노르핀 용량을 줄이고 부정맥 위험을 낮춥니다.',
+    ae:['말초 허혈·장허혈(손끝·발끝 청색, 복통·장음 감소)',
+        '저나트륨혈증(SIADH 유사)',
+        '관상동맥 수축',
+        '심한 관상동맥질환·Raynaud에서는 신중'],
+    np:['20 vu/100 ml(0.2 vu/ml), D5W 기준(NS도 가능)',
+        '0.01~0.06 vu/min, 보통 0.03 부근에서 최대 — 0.03을 넘으면 말초 허혈 사정을 더 자주',
+        '말초 투여 가능, 24시간 교체',
+        'Na는 시작 시 4시간마다, 이후 1일 1회 — 저나트륨이 흔함',
+        '손끝·발끝 색과 온도, 복통·장음, 소변량 확인',
+        '노르핀과 함께 쓸 때는 노르핀 감량을 시도(프로토콜)',
+        '중단 시 혈압이 급락 — 서서히 감량',
+        '주입 시작 15분마다 혈압, MAP 목표 도달까지',
+        '손끝·발끝 색·모세혈관 재충만 1시간마다(허혈 조기 발견)',
+        '감량은 MAP 유지 확인하며 10~20%씩',
+        '중단 시 30분간 혈압 재확인(급락)', '주입 시작 전 라인·누출 여부 확인(말초 허혈 위험)']},
+
+  ntg:{
+    ind:'폐부종·급성 심부전에서 전부하를 줄여 호흡곤란을 완화하고, 협심증 통증·관상동맥 연축, 수술 중 혈압 조절에 씁니다. 정맥을 확장해 심장으로 돌아오는 피를 줄입니다.',
+    ae:['두통(매우 흔함)',
+        '저혈압·반사성 빈맥·실신',
+        '내성 — 24시간 넘게 계속 쓰면 효과가 떨어짐(8~12시간 휴지기 필요)',
+        '메트헤모글로빈혈증(고용량)',
+        'PDE5 억제제(비아그라 등) 복용 시 치명적 저혈압 — 금기, 두개내압 상승·심한 저혈압에서 신중'],
+    np:['50 mg 앰플 + D5W 200 ml = 총 250 ml(200 mcg/ml), 농축은 50 mg/100 ml(500 mcg/ml)',
+        '5~200 mcg/min, 5 mcg씩 증량하며 수축기 90 이상 유지',
+        '시작 15분은 5분마다 혈압·맥 — 급격한 저혈압이 흔함',
+        'PVC 튜브에 흡착돼 농도가 떨어짐 — 전용(비PVC) 라인 권장',
+        '차광·유리 또는 비PVC 용기 권장, 24시간 교체',
+        '내성 예방을 위해 24시간 내 일정 시간 휴지',
+        '두통이 심하면 감량·보고(아세트아미노펜 고려)',
+        '주입 시작 15분은 5분마다 혈압, 안정되면 30분마다',
+        '흉통 환자는 통증점수·심전도 변화를 함께 확인',
+        '주입 부위 반응·정맥염 확인(고농도)',
+        '혈압이 수축기 90 미만이면 감량·중단·보고', '주입 시작 전 두개내압 상승 여부·신경학적 상태 확인']},
+
+  milri:{
+    ind:'심부전·심장수술 후 심근 수축력이 떨어져 저심박출 상태일 때, 도부타민과 함께 또는 대신 쓰는 강심제입니다. PDE3를 억제해 수축력을 올리면서 혈관도 확장합니다(폐동맥압 하강).',
+    ae:['저혈압·빈맥·부정맥',
+        '혈소판 감소',
+        '두통, 간수치 상승',
+        '신기능 저하 시 축적 — 용량 조절',
+        '심한 대동맥판 협착·급성 심근경색 초기에는 신중'],
+    np:['10 mg/50 ml(200 mcg/ml) 1 AMP, 또는 20 mg/100 ml 2 AMP',
+        '0.125~0.75 mcg/kg/min, 0.125씩 증량',
+        '혈압 5~15분마다(저혈압이 흔함), 필요하면 승압제 병용',
+        '신기능 저하 시 감량 — 크레아티닌·소변량 확인',
+        '혈소판 2~3일마다 확인',
+        '중심정맥 권장(말초는 정맥염), 24시간 교체',
+        '효과는 5~15분 내, 장기 지속하면 부정맥 위험 증가',
+        '주입 시작 30분은 5분마다 혈압 — 저혈압이 가장 흔한 사고',
+        '소변량·체중·I/O로 울혈·과부하 확인',
+        '혈압이 낮아 증량이 어려우면 승압제 병용을 의사와 상의',
+        '심전도로 심실성 부정맥 확인(장기 지속 시 위험 증가)', '주입 종료 시 혈압·맥 재확인(반동 저혈압)', '주입 부위 정맥염 확인']},
+
+  pantoci:{
+    ind:'상부위장관 출혈(소화성 궤양·스트레스 궤양)에서 위산을 강하게 억제해 혈전을 안정시키고 재출혈을 막을 때, 고위험 환자의 스트레스 궤양 예방을 위해 지속주입합니다.',
+    ae:['두통·설사·구역',
+        '저마그네슘(장기 사용)',
+        'C. difficile 감염 위험',
+        '간수치 상승, 위산 감소로 인한 폐렴 위험(장기)',
+        'PPI 알레르기에서는 금기'],
+    np:['40 mg 1 VIA + NS 50 ml(0.8 mg/ml), NS 또는 D5W',
+        '4~8 mg/hr, 8 mg/hr = 10 mL/hr',
+        '경구·IV bolus 40 mg q24h는 일반 IV 카드 — 지속주입과 중복되지 않게 처방 확인',
+        '24시간 교체, 차광 권장(빛에 불안정)',
+        '출혈 환자는 NG 흡인색·혈색소·혈압을 함께 확인',
+        '장기 사용 시 Mg·B12·골밀도 고려',
+        'NG로 다른 약을 넣을 때는 30분 이상 라인을 분리(PPI는 산에 불안정)',
+        '출혈 환자는 급성기에 Hb·활력징후를 1~2시간마다 확인',
+        '토혈·흑색변·NG 흡인색 변화 확인',
+        '8 mg/hr 이상은 처방 없이 올리지 않기', '주입 시작 전 위장관 출혈 유무·NG 위치 확인']},
+
+  winuf:{
+    ind:'경구 섭취가 안 되는 환자에게 3챔버(포도당·아미노산·지질)로 균형 잡힌 정맥 영양을 공급합니다. 중심정맥으로 하루 종일 일정 속도로 넣습니다.',
+    ae:['고혈당·저혈당',
+        '전해질 이상',
+        '감염(라인)',
+        '지질 과부하·TG 상승',
+        '간기능 이상(장기), 용적 과부하'],
+    np:['중심정맥관 전용, 0.2 µm 필터(지질 포함 시 1.2 µm)',
+        '차광 권장, 개봉 후 24시간 내 교체',
+        '10~100 mL/hr, 처방 속도 유지. A plus 1,090 ml 제형도 있음',
+        '시작 24~48시간은 4~6시간마다 혈당, 이후 1일 1~2회',
+        'K·P·Mg 매일 확인, 저영양 환자는 재급식증후군 주의',
+        '갑자기 중단하면 저혈당 — 감량하며 중단',
+        '체중·I/O·TG 주 1~2회 확인',
+        '주입 시작 전 라벨(제품명·총량·유효기간)과 처방 대조',
+        '중심정맥관 개통 확인, 카테터 종류 확인(말초 금지)',
+        '속도가 갑자기 안 오르면 라인 꺾임·필터 막힘 확인',
+        '장기 투여 시 고지혈증·췌장염 확인', '3챔버를 충분히 혼합한 뒤 연결(지질 분리 방지)', '주입 부위 정맥염 확인']},
+
+  fravasol:{
+    ind:'단백질(아미노산)만 따로 공급해야 할 때(TPN 조성 조절, 저단백·상처 회복, 간질환) 쓰는 10% 아미노산 수액입니다. 10%까지는 말초로도 투여할 수 있습니다.',
+    ae:['고혈당(포도당과 함께 줄 때)',
+        'BUN·암모니아 상승(간·신기능 저하)',
+        '산증(과량), 주입 부위 정맥염',
+        '알레르기 반응, 간성혼수 환자에서는 아미노산 조성에 주의'],
+    np:['원액 그대로 250 ml / 500 ml',
+        '10%까지 말초 가능, 그 이상 농도는 중심정맥',
+        '10~100 mL/hr, 처방 속도 유지',
+        '혈당·BUN·전해질·간수치 확인',
+        '간부전 환자는 BCAA 제제 등 조성 확인',
+        '24시간 교체, 다른 약과 Y-site 혼합 금지',
+        '주입 부위 정맥염 확인',
+        '주입 전 육안 검사(입자·변색) 후 사용',
+        '수액백 벽에 부착될 수 있어 주입 전 부드럽게 혼합',
+        '10% 초과 농도·말초 투여 시 정맥염 위험 커짐',
+        '단백질 1 g당 4 kcal — 질소 균형·상처 회복 평가에 활용', '주입 시작 30분은 15분마다 혈압·호흡(알레르기 반응 확인)']},
+
+  dexmed:{
+    ind:'기계환기 환자의 가벼운(협조적) 진정으로, 깨워서 대화·재활이 가능한 상태를 목표로 합니다. 수술 후 오한·섬망 예방, 알코올 금단, 시술 진정에도 씁니다. 오피오이드와 달리 호흡 억제가 적습니다.',
+    ae:['서맥·저혈압(특히 부하 시)',
+        '초기 일시적 고혈압',
+        '과진정·각성 지연, 구강건조·오심',
+        '장기 사용 후 갑자기 중단하면 금단(초조·빈맥·고혈압)',
+        '심한 서맥·심부전·간기능 저하에서는 감량'],
+    np:['200 mcg/50 ml(4 mcg/ml, NS) 또는 premix 400 mcg/100 ml(4 mcg/ml) 원액',
+        '0.2~1.4 mcg/kg/hr, RASS 0~-2(가벼운 진정) 목표',
+        '서맥이 흔함 — 맥 50 미만이면 감량·보고, atropine 준비',
+        '부하(1 mcg/kg 10분)는 저혈압 위험 — 생략하는 프로토콜이 많음',
+        '7일을 넘기지 않기, 중단 시 금단을 예상해 감량',
+        '진통 효과는 없음 — 통증 조절은 따로',
+        '12시간 교체',
+        '주입 시작 15분마다 혈압·맥, 부하 시에는 더 자주',
+        '통증·섬망(CAM-ICU) 평가를 함께',
+        '중단은 24시간 이상에 걸쳐 감량(금단 예방)',
+        '주입 부위 자극·정맥염 확인', '주입 시작 전 진정 목표(RASS 0~-2)와 기준 활력징후 기록']},
+
+  midaz:{
+    ind:'기계환기 환자의 진정, 시술 전·중 진정, 경련(발작) 조절에 쓰는 벤조디아제핀입니다. GABA 수용체를 통해 진정·기억소실·근이완 작용을 냅니다.',
+    ae:['호흡 억제·무호흡',
+        '저혈압(특히 용적 부족·고령)',
+        '내성·금단, 장기 사용 시 섬망 위험',
+        '지용성이라 축적(신·간기능 저하), 고령에서 혼돈',
+        '벤조디아제핀 알레르기·중증 근무력증에서는 금기'],
+    np:['60 mg/60 ml(1 mg/ml), NS·D5W 가능',
+        '0.02~0.2 mg/kg/hr, RASS 목표에 맞춰 조절',
+        '장기 사용 시 축적·섬망 위험 — 가능하면 dexmedetomidine·propofol 전환 고려',
+        '시작 시 15분마다 혈압, 호흡수·SpO2는 지속 확인',
+        '금단 예방을 위해 24~48시간에 걸쳐 감량',
+        'Flumazenil이 해독제 — 과량 시 호흡 억제',
+        '12시간 교체, 차광 권장',
+        '주입 시작 15분마다 혈압·호흡수, 이후 1시간마다',
+        '과진정·호흡 억제 시 flumazenil 고려(의사 판단)',
+        '매일 각성 평가와 섬망(CAM-ICU) 확인',
+        '주입 부위 통증·정맥염 확인', '주입 시작 전 기도·산소·흡인기 준비 확인(호흡 억제 대비)']},
+
+  cortisolu:{
+    ind:'패혈성 쇼크에서 승압제에 반응이 없는(카테콜아민 저항성) 경우, 부신기능 저하가 의심될 때 지속주입합니다. 염증 반응을 줄이고 혈관의 카테콜아민 반응성을 회복시킵니다.',
+    ae:['고혈당',
+        '감염 위험 증가·상처 회복 지연',
+        '저칼륨·나트륨 저류',
+        '위장관 출혈·천공',
+        '정신증·불면, 장기 사용 후 급격한 중단 시 부신위기'],
+    np:['200 mg/200 ml(1 mg/ml, 100 mg 2 VIA + D5W), NS·D5W 가능',
+        '5~20 mg/hr, 10 mg/hr = 10 mL/hr = 240 mg/day',
+        '혈당 4~6시간마다(스테로이드 고혈당 — 인슐린 조절 필요)',
+        'K+ 매일, 발열·WBC 등 감염 징후 확인',
+        '출혈 위험 — 위장관 증상·흑색변 확인, PPI 병용이 많음',
+        '쇼크에서 벗어나면 감량·중단(24시간 넘게 쓰면 테이퍼링)',
+        '24시간 교체',
+        '부하 후 4~6시간마다 혈압·소변량(쇼크에서 벗어나는지 확인)',
+        '혈압이 안정되면 승압제를 먼저 감량(스테로이드는 마지막)',
+        '감염 의심 시 배양 결과 확인, 발열·WBC 추적',
+        '부종·수분 저류, 고령의 정신증·섬망 확인', '주입 시작 15분마다 혈압(스테로이드 투여 반응 확인)']},
+
+  smof:{
+    ind:'지질(오메가-3 포함)까지 들어 있는 3챔버 TPN으로, 장기 정맥 영양이 필요한 환자에게 균형 잡힌 영양을 공급합니다. 중심정맥으로 주입합니다.',
+    ae:['고혈당·전해질 이상',
+        'TG 상승·지질 과부하',
+        '감염(라인)',
+        '간기능 이상·담즙정체, 용적 과부하',
+        '지질 알레르기(계란·대두·생선)에서는 금기'],
+    np:['중심정맥관 전용, 1.2 µm 필터(지질 포함)',
+        '차광 권장, 24시간 내 교체',
+        '10~100 mL/hr, 처방 속도 유지',
+        'TG 400 이상이면 지질 중단을 고려하고 보고',
+        '혈당·전해질·간수치 모니터',
+        '갑자기 중단하면 저혈당 — 감량하며 중단',
+        'Tamipool·Furtman 추가 여부 처방 확인',
+        '주입 전 3챔버를 충분히 혼합(지질이 위로 뜸)',
+        '중심정맥관 개통·역류 확인, 같은 라인에 다른 약 금지',
+        '속도가 처방과 다르면 즉시 확인(영양 부족·과다 모두 문제)',
+        '비타민·미량원소 과다 여부(장기 투여) 확인', '주입 시작 30분은 15분마다 혈압·혈당 확인']},
+
+  smoflip:{
+    ind:'TPN에 지질을 따로 보충해야 할 때(지질 비함유 TPN에 추가, 오메가-3 함유로 염증 조절 목적) 20% 지질 유제를 주입합니다.',
+    ae:['TG 상승·지질 과부하 증후군',
+        '감염 위험(지질은 세균이 잘 자람)',
+        '발열·오한',
+        '간수치 상승, 지질 알레르기(계란·대두·생선)에서는 금기'],
+    np:['원액 그대로 250 ml / 100 ml, 1.2 µm 필터',
+        '지질 0.11 g/kg/hr 초과 금지 — 60 kg이면 6.6 g/hr ≈ 33 mL/hr(20%)가 상한',
+        '10~60 mL/hr, 처방 속도 준수',
+        'TG·간수치 주 1~2회, 400 이상이면 중단·보고',
+        '차광·24시간 교체, 개봉 후 오래 두지 않기',
+        '주입 중 발열·오한 → 즉시 중단(감염 의심)',
+        '단독 라인 권장(Y-site 혼합 최소화)',
+        '주입 전 흔들어 균일하게 혼합(지질 분리 확인)',
+        '혈장이 유백색으로 보이면 지질 과부하 의심 — 중단·보고',
+        '주 1회 지질 클리어런스·간수치 확인',
+        '고지혈증·췌장염 병력 확인', '주입 시작 전 라벨·유효기간 확인, 개봉 후 바로 사용']},
+
+  sufental:{
+    ind:'강력한 합성 오피오이드로, 중환자실에서 진통·진정(특히 수술 후·심장수술 후)을 목표로 지속주입합니다. 펜타닐보다 5~10배 강하고 지용성이라 작용이 빠르고 안정적입니다.',
+    ae:['호흡 억제·과진정',
+        '서맥·저혈압, 서맥성 부정맥',
+        '빠른 bolus 시 흉벽 강직',
+        '내성·금단, 아편유사제 알레르기에서는 금기'],
+    np:['250 mcg/50 ml(5 mcg/ml), NS·D5W 가능',
+        '0.1~1 mcg/kg/hr, RASS·통증점수로 조절',
+        '호흡 억제 시 감량·중단, naloxone 준비',
+        '흉벽 강직은 빠른 bolus에서 — 천천히 주입',
+        '서맥이 흔함(특히 심장수술 후) — 맥 확인',
+        '12시간 교체, 마약류 취급 규정 준수',
+        '발관 전 감량·중단 계획을 세우기',
+        '주입 시작 15분마다 호흡수·RASS, 안정되면 1시간마다',
+        '통증·불안(CPOT) 평가로 진정 깊이 조절',
+        '서맥 시 atropine 준비, 심한 서맥은 즉시 보고',
+        '장기 사용 시 내성·금단(감량하며 중단)', '주입 시작 전 마약 2인 확인·잠금 보관 규정 준수']},
+
+  ntense:{
+    ind:'506 ml 소용량 3챔버 TPN으로, 체액 제한이 필요한 환자나 짧은 기간의 영양 공급에 씁니다. Tamipool(비타민)·Furtman(미량원소)을 추가해 조제합니다.',
+    ae:['고혈당·전해질 이상',
+        '감염(라인)',
+        '간수치 이상',
+        '용적 과부하, 알레르기 반응'],
+    np:['중심정맥관 전용, 1.2 µm 필터',
+        '10~100 mL/hr, 처방 속도 확인(처방 예 20 mL/hr)',
+        '시작 48시간은 혈당·전해질을 자주 확인',
+        '차광·24시간 교체',
+        '조제 시 Tamipool·Furtman 혼합 순서 준수',
+        '체액 제한 환자는 다른 수액과 합산해 I/O 확인',
+        '3챔버 혼합 후 Furtman·Tamipool 주입 순서 준수',
+        '라벨 총량(506 ml)과 처방 속도 대조, 시작·종료 시각 기록',
+        '24시간 내 교체, 교대마다 남은 양 확인',
+        '비타민·미량원소 과다(장기), 주입 부위 정맥염 확인', '주입 시작 30분은 15분마다 혈압·혈당 확인']},
+
+  indtpn:{
+    ind:'환자별로 전해질·아미노산·지질·칼로리를 맞춰 조제한 TPN입니다. 간·신기능 저하, 전해질 이상, 체액 제한처럼 표준 제품으로 맞출 수 없는 환자에 씁니다.',
+    ae:['고혈당·저혈당',
+        '전해질 이상(조제 조성에 따라)',
+        '감염·라인 패혈증',
+        '지질 과부하, 간기능 이상',
+        '조제 오류 위험'],
+    np:['중심정맥관 전용, 1.2 µm 필터, 차광',
+        '10~100 mL/hr, 라벨의 총량·조성 확인(처방 예 55 mL/hr 1,400 ml · 60 mL/hr 1,500 ml)',
+        '조성표(전해질·아미노산 g·지질 g)를 확인하고 시작',
+        '시작 24~48시간은 4~6시간마다 혈당, 전해질은 매일',
+        '조제 후 냉장 보관, 사용 전 실온, 24시간 내 교체',
+        '다른 수액·약물과 같은 라인 금지',
+        '라벨의 환자명·조성 2인 확인',
+        '냉장 보관분은 사용 전 실온에 30분 두고, 개봉 후 24시간 내 사용',
+        '주입 시작 시점의 혈당·전해질을 기준값으로 기록',
+        '조성 변경(전해질·아미노산) 시 처방과 라벨 재대조',
+        '침전·변색 등 조제 이상 시 사용하지 않고 보고', '주입 시작 전 중심정맥관 끝 위치·개통 확인']},
+
+  txa:{
+    ind:'수술·외상·심장수술(체외순환)·산후출혈에서 섬유소 용해를 억제해 출혈량을 줄입니다. 플라스미노겐이 플라스민으로 바뀌는 것을 막아 이미 생긴 혈전이 녹는 것을 억제합니다.',
+    ae:['혈전(심부정맥혈전·폐색전·뇌경색) — 가장 중요',
+        '오심·구토·설사',
+        '빠른 주입 시 저혈압',
+        '신기능 저하 시 축적 → 경련·시각장애(고용량)',
+        '활동성 혈전증에서는 금기'],
+    np:['2,000 mg(500 mg 4 AMP) + NS 250 ml = 8 mg/ml',
+        '20~100 mL/hr, 100 mL/hr = 800 mg/hr(처방 예)',
+        'eGFR 30 미만이면 50% 감량 또는 간격 조정 — 경련 위험',
+        '수술 후 출혈량·Hb·혈압 확인, 혈전 증상(다리 부종·흉통·호흡곤란) 감시',
+        '빠른 주입은 저혈압을 유발 — 천천히',
+        '24시간 교체, Y-site 혼합 최소화',
+        '임신·활동성 혈전·DIC 단독에서는 신중',
+        '주입 시작 15분마다 혈압(빠른 주입 시 저혈압)',
+        '수술 중 사용 시 출혈량·수혈량과 함께 기록',
+        '경련·시각 이상 호소 시 즉시 중단·보고(신기능 저하 환자)',
+        '주입 부위 반응·정맥염 확인', '주입 시작 전 최근 혈전 병력·수술 부위 출혈 확인']},
+
+  nimo:{
+    ind:'지주막하출혈 후 혈관경련으로 생기는 지연성 뇌허혈을 예방·치료합니다. 칼슘 통로를 막아 뇌혈관 수축을 완화합니다(경구 60 mg q4h가 표준, 주입은 경구가 불가능할 때).',
+    ae:['저혈압(용량 의존적, 가장 흔함) — 혈압이 떨어지면 뇌관류가 나빠짐',
+        '두통·홍조·빈맥',
+        '간수치 상승',
+        '심한 저혈압·심인성 쇼크에서는 신중'],
+    np:['10 mg/50 ml premix(0.2 mg/ml) 원액, 1 mg/hr = 5 mL/hr(처방 예)',
+        '0.5~2 mg/hr, 혈압이 5~10 mmHg 넘게 떨어지면 감량·보고',
+        '차광 필수, 전용(비PVC) 라인 권장 — 빛·튜브에 흡착·분해',
+        '혈압 1시간마다(초기 15분), 의식·GCS·국소결손 1~2시간마다',
+        '경구 니모디핀과 중복 금지 — 처방 확인',
+        '신기능·간기능 확인, 24시간 교체',
+        '저혈압 시 뇌허혈 위험이 커짐 — 승압제 병용 시 혈압 목표 확인',
+        '주입 시작 15분마다 혈압, 이후 1시간마다',
+        '경구 니모디핀과 전환 시 겹치는 시간 확인(처방)',
+        '두통·홍조는 흔한 부작용 — 혈압과 함께 평가',
+        '주입 부위 반응·정맥염 확인', '주입 시작 전 경구 니모디핀 중지 확인(중복 금지)']}
+};
+DRUGS.forEach(d => { if (DET[d.id]) d.det = DET[d.id]; });
+
 /* ─────────── 약전 전체 목록 (전자의약품집 성분명 기준) ───────────
    형식: 성분명|한글명|제형|계열|보관(r 냉장 · rd 냉장차광 · d 차광 · f 냉동)|조제·투여|주의
    첫 화면에는 뜨지 않고, 검색·필터·★ 내 환자에서만 카드로 만들어집니다. */
@@ -2383,7 +3088,7 @@ function build(){
       return;
     }
 
-    st[d.id] = {ci:0, rate:'', want:'', open:false, auto:false};
+    st[d.id] = {ci:0, rate:'', want:'', open:false, auto:false, det:false};
     const el = document.createElement('article');
     el.className = 'card cat-' + d.cat;
     el.dataset.id = d.id;
@@ -2393,9 +3098,11 @@ function build(){
       '<div class="chead"><span class="no">' + d.no + '</span>' +
       '<span class="en">' + d.en + '</span><span class="ko">' + d.ko + '</span>' +
       '<span class="cv">▾</span>' +
+      (d.det ? '<button type="button" class="info" aria-expanded="false" aria-controls="det-' + d.id + '" aria-label="상세 정보 (효능·부작용·투약 포인트)" title="상세 정보 — 효능·부작용·투약 포인트">!</button>' : '') +
       '<button type="button" class="star" aria-pressed="false"><span class="ic">★</span><span>내 환자</span></button></div>' +
       brandHtml(d) +
       '<div class="ef">' + d.ef + '</div>' +
+      (d.det ? '<div class="dpanel" id="det-' + d.id + '" hidden></div>' : '') +
       '<div class="mix"><b>믹스</b><span class="mt"></span><span class="mc"></span><span class="sw"></span></div>' +
       '<div class="sbadge" hidden></div>' +
       (d.concs.length > 1 ? '<div class="chips" data-role="concs"></div>' : '') +
@@ -2417,8 +3124,7 @@ function build(){
       '<div class="trow"><button type="button" class="tbtn" title="교체·종료 예정 시각 설정">' +
         '<span class="ic">⏱</span><span class="tl">교체 예정</span></button>' +
         '<div class="tmenu" hidden></div></div>' +
-      '<div class="foot"><label class="chk"><input type="checkbox"><span>혼합·교체</span></label>' +
-      '<span class="note">' + d.note + '</span></div>';
+      '<div class="foot"><label class="chk"><input type="checkbox"><span>혼합·교체</span></label></div>';
 
     const box = el.querySelector('[data-role=concs]');
     if (box) fillChips(d, box);
@@ -2458,6 +3164,13 @@ function build(){
     const stopn = el.querySelector('.stopn');
     stopn.addEventListener('click', () => setOpen(d, !st[d.id].open, false));
 
+    // ! 버튼 → 카드 안 상세 패널(아코디언)
+    const info = el.querySelector('.info');
+    if (info) info.addEventListener('click', e => {
+      e.stopPropagation();
+      setDetail(d, !st[d.id].det);
+    });
+
     // 단계 행 탭 → 그 mL/hr 를 펌프 속도 입력란에 바로 입력
     el.querySelector('.srows').addEventListener('click', e => {
       const b = e.target.closest('.srow');
@@ -2470,7 +3183,7 @@ function build(){
 
     // 카드 본문(입력·버튼·타이머 제외)을 눌러도 용량표가 펼쳐짐
     el.addEventListener('click', e => {
-      if (e.target.closest('input,button,label,a,.trow')) return;
+      if (e.target.closest('input,button,label,a,.trow,.dpanel')) return;
       setOpen(d, !st[d.id].open, false);
     });
 
@@ -2480,6 +3193,7 @@ function build(){
                   mt: el.querySelector('.mt'), mc: el.querySelector('.mc'), sw: el.querySelector('.sw'),
                   stopn, panel: el.querySelector('.panel'),
                   ph: el.querySelector('.ph'), srows: el.querySelector('.srows'),
+                  info, dp: el.querySelector('.dpanel'),
                   ...wireTimer(d, el)};
     paintStar(d);
     g.appendChild(el);
@@ -2663,6 +3377,34 @@ function stepRate(d, dir){
   slotSaveSoon();
   R.rate.classList.remove('flash'); void R.rate.offsetWidth; R.rate.classList.add('flash');
 }
+/* ─────────── ! 상세 보기 (효능·적응증 / 부작용·금기 / 간호·투약 포인트) ───────────
+   카드 안에서 아코디언으로 펼친다. 처음 열 때 한 번만 그린다. */
+function detailHtml(d){
+  const det = d.det;
+  if (!det) return '';
+  const sec = (cls, ttl, v) => {
+    const body = Array.isArray(v)
+      ? '<ul class="dp-ul">' + v.map(x => '<li>' + x + '</li>').join('') + '</ul>'
+      : '<p class="dp-p">' + v + '</p>';
+    return '<div class="dp-sec ' + cls + '"><b class="dp-t">' + ttl + '</b>' + body + '</div>';
+  };
+  return '<div class="dp-h"><b>상세 정보</b><span>' + d.ko + ' · ' + d.en + '</span></div>' +
+    sec('ind', '효능·적응증', det.ind) +
+    sec('ae', '부작용·금기', det.ae) +
+    sec('np', '간호·투약 포인트', det.np) +
+    '<div class="dp-foot">표준 참고용 · 최종 판단은 처방·병동 프로토콜 우선</div>';
+}
+function setDetail(d, on){
+  const s = st[d.id], R = refs[d.id];
+  if (!s || !R || !R.dp || !R.info) return;
+  s.det = !!on;
+  if (on && !R.dp.dataset.done){ R.dp.innerHTML = detailHtml(d); R.dp.dataset.done = '1'; }
+  R.dp.hidden = !on;
+  R.info.setAttribute('aria-expanded', on ? 'true' : 'false');
+  R.info.title = on ? '상세 정보 접기' : '상세 정보 — 효능·부작용·투약 포인트';
+  R.el.classList.toggle('det', on);
+}
+
 function setOpen(d, on, auto){
   const s = st[d.id], R = refs[d.id];
   s.open = on;
