@@ -64,6 +64,23 @@
   .pslot:active{transform:scale(.97)}
   .r3 .phint{font-size:.6rem; font-weight:800; color:var(--mut); opacity:.8}
   @media (max-width:430px){ .r3 .phint{display:none} }
+  /* 환자 1·2 침상번호 (ICU · 침상 드롭다운) */
+  .bedpick{display:flex; align-items:center; gap:4px; min-width:0; flex:0 1 auto}
+  .bedpick select{
+    background:var(--card2); border:1px solid var(--bd); color:var(--tx);
+    font-family:inherit; font-size:.74rem; font-weight:800; padding:4px 4px; border-radius:8px;
+    max-width:7.2em; min-width:0; text-overflow:ellipsis; cursor:pointer;
+  }
+  .bedpick select#bedUnit{max-width:6.6em}
+  .bedpick select#bedNum{max-width:4.4em}
+  .bedpick select:focus{outline:none; border-color:#3b82f6}
+  .pslot .bd{
+    font-size:.7rem; font-weight:900; color:#fde68a; max-width:6.5em; overflow:hidden;
+    text-overflow:ellipsis; white-space:nowrap;
+  }
+  .pslot.on .bd{color:#fef3c7}
+  .pslot .pn{white-space:nowrap}
+  .pslot{min-width:0; max-width:100%}
   .seg{display:flex; border:1px solid var(--bd); border-radius:9px; overflow:hidden; flex:none}
   .seg button{
     background:transparent; color:var(--mut); border:0; padding:6px 13px;
@@ -87,8 +104,14 @@
     color:var(--mut); font-size:.72rem; font-weight:800; padding:4px 8px; border-radius:7px;
   }
   .calc b{font-size:.95rem; color:#bfdbfe; font-weight:900; font-variant-numeric:tabular-nums}
-  #mbwBox{background:#16240f; border-color:#3f6212; color:#a3e635; white-space:nowrap}
-  #mbwBox b{color:#d9f99d}
+  /* MBW(이상체중) 직접 입력 칸 — 값이 있으면 용량↔속도 계산 기준이 MBW 로 바뀐다 */
+  .fld.mbwf{min-width:0}
+  .fld.mbwf .lb{color:#84a83a}
+  .fld.mbwf input{width:3.5em; font-size:1.05rem; color:#d9f99d}
+  .fld.mbwf input::placeholder{color:#5b6b4a; font-weight:900}
+  .fld.mbwf.on{background:#16240f; border-color:#3f6212}
+  .fld.mbwf.on .lb{color:#a3e635}
+  .fld.mbwf.on i{color:#84cc16}
 
   /* ── 검색·필터 ── */
   .tools{display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding-top:10px; padding-bottom:9px}
@@ -624,19 +647,37 @@
       </div>
       <label class="fld"><span class="lb">키</span><input id="ht" type="text" inputmode="numeric" value="170" autocomplete="off"><i>cm</i></label>
       <label class="fld"><span class="lb">체중</span><input id="wt" type="text" inputmode="decimal" value="65" autocomplete="off"><i>kg</i></label>
+      <label class="fld mbwf" id="mbwBox" title="MBW(이상체중) — 처방 계산속도(PH)가 MBW 로 계산돼 있으면 여기에 넣으세요. 값이 있으면 용량↔속도 계산 기준이 MBW 가 되고, 비우면 실제 체중으로 계산합니다. 사진을 스캔해 역산되면 자동으로 채워집니다">
+        <span class="lb">MBW</span><input id="mbw" type="text" inputmode="decimal" value="" placeholder="–" autocomplete="off" aria-label="MBW 이상체중 (kg)"><i>kg</i>
+      </label>
       <div class="calc">
         <span>PBW <b id="pbw">–</b> kg</span>
         <span>Vt 6mL/kg <b id="vt">–</b> mL</span>
         <span>BSA <b id="bsa">–</b> ㎡</span>
-        <span id="mbwBox" hidden title="처방 계산속도(PH)가 이 체중(MBW)으로 계산돼 있어요 — 카드의 용량↔속도 계산도 MBW 로 맞춥니다. 체중·키·성별을 직접 고치면 풀립니다">MBW <b id="mbw">–</b></span>
       </div>
     </div>
     <div class="r3">
       <span class="plb">환자</span>
       <div class="pslots" id="pslots">
-        <button type="button" class="pslot on" id="slot-p1" data-slot="p1" aria-pressed="true">환자 1 <b>(0)</b></button>
-        <button type="button" class="pslot" id="slot-p2" data-slot="p2" aria-pressed="false">환자 2 <b>(0)</b></button>
+        <button type="button" class="pslot on" id="slot-p1" data-slot="p1" aria-pressed="true"><span class="pn">환자 1</span><b class="bd" hidden></b><b class="cnt">(0)</b></button>
+        <button type="button" class="pslot" id="slot-p2" data-slot="p2" aria-pressed="false"><span class="pn">환자 2</span><b class="bd" hidden></b><b class="cnt">(0)</b></button>
       </div>
+      <span class="bedpick" title="이 환자의 ICU · 침상번호 — 환자 1·2 슬롯마다 따로 저장됩니다">
+        <select id="bedUnit" aria-label="ICU 선택">
+          <option value="">ICU -</option>
+          <option value="MICU1">MICU1</option><option value="MICU2">MICU2</option>
+          <option value="SICU1">SICU1</option><option value="SICU2">SICU2</option><option value="SICU3">SICU3</option>
+          <option value="NRICU">NRICU</option><option value="NSICU">NSICU</option><option value="MSICU">MSICU</option>
+          <option value="CSICU">CSICU</option><option value="CICU">CICU</option>
+          <option value="BICU1">BICU1</option><option value="BICU2">BICU2</option>
+        </select>
+        <select id="bedNum" aria-label="침상번호 선택">
+          <option value="">침상 -</option>
+          <option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option>
+          <option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option>
+          <option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option>
+        </select>
+      </span>
       <span class="phint">슬롯마다 체중·★·속도·교체시간 따로 저장</span>
     </div>
   </div>
@@ -658,7 +699,7 @@
     <button id="starReset" class="reset" hidden>초기화</button>
     <button type="button" id="shareBtn" class="reset" title="지금 ★ 내 환자·체중·속도를 링크로 복사 (폰 → PC)">🔗 링크 복사</button>
     <button type="button" id="sumBtn" class="sumt" aria-pressed="false" title="지금 필터의 지속주입 약물을 한 화면 요약으로 (약명 · 현재 용량 · mL/hr)">📋 요약 보기</button>
-    <button data-cat="all" class="on">전체 37</button>
+    <button data-cat="all" class="on">전체 38</button>
     <button data-cat="pressor">승압·심혈관</button>
     <button data-cat="sed">진정·진통</button>
     <button data-cat="other">근이완·기타</button>
@@ -721,7 +762,7 @@
   📷 사진 스캔 · Ctrl+V · 끌어다 놓기 — 사진은 브라우저 밖으로 나가지 않아요<br>
   출처 · 지속주입 고위험의약품 표준처방 (2026.12) · 전자의약품집 약전 (2026.09/2026.01 판) · 표준 참고용<br>
   계산은 입력 체중 기준 · 화면 값은 참고용, 처방·병원 프로토콜 우선<br>
-  <span style="opacity:.72">ver 2026-12-14 · micu-v14 · 처방화면을 넓게 찍으면 왼쪽 위 환자상세(성별·신장·체중)를 읽어 자동 입력(BMI=체중/키²로 검증) · 처방 계산속도가 MBW 로 계산돼 있으면 용량↔속도도 MBW 기준으로 맞춤(상단 MBW 칩, 직접 고치면 해제) · 표만 찍은 사진은 체중·키·성별 그대로 · 코티솔루 원내코드 추가 · 투여 간격(Q24H·Q12H…)을 속도로 읽지 않기 · TPN·수액은 처방명의 제품 용량으로 믹스 선택([500ml] → 500mL/500ml) · 오른쪽 Graph 까지 찍힌 사진도 구분 열 DC 제외 · TPN 블록 안 Humulin R 첨가제는 단독 인슐린을 덮지 않기 · 세로로 누운 사진은 돌려서 다시 읽기</span>
+  <span style="opacity:.72">ver 2026-12-14 · micu-v15 · 사진 스캔은 약물 표만 빠르게(환자상세 OCR 제거) · 용량·계산속도(PH)에서 역산한 MBW 를 상단 MBW 칸에 자동 적용(직접 입력·수정·삭제 가능, 비우면 체중 기준) · 환자 1·2 침상번호(ICU·침상 드롭다운, 탭에 표시) · Olimel N9E TPN 카드 · 창 전체를 찍어 표가 오른쪽에 있는 사진도 구분 열 DC 제외 · 이름 줄 행의 숫자 밴드 오류 수정 · 투여 간격(Q24H…)을 속도로 읽지 않기 · TPN·수액은 제품 용량으로 믹스 선택 · 세로로 누운 사진은 돌려서 다시 읽기</span>
 </footer>
 
 <script>
@@ -957,6 +998,21 @@ const DRUGS = [
    },
 
   /* ── 2026-12-09 처방화면 추가 3종 (실제 믹스 기준) ── */
+  /* 2026-12-14 32343 처방에 실제로 찍힌 중심정맥 TPN — Olimel N9E [1500ml] + Tamipool 60 cc/hr */
+  {no:62, id:'olimel', en:'Olimel N9E (중심정맥용)', ko:'올리멜 N9E(중심정맥 TPN)',
+   rx:'Olimel N9E', cat:'etc',
+   key:'olimel 올리멜 n9e n9 유리멜 tpn 중심정맥 영양 3챔버',
+   brand:'Olimel N9E inj (중심정맥용) 1500 ml 1 BAG + Tamipool 1 VIA',
+   ef:'한 봉지로 다 주는 중심정맥 영양(TPN) / 중심정맥 전용·혈당·24h 교체',
+   bu:'mL',
+   concs:[{a:1500, au:'mL', v:1500, dil:'원액', tag:'Olimel 1500ml'}],
+   mixTxt:'Olimel N9E 1500 ml 1 BAG + Tamipool 1 VIA', mcTxt:'1500 ml',
+   concHead:'Olimel N9E 1500 ml + Tamipool 1 VIA',
+   rng:{min:10, max:100, du:'mL/hr', kg:false, per:'hr'},
+   steps:[10, 20, 30, 40, 50, 60, 100],
+   fine:[10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+   },
+
   {no:48, id:'nicard', en:'Perdipine (nicardipine)', ko:'페르디핀(니카르디핀)',
    rx:'Perdipine', cat:'pressor',
    key:'nicardipine nicard 페르디핀 니카르디핀 카르디핀 perdipine',
@@ -1796,6 +1852,25 @@ const DET = {
         '주입 시작 전 혈당·전해질 기준값을 기록',
         '교대마다 남은 양과 속도를 확인, 24시간 넘긴 백은 교체',
         '중심정맥관 감염 징후(발적·삼출물) 확인', '주입 시작 30분은 15분마다 혈압·혈당(첫 반응 확인)']},
+
+  olimel:{
+    ind:'경구 섭취가 안 되는 환자에게 탄수화물·단백·지방·전해질·비타민을 정맥으로 공급하는 3챔버 TPN입니다(Olimel N9E 1,500 ml + Tamipool 비타민). 중심정맥으로 하루 종일 일정 속도로 주입합니다.',
+    ae:['고혈당·저혈당',
+        '전해질 이상(K↓·P↓·Mg↓, 재급식증후군)',
+        '감염(라인·백 오염)',
+        '지질 과부하·TG 상승, 간수치 상승·담즘정체, 용적 과부하'],
+    np:['중심정맥관 전용 — 말초는 금기(삼투압이 높음)',
+        '0.2 µm 필터(지질 함유 시 1.2 µm), 다른 약과 같은 라인 금지',
+        '차광 권장, 개봉 후 24시간 내 교체(프로토콜 확인)',
+        '10~100 mL/hr, 처방 속도 유지 — 갑자기 올리면 혈당이 급등',
+        '시작 24~48시간은 4~6시간마다 혈당, 이후 1일 1~2회',
+        'K·P·Mg 매일 확인, 저영양 환자는 재급식증후군 주의',
+        '갑자기 끄면 저혈당 — 감량하며 중단, TG·간수치 주 1~2회',
+        '3챔버 혼합과 Tamipool 주입 후 라벨(조성·총량 1,500 ml) 확인',
+        '제품마다 총량·조성이 다름(N9E 1,500 ml) — 백 라벨과 처방 대조',
+        '주입 시작 전 혈당·전해질 기준값을 기록',
+        '교대마다 남은 양과 속도를 확인, 24시간 넘긴 백은 교체',
+        '중심정맥관 감염 징후(발적·삼출물) 확인']},
 
   nicard:{
     ind:'급성 고혈압(수축기 180 이상, 뇌내출혈·대동맥박리·수술 전후)에서 5~10분 단위로 혈압을 조절할 때 쓰는 1차 정맥 혈압강하제입니다. 혈관 평활근의 칼슘 유입을 막아 말초 저항을 낮춥니다.',
@@ -2764,7 +2839,7 @@ const ALL = DRUGS.concat(RX);
 
 
 /* ─────────── 상태 ─────────── */
-const state = {sex:'M', ht:170, wt:65, mbw:null, cat:'all', q:'', mine:new Set(), scanOrder:[], sum:false, timers:{}, rxMore:0};
+const state = {sex:'M', ht:170, wt:65, mbw:null, mbwSrc:null, bed:{u:'', n:''}, cat:'all', q:'', mine:new Set(), scanOrder:[], sum:false, timers:{}, rxMore:0};
 const st = {};           // 약물별 {ci, rate, want, open, auto}
 const refs = {};         // 약물별 DOM 참조
 
@@ -2819,7 +2894,9 @@ function slotSnapshot(){
     if (!r && !w && !ci) return;
     rates[d.id] = {r, w, ci};
   });
-  return {sex: state.sex, ht: state.ht, wt: state.wt, mbw: state.mbw || 0, mine: [...state.mine],
+  return {sex: state.sex, ht: state.ht, wt: state.wt, mbw: state.mbw || 0, mbwsrc: state.mbwSrc || '',
+          bed: {u: (state.bed && state.bed.u) || '', n: (state.bed && state.bed.n) || ''},
+          mine: [...state.mine],
           order: (state.scanOrder || []).slice(),
           rates, timers: Object.assign({}, state.timers)};
 }
@@ -2852,12 +2929,37 @@ function updateSlots(){
     if (!b) return;
     b.classList.toggle('on', k === SLOT.cur);
     b.setAttribute('aria-pressed', k === SLOT.cur ? 'true' : 'false');
-    b.querySelector('b').textContent = '(' + slotCount(k) + ')';
+    b.querySelector('.cnt').textContent = '(' + slotCount(k) + ')';
+    // 그 슬롯의 침상번호를 탭에 표시 (미선택이면 숨김)
+    const bd = b.querySelector('.bd');
+    const o = (k === SLOT.cur) ? {bed: state.bed} : (slotLoad(SLOT_DATA[k]) || {});
+    const label = bedLabel(o && o.bed);
+    if (bd){
+      bd.textContent = label;
+      bd.hidden = !label;
+      b.title = label ? ('침상 ' + label) : '';
+    }
   });
+  updateBedPick();
+}
+/* 침상번호 표기 — ICU 와 번호가 모두 있어야 `MICU1-10`, 하나만 있으면 그것만 */
+function bedLabel(bed){
+  if (!bed) return '';
+  const u = String(bed.u || '').trim(), n = String(bed.n || '').trim();
+  if (u && n) return u + '-' + n;
+  return u || n || '';
+}
+/* 지금 환자 슬롯의 ICU·침상 드롭다운을 상태에 맞춘다 */
+function updateBedPick(){
+  const u = $('#bedUnit'), n = $('#bedNum');
+  const bed = state.bed || {};
+  if (u) u.value = bed.u || '';
+  if (n) n.value = bed.n || '';
 }
 /* 슬롯 내용을 현재 화면 상태로 올린다 */
 function slotApply(o){
-  state.sex = 'M'; state.ht = 170; state.wt = 65; state.mbw = null;
+  state.sex = 'M'; state.ht = 170; state.wt = 65; state.mbw = null; state.mbwSrc = null;
+  state.bed = {u: (state.bed && state.bed.u) || '', n: ''};   // ICU 는 초기화해도 유지 — 침상번호만 초기화
   state.mine = new Set();
   state.scanOrder = [];
   state.timers = {};
@@ -2872,7 +2974,11 @@ function slotApply(o){
     if (o.sex === 'M' || o.sex === 'F') state.sex = o.sex;
     if (+o.ht > 0) state.ht = +o.ht;
     if (+o.wt > 0) state.wt = +o.wt;
-    if (+o.mbw > 0) state.mbw = +o.mbw;
+    if (+o.mbw > 0){ state.mbw = +o.mbw; state.mbwSrc = (o.mbwsrc === 'scan') ? 'scan' : 'user'; }
+    if (o.bed && typeof o.bed === 'object'){
+      const u = String(o.bed.u || ''), n = String(o.bed.n || '');
+      state.bed = {u: u, n: n};
+    }
     (Array.isArray(o.mine) ? o.mine : []).forEach(id => {
       if (ALL.some(d => d.id === id)) state.mine.add(id);
     });
@@ -3486,16 +3592,31 @@ function metrics(){
   $('#pbw').textContent = pbw ? pbw.toFixed(1) : '–';
   $('#vt').textContent  = pbw ? Math.round(pbw * 6) : '–';
   $('#bsa').textContent = bsa ? bsa.toFixed(2) : '–';
-  // MBW 칩 — 처방 계산속도와 같은 기준으로 계산 중일 때만 보인다
-  const mbB = $('#mbwBox');
-  if (mbB){
-    const mb = state.mbw;
-    mbB.hidden = !(mb > 0);
-    if (mb > 0) $('#mbw').textContent = n3(mb);
-  }
+  // MBW 칸 — 값이 있으면 초록으로 켜진다 (용량↔속도 계산 기준이 MBW)
+  syncMbwUI();
 }
 
 function updateAll(){ metrics(); DRUGS.forEach(render); }
+
+/* ── MBW(이상체중) — 사용자가 직접 넣거나 사진 스캔이 역산해 채운다 ──
+   값이 있으면 카드의 용량↔속도 계산이 MBW 기준(doseWt), 비우면 실제 체중 기준.
+   mbwSrc : 'user'(직접 입력 — 유지) · 'scan'(사진 역산 — 다음 사진·체중 수정 시 갱신/해제) */
+function mbwSet(v, src){
+  const n = (v === null || v === undefined || v === '') ? null : num(v);
+  state.mbw = (n !== null && n > 0 && n < 400) ? n : null;
+  state.mbwSrc = state.mbw ? (src || 'user') : null;
+  syncMbwUI();
+}
+function mbwClearIfScan(){
+  if (state.mbwSrc === 'scan'){ state.mbw = null; state.mbwSrc = null; syncMbwUI(); }
+}
+function syncMbwUI(){
+  const el = $('#mbw'), box = $('#mbwBox');
+  if (!el) return;
+  const v = state.mbw;
+  if (document.activeElement !== el) el.value = (v > 0) ? String(+v.toFixed(2)) : '';
+  if (box) box.classList.toggle('on', v > 0);
+}
 
 /* ─────────── 입력 · 필터 ─────────── */
 $$('#pslots .pslot').forEach(b => b.addEventListener('click', () => slotSwitch(b.dataset.slot)));
@@ -3504,7 +3625,7 @@ $('#sex').addEventListener('click', e => {
   const b = e.target.closest('button[data-sex]');
   if (!b) return;
   state.sex = b.dataset.sex;
-  state.mbw = null;                       // 직접 고치면 스캔한 MBW 기준은 풀린다
+  mbwClearIfScan();                       // 사진으로 잡은 MBW 는 직접 고치면 풀린다 (직접 넣은 값은 유지)
   $$('#sex button').forEach(x => x.classList.toggle('on', x === b));
   updateAll();
   slotSaveSoon();
@@ -3512,11 +3633,34 @@ $('#sex').addEventListener('click', e => {
 
 $('#ht').addEventListener('input', e => {
   const v = num(e.target.value);
-  if (v !== null){ state.ht = v; state.mbw = null; updateAll(); slotSaveSoon(); }
+  if (v !== null){ state.ht = v; mbwClearIfScan(); updateAll(); slotSaveSoon(); }
 });
 $('#wt').addEventListener('input', e => {
   const v = num(e.target.value);
-  if (v !== null && v > 0){ state.wt = v; state.mbw = null; updateAll(); slotSaveSoon(); }
+  if (v !== null && v > 0){ state.wt = v; mbwClearIfScan(); updateAll(); slotSaveSoon(); }
+});
+/* MBW 직접 입력 — 빈칸이면 실제 체중 기준으로 돌아간다 */
+$('#mbw').addEventListener('input', e => {
+  const raw = String(e.target.value || '').trim();
+  const v = raw === '' ? null : num(raw);
+  state.mbw = (v !== null && v > 0 && v < 400) ? v : null;
+  state.mbwSrc = state.mbw ? 'user' : null;
+  const box = $('#mbwBox');
+  if (box) box.classList.toggle('on', state.mbw > 0);
+  DRUGS.forEach(render);
+  slotSaveSoon();
+});
+$('#mbw').addEventListener('change', () => { syncMbwUI(); DRUGS.forEach(render); slotSaveSoon(); });
+$('#mbw').addEventListener('blur', () => { syncMbwUI(); DRUGS.forEach(render); slotSaveSoon(); });
+
+/* 침상번호(ICU · 침상) — 지금 환자 슬롯에 저장된다 */
+['#bedUnit', '#bedNum'].forEach(sel => {
+  $(sel).addEventListener('change', e => {
+    const u = $('#bedUnit').value, n = $('#bedNum').value;
+    state.bed = {u: u, n: n};
+    updateSlots();
+    slotSave();
+  });
 });
 
 $('#q').addEventListener('input', e => { state.q = e.target.value.trim().toLowerCase(); state.rxMore = 0; applyFilter(); });
@@ -3978,7 +4122,11 @@ $('#shareBtn').addEventListener('click', async e => {
 $('#starReset').addEventListener('click', e => {
   e.stopPropagation();
   state.mine.clear(); clearOrder(); saveMine();
-  DRUGS.forEach(paintStar); syncStar(); applyFilter();
+  // 환자를 통째로 초기화 — MBW 와 침상번호도 지운다 (ICU 선택은 그대로, 사용자가 바꿔야만 변함)
+  state.mbw = null; state.mbwSrc = null; syncMbwUI();
+  state.bed = {u: (state.bed && state.bed.u) || '', n: ''};
+  DRUGS.forEach(render);
+  DRUGS.forEach(paintStar); syncStar(); applyFilter(); updateSlots(); slotSave();
 });
 
 /* 📋 요약 보기 토글 (지금 필터의 지속주입 약물을 한 화면에) */
@@ -4146,6 +4294,7 @@ const ALIAS = {
   ntg:   ['nitroglycerin','nitroglycerine','nitrolingual','ntg','니트로글리세린','니트로링구알'],
   milri: ['milrinone','primacor','프리마코','밀리논'],
   winuf: ['winuf','위누프'],
+  olimel:['olimel','올리멜','olimel n9e','n9e','유리멜'],
   fravasol:['fravasol','프라바솔'],
   pantoci:['pantoloc','pantoprazole','판토록','판토프라졸'],
   midaz: ['midazolam','midazolam hcl','dormicum','미다졸람','미다졸람염산염','도르미쿰','미다졸'],
@@ -4189,6 +4338,7 @@ const CODES = {
   smoflip: ['XT-20SMO100', 'XT-20SMO250'],
   smof:  ['XB-SMKB10C'],
   winuf: ['XB-WIN15C', 'XB-WINA11C'],
+  olimel: ['XB-OLIM15C'],
   fravasol: ['XB-10FRV500', 'XB-10FRV250'],
   combiflex: ['XB-COM10C'],
   pantoci: ['XV-PANTO40'],
@@ -4315,6 +4465,7 @@ function matchDrugs(raw){
     return (CODES[d.id] || []).some(c => codeHit(c, tokens, pairs));
   });
   // 같은 약이 두 카드로 잡히면 하나만 — 중심정맥 TPN 은 제품명(Winuf), 판토록은 지속주입 카드
+  if (hits.some(d => d.id === 'olimel')) hits = hits.filter(d => d.id !== 'combiflex' && d.id !== 'winuf');
   if (hits.some(d => d.id === 'winuf')) hits = hits.filter(d => d.id !== 'combiflex');
   if (hits.some(d => d.id === 'smof')) hits = hits.filter(d => d.id !== 'combiflex' && d.id !== 'winuf');
   if (hits.some(d => d.id === 'ntense')) hits = hits.filter(d => d.id !== 'combiflex');
@@ -4954,6 +5105,19 @@ function parseCrop(txt, want){                                       // want : '
     const u = NUM_UNIT[dm[2].toLowerCase()];
     if (u && ['mcg','mg','g','iu'].includes(u) && !out.doses.includes(+dm[1])) out.doses.push(+dm[1]);
   }
+  if (!out.doses.length){
+    /* 단위 글자가 뭉개진 읽기('0.2 rcg/kg/mi' · '0.3 mcg/kgirmi')도 용량으로 살린다.
+       알 수 없는 글자 묶음은 mcg 로 본다 — mg 로 잘못 잡으면 역산 체중이 1000배로 나와
+       MBW 후보 범위(25~210 kg)에서 걸러진다. */
+    const rDU2 = /(\d+(?:\.\d+)?)\s*([A-Za-zµ]{1,4})\s*\/\s*(?:k?g\s*\/\s*)?(?:min|mim|mi\.?|hr|h)\b/gi;
+    let d2;
+    while ((d2 = rDU2.exec(s))){
+      const g = d2[2].toLowerCase();
+      if (g === 'mg' || g === 'g') continue;
+      const v = +d2[1];
+      if (v > 0 && !out.doses.includes(v)) out.doses.push(v);
+    }
+  }
   if (!out.phs.length){
     const bare = [...s.matchAll(/(\d+(?:\.\d+)?)/g)];
     // 글자 쓰레기 사이에 숫자 한둘만 남은 크롭은 모아레·격자 조각이다 — 그 숫자를 용량으로 믿지 않는다
@@ -4972,7 +5136,8 @@ function parseCrop(txt, want){                                       // want : '
 function mixFromText(t){
   let s = String(t || '').replace(/\[[^\]]*\]/g, ' ');
   // OCR 이 자주 흘리는 단위 표기 보정 ('50 wu' → '50 iu', 'S50 mi' → '50 ml')
-  s = s.replace(/\b(wu|iu|1u|lu|u)\b/gi, 'iu').replace(/\b(mi|m1|rnl)\b/gi, 'ml');
+  s = s.replace(/\b(wu|iu|1u|lu|u)\b/gi, 'iu').replace(/\b(mi|m1|rnl)\b/gi, 'ml')
+       .replace(/(\d)\s*(mi|m1|rnl)\b/gi, '$1 ml');   // '100mi' 처럼 붙여 읽힌 수액량 (2026-12-14 32341 케타민)
   const m = s.match(/(\d+(?:[.,]\d+)?)\s*(mcg|mg|g|iu)\b/i);
   const v = s.match(/(\d+(?:[.,]\d+)?)\s*(?:ml|cc)\b/i);
   if (!m || !v) return null;
@@ -5212,6 +5377,20 @@ function nameX0(words, W){
   if (!xs.length) return 0.085;
   xs.sort((a, b) => a - b);
   return Math.max(0.03, Math.min(0.30, xs[0] - 0.05));
+}
+/* 약제코드 열(구분 열 바로 오른쪽)의 x — 코드(XA- · XV- · XB- …) 글자의 왼쪽 끝 중앙값.
+   표가 화면 오른쪽에 있는 사진에서 구분(DC) 열 위치를 이 코드 열에서 되짚는다. */
+function codeX0(words, W){
+  const xs = [];
+  (words || []).forEach(w => {
+    if (!w || !w.bbox || !w.text) return;
+    const t = String(w.text).replace(/\s/g, '');
+    if (!/^X[A-Za-z]{1,2}[-_]?[A-Za-z0-9]{2,}/.test(t)) return;
+    xs.push(w.bbox.x0 / W);
+  });
+  if (!xs.length) return 0;
+  xs.sort((a, b) => a - b);
+  return xs[Math.floor(xs.length / 2)];
 }
 
 /* ── 읽은 믹스(약물량 + 수액량) → 농도 프리셋 고르기 ── */
@@ -5512,8 +5691,13 @@ function parseRxRows(lines, nameRows){
   //   표 전체 OCR 은 이름을 자주 뭉개지만 이름 열만 잘라 읽으면 제대로 읽힌다.
   //   이름 줄이 2개 이상이면 그 줄들이 행이 되고, 이름이 없는 밴드 행만 따로 남긴다.
   if (nameRows && nameRows.length){
+    /* y0·y1 은 표 줄에서 온 행과 같은 '픽셀' 단위여야 한다 (H 로 나누는 건 마지막에 한 번).
+       0.008(비율)을 그대로 빼면 밴드 높이가 1px 도 안 돼 숫자 열 크롭이 통째로 비어 버린다
+       — 2026-12-14 32341·32343 에서 속도·용량이 엉뚱하게 읽힌 원인. */
+    /* 행 밴드 높이 — 숫자 줄이 넉넉히 들어가게 ±2.7% (좁게 잡으면 숫자가 잘려 오독이 는다) */
+    const pxRowH = Math.max(12, Math.round(H * 0.027));
     const named = nameRows.filter(n => n.ids && n.ids.length)
-                          .map(n => ({y: n.y, y0: n.y - 0.008, y1: n.y + 0.008,
+                          .map(n => ({y: n.y, y0: n.y - pxRowH, y1: n.y + pxRowH,
                                       dc: /(^|\s)DC(\s|$)/i.test(String(n.text || '')),
                                       ids: n.ids.slice(), text: n.text, ph: null, dose: null, unit: '',
                                       mix: mixFromText(n.text)}));
@@ -5564,8 +5748,8 @@ function parseRxRows(lines, nameRows){
   /* TPN 블록(중심정맥 TPN 제품 + Tamipool·Furtman 같은 첨가 키트) 안에 함께 적힌 Humulin R 은
      TPN 백에 섞는 첨가제다. 그 행에 찍힌 '40 cc/hr' 는 TPN 펌프 속도이지 인슐린 지속주입 속도가 아니다
      (2026-12-14 32338: Smof Kabiven 행의 40 cc/hr 가 위의 단독 인슐린 행(1 iu/hr·1 PH)을 덮어씀) */
-  const TPN_IDS = ['smof', 'winuf', 'ntense', 'combiflex', 'indtpn', 'smoflip'];
-  const TPN_TX = /tamipool|furtman|kabiven|winuf|ntense|combiflex|individualized\s*tpn/i;
+  const TPN_IDS = ['smof', 'winuf', 'ntense', 'combiflex', 'indtpn', 'smoflip', 'olimel'];
+  const TPN_TX = /tamipool|furtman|kabiven|winuf|ntense|combiflex|olimel|individualized\s*tpn/i;
   rows.forEach(r => { r.tpn = r.ids.some(id => TPN_IDS.indexOf(id) >= 0) || TPN_TX.test(String(r.text || '')); });
   let tpnIns = false;
   const diluentNear = y => (lines || []).some(l => {
@@ -5585,6 +5769,25 @@ function parseRxRows(lines, nameRows){
   });
   if (tpnIns) SCAN.ttnIns = true;
   rows = rows.filter(r => r.ids.length);
+
+  /* 처방 표 바깥(위쪽 일반 처방 목록·탭 글자)이 약 이름으로 잡히는 것을 버린다.
+     속도·용량·믹스가 하나도 없는 '이름만 있는 행'이 숫자가 읽힌 첫 행보다 한 행 넘게 위에 있으면
+     지속주입약물 표 밖으로 본다 (2026-12-14 32340 Atrovent · 32343 Atrovent/Ketamine). */
+  const numRows = rows.filter(r => (r.phs && r.phs.length) || (r.doses && r.doses.length) ||
+                                   r.ph != null || r.dose != null ||
+                                   !!(r.mix && r.mix.amt && r.mix.vol));
+  if (numRows.length >= 3){
+    const ys = rows.map(r => r.y).sort((a, b) => a - b);
+    const gs = [];
+    for (let i = 1; i < ys.length; i++) if (ys[i] - ys[i - 1] > rowH * 0.6) gs.push(ys[i] - ys[i - 1]);
+    gs.sort((a, b) => a - b);
+    const pitch = gs.length ? gs[Math.floor(gs.length / 2)] : rowH * 2;
+    const firstNum = Math.min(...numRows.map(r => r.y));
+    rows = rows.filter(r => {
+      if (numRows.indexOf(r) >= 0) return true;
+      return r.y >= firstNum - pitch * 0.9;
+    });
+  }
 
   // 같은 약이 두 행에 남았으면 하나만 — DC 표시가 있거나 읽은 값이 많은 행을 남긴다
   const byId = {};
@@ -5636,6 +5839,22 @@ function parseRxRows(lines, nameRows){
   SCAN.rowsDbg = rows;                       // 디버그·검증용 (행별 dc·읽은 값)
   return out;
 }
+/* 표 바깥(위쪽 일반 처방 목록·탭 글자)에서 잡힌 '이름만 있는 행' 을 버린다.
+   속도·용량·믹스가 읽힌 첫 행보다 한 행 넘게 위에 있으면 지속주입약물 표 밖으로 본다.
+   (2026-12-14 32340 Atrovent · 32343 Ketamine/Atrovent) */
+function dropOutsideTable(rows){
+  const has = r => (r.phs && r.phs.length) || (r.doses && r.doses.length) || r.ph != null || r.dose != null ||
+                   !!(r.mix && r.mix.amt && r.mix.vol);
+  const nums = (rows || []).filter(has);
+  if (nums.length < 3) return rows;
+  const ys = rows.map(r => r.y).sort((a, b) => a - b);
+  const gs = [];
+  for (let i = 1; i < ys.length; i++) if (ys[i] - ys[i - 1] > 6) gs.push(ys[i] - ys[i - 1]);
+  gs.sort((a, b) => a - b);
+  const pitch = gs.length ? gs[Math.floor(gs.length / 2)] : 60;
+  const first = Math.min(...nums.map(r => r.y));
+  return rows.filter(r => has(r) || r.y >= first - pitch * 0.9);
+}
 function mergeRowNums(rows, nums){
   return (rows || []).map(r => {
     const n = nums[r.id];
@@ -5674,43 +5893,25 @@ function concFromDosePh(d, rng, dose, ph, wt){
   if (rng.per === 'min') amt *= 60;
   return amt / ph;                     // bu/mL
 }
-/* 스캔한 처방에서 환자 체중을 되짚는다 — 계산속도(PH)·용량·농도는 같은 체중에서 나온 한 쌍이다.
-   앱 체중이 다르면 속도·용량이 처방과 어긋나므로, 몇 행이 같은 체중을 가리키면 안내로 알려 준다. */
-function inferRxWeight(){
-  const ws = [];
-  const filled = SCAN.filled || {};
-  Object.keys(filled).forEach(id => {
-    const d = ALL.find(x => x.id === id);
-    if (!d || d.kind || !d.concs) return;
-    const f = filled[id];
-    if (!f || !(f.rate > 0) || !(f.dose > 0)) return;
-    const s = st[d.id];
-    if (!s) return;
-    const rr = d.concs[s.ci].rng || d.rng;
-    if (!rr || !rr.kg) return;
-    const cm = concML(d, s.ci);
-    if (!(cm > 0)) return;
-    const per1kg = doseFor(f.rate, rr, cm, 1);    // 1 kg 기준으로 계산한 용량
-    if (!(per1kg > 0)) return;
-    const w = per1kg / f.dose;                    // 처방 용량과의 비 → 환자 체중(kg)
-    if (w > 20 && w < 200) ws.push(w);
-  });
-  if (ws.length < 2) return null;
-  ws.sort((a, b) => a - b);
-  const med = ws[Math.floor(ws.length / 2)];
-  const near = ws.filter(w => Math.abs(w - med) / med <= 0.03).length;
-  if (near >= Math.max(2, Math.ceil(ws.length * 0.6))) return Math.round(med);
-  return null;
-}
 /* 스캔한 행들에서 '처방 체중'을 되짚는다 — (계산속도 PH, 용량)은 같은 체중에서 나온 한 쌍이다.
    체중이 들어가는 약(kg 단위)의 후보 조합마다 체중을 역산해, 가장 많이 모인 3% 구간을 채택한다. */
 function scanRxWeight(rows){
   const ws = [];                      // {w, id}
+  // 소수점은 OCR 이 '떨어뜨리기만' 한다 — 정수로 읽힌 값은 자릿수를 흔들어 후보로 함께 본다
+  const jitter = vs => {
+    const out = [];
+    vs.forEach(v => {
+      if (!(v > 0) || !isFinite(v)) return;
+      const cand = String(v).indexOf('.') >= 0 ? [v] : [v, v / 10, v / 100, v * 10];
+      cand.forEach(x => { if (x > 0 && isFinite(x) && !out.includes(x)) out.push(x); });
+    });
+    return out;
+  };
   (rows || []).forEach(r => {
     const d = ALL.find(x => x.id === r.id);
     if (!d || d.kind || !d.concs || !d.rng || !d.rng.kg) return;
-    const phs = (r.phs || []).filter(v => v > 0 && isFinite(v));
-    const dos = (r.doses || []).filter(v => v > 0 && isFinite(v));
+    const phs = jitter((r.phs || []).filter(v => v > 0 && isFinite(v)));
+    const dos = jitter((r.doses || []).filter(v => v > 0 && isFinite(v)));
     if (!phs.length || !dos.length) return;
     d.concs.forEach((c, i) => {
       const rng = c.rng || d.rng, cm = concML(d, i);
@@ -5725,22 +5926,35 @@ function scanRxWeight(rows){
       }));
     });
   });
-  if (ws.length < 5) return null;
+  SCAN.rxWs = ws.map(x => x.w + ':' + x.id);
+  if (ws.length < 2) return null;
+  /* 사진 5장(2026-12-14) 실측 — 병동 전산은 계산속도를 실제 체중이 아니라 MBW 로 계산한다.
+     (32340 MBW 85 · 32339 57.8 · 32342 62 · 32343 65.3 · 32341 51)
+     체중당 약물의 (용량, 계산속도(PH)) 짝마다 체중을 역산해, 서로 다른 약 2종 이상이
+     같은 체중(1.5% 안)을 가리키면 그 값을 MBW 로 채택한다. 한 약의 숫자 몇 개가
+     우연히 모인 경우(오독)를 막으려고 '서로 다른 약' 조건을 둔다.
+     MBW 는 소수 한 자리까지 쓴다 (57.8 · 65.3 처럼 실제 값이 소수다). */
   const nums = ws.map(x => x.w).sort((a, b) => a - b);
   let best = null;
   for (let i = 0; i < nums.length; i++){
-    const grp = ws.filter(x => Math.abs(x.w - nums[i]) / nums[i] <= 0.04);
+    const grp = ws.filter(x => Math.abs(x.w - nums[i]) / nums[i] <= 0.015);
     const ids = new Set(grp.map(x => x.id));
-    if (!best || grp.length > best.grp.length) best = {grp, ids};
+    if (!best || ids.size > best.ids.size || (ids.size === best.ids.size && grp.length > best.grp.length))
+      best = {grp, ids};
   }
-  // 한 약의 숫자 몇 개가 우연히 모인 것을 처방 체중으로 믿지 않는다 — 서로 다른 약 2종 이상이 같은 체중을 가리켜야
-  if (!best || best.ids.size < 2 || best.grp.length < Math.max(2, Math.ceil(ws.length * 0.35))) return null;
-  const ws2 = best.grp.map(x => x.w).sort((a, b) => a - b);
-  return Math.round(ws2[Math.floor(ws2.length / 2)]);
+  if (!best || best.ids.size < 2) return null;
+  // 채택된 묶음 안에서 한 약만 동떨어진 값(다른 농도 프리셋을 골랐을 때)은 빼고 중앙값을 쓴다
+  const med0 = (() => { const a = best.grp.map(x => x.w).sort((p, q) => p - q);
+                        return a[Math.floor(a.length / 2)]; })();
+  const tight = best.grp.filter(x => Math.abs(x.w - med0) / med0 <= 0.015);
+  const ws2 = (tight.length >= 2 ? tight : best.grp).map(x => x.w).sort((a, b) => a - b);
+  const med = ws2[Math.floor(ws2.length / 2)];
+  if (!(med > 25 && med < 210)) return null;
+  return Math.round(med * 10) / 10;                // 57.8 · 65.3 처럼 소수 한 자리
 }
 function applyScanRates(rows){
   // Tamipool 줄 때문에 콤비플렉스 카드도 함께 잡힌 행 — 실제 TPN 제품(Winuf·Ntense·Smof)이 있으면 콤비플렉스는 채우지 않는다
-  if ((rows || []).some(r => r.id === 'winuf' || r.id === 'ntense' || r.id === 'smof'))
+  if ((rows || []).some(r => r.id === 'olimel' || r.id === 'winuf' || r.id === 'ntense' || r.id === 'smof'))
     rows = rows.filter(r => r.id !== 'combiflex');
   SCAN.rowsIn = (rows||[]).map(r => ({id:r.id, ph:r.ph, phs:r.phs, doses:r.doses, unit:r.unit}));
   let nRate = 0, nDose = 0, nMix = 0;
@@ -5750,10 +5964,17 @@ function applyScanRates(rows){
      짝(2.4 PH ↔ 0.02)이 엉뚱한 농도(20mcg/ml → 24 PH ↔ 0.1)로 뒤집힌다.
      → 행들에서 '처방 체중'을 먼저 되짚어 그 체중으로 짝을 고른다. */
   const Wref = scanRxWeight(rows);
-  // 처방 체중이 앱 체중과 8% 안쪽이면 지금까지처럼 앱 체중으로 고른다(작은 차이로 결과가 흔들리지 않게).
-  //   → 32019(100 kg vs 65)처럼 확실히 다른 처방에서만 처방 체중을 기준으로 삼는다.
-  const wtSel = (Wref && Math.abs(Wref - doseWt()) / doseWt() > 0.08) ? Wref : doseWt();
   SCAN.rxWeight = Wref;
+  /* 역산된 MBW 를 상단 MBW 칸에 그대로 넣는다 — 이제 카드의 용량↔속도 계산 기준이 MBW 가 된다.
+     (실제 체중과 같으면 굳이 칸을 채우지 않는다. 직접 입력한 MBW 는 건드리지 않고,
+      사진으로 잡았던 값은 이번 사진 결과로 갱신하거나, 못 잡았으면 비운다.) */
+  if (Wref > 0){
+    if (Math.abs(Wref - state.wt) >= 0.5) mbwSet(Wref, 'scan');
+    else if (state.mbwSrc === 'scan') mbwSet(null);
+  } else if (state.mbwSrc === 'scan'){
+    mbwSet(null);
+  }
+  const wtSel = doseWt();
   (rows || []).forEach(r => {
     const d = ALL.find(x => x.id === r.id);
     if (!d || d.kind) return;                 // 지속주입 계산 카드만
@@ -5955,167 +6176,6 @@ async function probeRotated(file, deg){
 }
 
 /* ── 스캔 실행 ── */
-/* ─────────── 환자상세(성별·신장·체중) 자동 인식 ───────────
-   2026-12-14 성제 님: "이걸 이렇게 찍으면 키 몸무게 성별도 같이 스캔할수있어?"
-   처방화면을 넓게 찍으면 왼쪽 위 환자상세에 `남/54y` 와 `신장 180 체중 53 BMI 16.36 MBW 57.8` 이 함께 찍힌다.
-   영어 OCR 은 '신장'·'체중' 한글을 깨뜨리고 숫자만 남기므로, 그 영역만 잘라 한국어+영어로 한 번 더 읽는다.
-   숫자는 BMI = 체중/키(m)² 로 서로 맺는지 검증하고, 표만 찍힌 사진(BMI·MBW 글자 없음)에는 이 경로를 타지 않는다. */
-const PD_REGION = {x0:0, x1:0.32, y0:0, y1:0.50};
-const PD_ANCH = /(?:B\s?M\s?[I1L]|8\s?M\s?[I1]|M\s?[BEA8]\s?W)/;
-function pdHint(text){ return PD_ANCH.test(String(text || '').toUpperCase()); }
-function pdNums(s){
-  return (String(s || '').match(/\d+(?:[.,]\d+)?/g) || [])
-    .map(x => parseFloat(x.replace(',', '.'))).filter(v => isFinite(v));
-}
-/* BMI = 체중 / 키(m)² — OCR 이 소수점을 놓쳐도(16.36 → 1636) 배수로 되살려 본다 */
-function pdBmiOk(h, w, tok){
-  if (!(h > 0) || !(w > 0) || !(tok > 0)) return false;
-  const bmi = w / Math.pow(h / 100, 2);
-  if (!(bmi > 0)) return false;
-  const near = v => v > 0 && Math.abs(v - bmi) / bmi <= 0.04;
-  return [1, 10, 100, 1000, 10000].some(k => near(tok / k)) || [10, 100].some(k => near(tok * k));
-}
-function pdParse(txt){
-  const res = {sex:null, ht:null, wt:null, bmi:null, mbw:null};
-  const lines = String(txt || '').split(/\r?\n/);
-  // ① 성별 — `남/54y` · `여/31y`  (OCR 이 남→납, / → ｜ 로 자주 읽는다)
-  for (const line of lines){
-    const m = line.match(/(남|납|여|녀)\s*[\/\|｜]\s*\d{1,3}/);
-    if (m){ res.sex = (m[1] === '남' || m[1] === '납') ? 'M' : 'F'; break; }
-  }
-  // ② 신장·체중 — `신장 180 체중 53 BMI 16.36 MBW 57.8`
-  //    BMI·MBW 글자 앞의 마지막 두 숫자가 (신장, 체중) — BMI 값과 맞아야 믿는다.
-  let weak = null;
-  const bmiToks = [];                    // OCR 이 읽은 BMI 값 — 라벨로 찾은 짝도 이 값과 맞아야 믿는다
-  for (const line of lines){
-    const up = String(line).toUpperCase();
-    const m = up.match(PD_ANCH);
-    if (!m) continue;
-    const isBmi = /^(BM|8M)/.test(m[0].replace(/\s/g, ''));
-    const bef = pdNums(up.slice(0, m.index));
-    const aft = pdNums(up.slice(m.index + m[0].length));
-    if (isBmi && aft.length) bmiToks.push(aft[0]);
-    if (!bef.length) continue;
-    if (isBmi && aft.length){
-      const tok = aft[0], N = bef.slice(-3);
-      let hit = null;
-      for (let i = 0; i < N.length && !hit; i++){
-        for (let j = i + 1; j < N.length && !hit; j++){
-          for (const [h, w] of [[N[i], N[j]], [N[j], N[i]]]){
-            if (h >= 100 && h <= 230 && w >= 20 && w <= 200 && pdBmiOk(h, w, tok)){
-              hit = {h, w}; break;
-            }
-          }
-        }
-      }
-      if (hit){
-        res.ht = hit.h; res.wt = hit.w;
-        res.bmi = +(hit.w / Math.pow(hit.h / 100, 2)).toFixed(2);
-        break;
-      }
-      continue;                       // BMI 값과 안 맞는 짝은 믿지 않는다
-    }
-    if (!weak && bef.length >= 2){
-      const h = bef[bef.length - 2], w = bef[bef.length - 1];
-      if (h >= 100 && h <= 230 && w >= 20 && w <= 200) weak = {h, w};
-    }
-  }
-  // ③ BMI 글자가 통째로 깨진 사진 — `신장` `체중` 라벨로 찾는다 ('신강'·'체증' 같은 오독 포함)
-  if (!(res.ht > 0) || !(res.wt > 0)){
-    const bmiGuard = (h, w) => !bmiToks.length || bmiToks.some(t => pdBmiOk(h, w, t));
-    const hm = String(txt).match(/[신진]\s*[장강정]\D{0,8}(\d{2,3}(?:[.,]\d+)?)/);
-    const wm = String(txt).match(/[체제]\s*[중증]\D{0,8}(\d{1,3}(?:[.,]\d+)?)/);
-    const h = hm ? parseFloat(hm[1].replace(',', '.')) : null;
-    const w = wm ? parseFloat(wm[1].replace(',', '.')) : null;
-    if (h >= 100 && h <= 230 && w >= 20 && w <= 200 && bmiGuard(h, w)){
-      res.ht = h; res.wt = w;
-      res.bmi = +(w / Math.pow(h / 100, 2)).toFixed(2);
-    } else if (weak && bmiGuard(weak.h, weak.w)){
-      res.ht = weak.h; res.wt = weak.w;
-      res.bmi = +(weak.w / Math.pow(weak.h / 100, 2)).toFixed(2);
-    }
-  }
-  // ④ MBW — 처방 계산속도가 이 체중으로 계산된다 (32339: 체중 53 · MBW 57.8)
-  const mm = String(txt).match(/(?:M\s?[BEA8]\s?W)\D{0,6}(\d{2,3}(?:[.,]\d+)?)/i);
-  if (mm){
-    const v = parseFloat(mm[1].replace(',', '.'));
-    if (v >= 20 && v <= 250) res.mbw = v;
-  }
-  return res;
-}
-/* 환자상세 영역만 잘라 한국어+영어로 읽는다 (처음 한 번만 kor 모델을 받는다)
-   배율 2배에서 성별이 깨지고 3배에서 잘 읽히는 사진이 있어(2026-12-14 32339),
-   한 번으로 다 못 읽었으면 배율을 바꿔 한 번 더 읽고 서로 다른 필드만 채운다. */
-async function pdReadCrop(url, W, H, SC, y1){
-  const img = await imgEl(url);
-  const cv = rowCropCanvas(img, W, H, PD_REGION.x0, PD_REGION.x1, PD_REGION.y0,
-                           (y1 > 0 ? y1 : PD_REGION.y1), SC, false);
-  const w = await getWorker('eng+kor');
-  try {
-    await w.setParameters({tessedit_pageseg_mode: '6', tessedit_char_whitelist: ''});
-    const res = await w.recognize(cv.toDataURL('image/png'));
-    return (res && res.data && res.data.text) || '';
-  } finally {
-    // 같은 워커를 표 전체 읽기(eng+kor)에도 쓰므로 페이지 분할 설정을 되돌린다
-    try { await w.setParameters({tessedit_pageseg_mode: '3'}); } catch(e){}
-  }
-}
-async function readPatientDetail(url, W, H){
-  let raw = '', info = null;
-  SCAN.pdPasses = [];
-  for (const sc of [2, 3]){
-    let t = '';
-    // 둘째 시도는 성별·나이 줄만 살짝 넓게 본다(키·체중을 이미 읽었을 때) — 작은 크롭은 더 빨리 읽힌다
-    const y1 = (sc > 2 && info && info.ht > 0) ? 0.36 : null;
-    try { t = await pdReadCrop(url, W, H, sc, y1); }
-    catch(e){ SCAN.pdErr = String(e); break; }
-    const p = pdParse(t);
-    SCAN.pdPasses.push({sc, text: t, got: {sex:p.sex, ht:p.ht, wt:p.wt, bmi:p.bmi, mbw:p.mbw}});
-    raw += t + '\n';
-    if (!info) info = p;
-    else {
-      if (!info.sex && p.sex) info.sex = p.sex;
-      if (!(info.ht > 0 && info.wt > 0) && p.ht > 0 && p.wt > 0){ info.ht = p.ht; info.wt = p.wt; info.bmi = p.bmi; }
-      if (!(info.mbw > 0) && p.mbw > 0) info.mbw = p.mbw;
-    }
-    if (info.sex && info.ht > 0 && info.wt > 0 && info.mbw > 0) break;   // 다 읽었으면 한 번으로 끝
-  }
-  if (!info) info = {sex:null, ht:null, wt:null, bmi:null, mbw:null};
-  return {raw: raw, info: (info.ht > 0 && info.wt > 0) ? info : null};
-}
-/* 읽은 환자상세를 상단 입력·계산에 반영한다. 표만 찍힌 사진(SCAN.pd 없음)은 아무것도 건드리지 않는다. */
-function applyPatientDetail(){
-  const pd = SCAN.pd;
-  if (!pd || !(pd.ht > 0) || !(pd.wt > 0)) return null;
-  if (pd.sex === 'M' || pd.sex === 'F'){
-    state.sex = pd.sex;
-    $$('#sex button').forEach(b => b.classList.toggle('on', b.dataset.sex === state.sex));
-  }
-  state.ht = pd.ht; $('#ht').value = String(pd.ht);
-  state.wt = pd.wt; $('#wt').value = String(pd.wt);
-  /* 처방 계산속도(PH)가 MBW 로 계산돼 있으면 카드의 용량↔속도도 MBW 로 맞춘다
-     (32339: 체중 53 kg 환자의 Norpin 0.02 = 0.69 PH 는 MBW 57.8 kg 기준) */
-  const mb = pd.mbw;
-  const near = mb > 0 && Math.abs(mb - pd.wt) >= 0.1 && Math.abs(mb - pd.wt) <= Math.max(25, pd.wt * 0.6);
-  state.mbw = near ? mb : null;
-  metrics();
-  DRUGS.forEach(render);
-  const out = Object.assign({}, pd, {mbwUsed: state.mbw});
-  SCAN.pdUsed = out;
-  return out;
-}
-/* 스캔 결과 배너에 붙는 한 줄 */
-function pdNote(pd){
-  if (!pd) return '';
-  const parts = [];
-  if (pd.sex === 'M') parts.push('남');
-  else if (pd.sex === 'F') parts.push('여');
-  parts.push(n3(pd.ht) + ' cm', n3(pd.wt) + ' kg');
-  let s = '<em>신체계측 자동 반영</em> ' + parts.join(' · ');
-  if (pd.mbwUsed) s += ' · 용량 계산은 <b>MBW ' + n3(pd.mbwUsed) + ' kg</b> 기준(처방 계산속도와 같게)';
-  return s;
-}
-
 async function scanFile(file, rotQ){
   if (!file || SCAN.running) return;
   if (!/^image\//i.test(file.type || '') && !/\.(png|jpe?g|webp|bmp|gif)$/i.test(file.name || '')){
@@ -6136,7 +6196,6 @@ async function scanFile(file, rotQ){
   SCAN.rxWeight = null;
   SCAN.cand = {};
   SCAN.ttnIns = false;
-  SCAN.pd = null; SCAN.pdRaw = ''; SCAN.pdUsed = null;
   ALL.forEach(d => { if (!d.kind) paintMixBadge(d); });
   setScanBusy(true);
   SCAN.raw = '';
@@ -6155,15 +6214,9 @@ async function scanFile(file, rotQ){
     const r1 = await recognize(url, 'eng');
     let text = r1.text, lines = r1.lines;
     setRowCols(r1.words, prep.w);             // 사진마다 다른 열 위치에 맞춰 숫자 크롭 자리를 잡는다
-    /* 환자상세(성별·신장·체중) — BMI·MBW 글자가 읽힌 사진(넓게 찍은 처방화면)에서만 그 영역을 다시 읽는다.
-       표만 찍은 사진은 여기서 걸러져 기존 체중·키·성별을 그대로 둔다. */
-    if (pdHint(text)){
-      setScanBar(0.10, '환자 기본정보 확인 중');
-      try{
-        const pd = await readPatientDetail(prep.url, prep.w, prep.h);
-        SCAN.pd = pd.info; SCAN.pdRaw = pd.raw;
-      }catch(e){ SCAN.pdErr = String(e); }
-    }
+    /* 사진 스캔은 약물 표만 빠르게 읽는다 (2026-12-14 성제 님: "사진 스캔 속도가 빠른것도 중요할것 같아 /
+       환자 정보는 내가 입력해도 되니까"). 성별·키·체중은 상단 입력값을 그대로 쓰고, 계산 기준 MBW 는
+       표의 [용량 ↔ 계산속도(PH)] 에서 역산해 상단 MBW 칸에 자동으로 넣는다. */
     // 표 전체를 거의 못 읽은 사진(작게 찍은 넓은 표)은 표 글자 숫자를 믿지 않고 크롭 값만 쓴다
     SCAN.weak = String(r1.text || '').replace(/\s/g, '').length < 300;
     // 처방명 열만 따로 읽어 이름을 정확히 잡는다 (표 전체 OCR 로는 이름이 뭉개질 때가 많다)
@@ -6296,6 +6349,7 @@ async function scanFile(file, rotQ){
        → 글자 증거를 늘 함께 모아 두고, 두 결과를 합쳐 쓴다. */
     const dcYs = [];
     const dcAlt = [];
+    let dcWide = false;              // 코드 열 기준 띠(창 전체 사진)에서 읽은 글자 증거인지
     try{
       const base = prep.urlSoft || prep.url;
       const dcRead = async (a, b, out) => {
@@ -6313,11 +6367,27 @@ async function scanFile(file, rotQ){
          글자로 못 찾았을 때만 한 칸 옆도 읽되, 이 띠는 약제코드도 함께 물어 엉뚱한 'DC' 가 생기므로
          색(붉은 DC 글씨)이 같은 행을 가리킬 때만 믿는다. */
       if (!dcYs.length) await dcRead(0.105, 0.178, dcAlt);
+      /* 창 전체를 찍어 약물 표가 화면 오른쪽에 있는 사진은 구분 열도 왼쪽 18% 밖에 있다
+         (2026-12-14 32341: 구분 열 x≈0.28 · 약제코드 열 x≈0.32).
+         약제코드 열 바로 왼쪽 띠를 한 번 더 읽어 'DC' 글자를 모은다. */
+      if (!dcYs.length){
+        const xc = codeX0(r1.words, prep.w);
+        if (xc > 0.12){
+          await dcRead(Math.max(0.02, xc - 0.135), Math.max(0.04, xc - 0.005), dcAlt);
+          dcWide = true;
+        }
+      }
     }catch(e){}
     SCAN.dcOcrN = dcYs.slice();
     const dcColor = await detectDcBands(file, prep.w, prep.h);
     SCAN.dcColorN = (dcColor || []).slice();
     dcAlt.forEach(y => { if ((dcColor || []).some(c => Math.abs(c - y) <= 0.012)) dcYs.push(y); });
+    /* 색 검출이 아무것도 못 잡았는데 구분 열의 'DC' 글자가 여러 행에서 읽혔으면 그 행들을 중단으로 본다.
+       한 행만 읽힌 것은 코드·다른 글자의 오독일 수 있어 믿지 않는다. */
+    if (!dcYs.length && dcWide && dcAlt.length >= 2){
+      const a = dcAlt.slice().sort((x, y) => x - y);
+      if (a.some((y, i) => i > 0 && y - a[i - 1] >= 0.02)) a.forEach(y => dcYs.push(y));
+    }
     SCAN.dcAltN = dcAlt.slice();
     (dcColor || []).forEach(y => dcYs.push(y));
     // 색과 글자가 같은 행을 가리키면 하나로 (0.008 ≈ 0.1행)
@@ -6349,6 +6419,7 @@ async function scanFile(file, rotQ){
       let nums = {};
       try { nums = await readRowNumbers(url, prep.w, prep.h); } catch(e){ nums = {}; }
       rows = mergeRowNums(rows, nums);
+      rows = dropOutsideTable(rows);          // 표 밖(위쪽 목록·탭 글자)에서 잡힌 이름만 행은 버린다
     }
     /* 사진을 90° 눕혀 찍으면 표 글자가 세로로 서서 글자를 하나도 못 읽는다.
        EXIF 방향 정보가 지워진 사본(공유·스크린샷)은 이렇게 온다.
@@ -6389,13 +6460,18 @@ function scanYMap(rows){
 }
 
 function finishScan(text, found, rows){
-  const pdm = applyPatientDetail();       // 환자상세를 먼저 반영해야 용량↔속도가 처방 체중으로 계산된다
+  /* 표 행이 3개 이상 잡힌 사진이면, 행이 하나도 없는 약은 표 밖 글자에서 잡힌 것이다
+     (2026-12-14 32340: 위쪽 일반 처방 목록의 Atrovent). */
+  if ((rows || []).length >= 3){
+    const rowIds = new Set((rows || []).map(r => r.id));
+    found = found.filter(d => rowIds.has(d.id));
+  }
   if (SCAN.dead && SCAN.dead.length){
     const deadSet = new Set(SCAN.dead);
     found = found.filter(d => !deadSet.has(d.id));
     if (!found.length){
       showScan({state:'done', title:'처방 중단(DC) 약물만 있었어요',
-                msg:'살아있는 처방이 없어 ★ 내 환자에 아무것도 담지 않았어요' + (pdm ? '<br>' + pdNote(pdm) : ''), rawOpen:true});
+                msg:'살아있는 처방이 없어 ★ 내 환자에 아무것도 담지 않았어요', rawOpen:true});
       return;
     }
   }
@@ -6404,12 +6480,12 @@ function finishScan(text, found, rows){
   SCAN.raw = text || '';
   if (!found.length){
     showScan({state:'done', title:'약물 이름을 찾지 못했어요',
-              msg:'글씨가 <b>크게</b> 보이게 다시 찍어 주세요. 화면 밝기를 올리고 약 이름 줄만 가까이 찍으면 잘 읽혀요.' +
-                  (pdm ? '<br>' + pdNote(pdm) : ''),
+              msg:'글씨가 <b>크게</b> 보이게 다시 찍어 주세요. 화면 밝기를 올리고 약 이름 줄만 가까이 찍으면 잘 읽혀요.',
               rawOpen:true});
     return;
   }
   // 중심정맥 TPN 은 실제 제품(Winuf / Combiflex) 하나만 — Tamipool 줄 때문에 둘 다 잡히면 Winuf 만
+  if (found.some(d => d.id === 'olimel')) found = found.filter(d => d.id !== 'combiflex' && d.id !== 'winuf');
   if (found.some(d => d.id === 'winuf')) found = found.filter(d => d.id !== 'combiflex');
   if (found.some(d => d.id === 'smof')) found = found.filter(d => d.id !== 'combiflex' && d.id !== 'winuf');
   if (found.some(d => d.id === 'ntense')) found = found.filter(d => d.id !== 'combiflex');
@@ -6446,7 +6522,6 @@ function finishScan(text, found, rows){
   $$('#filters button[data-cat]').forEach(b => b.classList.toggle('on', b.dataset.cat === 'star'));
   applyFilter();
   const msgs = [];
-  if (pdm) msgs.push(pdNote(pdm));
   if (SCAN.dead && SCAN.dead.length){
     // 같은 약이 카드·약전 두 id 로 잡히면 이름이 두 번 나온다 → 이름 기준으로 합친다
     const nm = [...new Set(SCAN.dead.map(id => { const d = ALL.find(x => x.id === id); return d ? d.ko : id; }))];
@@ -6459,11 +6534,14 @@ function finishScan(text, found, rows){
     if (c.dose) parts.push('<b>용량 ' + c.dose + '건</b>');
     if (c.mix) parts.push('<b>믹스 ' + c.mix + '건</b>');
     msgs.push(parts.join(' · ') + ' 자동 입력됨 · 카드의 📷 배지로 기본/농축 확인, 처방과 한 번 대조하세요');
-    const rw = SCAN.rxWeight || inferRxWeight();
-    const dw = doseWt();
-    if (rw && Math.abs(rw - dw) / rw > 0.03)
-      msgs.push('<em>이 처방은 체중 ' + rw + ' kg 기준</em>으로 계산돼 있어요 — 지금 체중 칸은 ' + state.wt +
-                ' kg 입니다. 환자 체중이 ' + rw + ' kg 이면 체중 칸을 고쳐 주세요');
+  }
+  /* 용량 계산 기준 안내 — 헷갈리는 '체중 칸을 고쳐 주세요' 대신 MBW 를 명확히 보여 준다 */
+  if (state.mbw > 0){
+    const how = (state.mbwSrc === 'scan') ? '처방 역산 체중(MBW) <b>' + n3(state.mbw) + ' kg</b> 자동 적용'
+                                          : 'MBW <b>' + n3(state.mbw) + ' kg</b> 기준(직접 입력)';
+    msgs.push('<em>용량 계산: ' + how + '</em>');
+  } else if (SCAN.rxWeight > 0 && Math.abs(SCAN.rxWeight - state.wt) < 0.5){
+    msgs.push('<em>용량 계산: 체중 ' + n3(state.wt) + ' kg 기준</em> (역산값과 같음)');
   }
   showScan({state:'done', title: found.length + '종 감지 · ★ 내 환자에 추가했어요',
             msg: msgs.join('<br>'), list: found});
@@ -6577,6 +6655,8 @@ $('#scanClear').addEventListener('click', () => {
   SCAN.raw = '';
   SCAN.mix = {};
   ALL.forEach(d => { if (!d.kind) paintMixBadge(d); });
+  mbwClearIfScan();                 // 사진이 역산해 넣은 MBW 만 해제 (직접 입력한 값은 유지)
+  DRUGS.forEach(render);
   saveMine();
   ALL.forEach(paintStar);
   syncStar();
