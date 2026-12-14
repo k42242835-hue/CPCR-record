@@ -5113,7 +5113,7 @@ function parseCrop(txt, want){                                       // want : '
     let d2;
     while ((d2 = rDU2.exec(s))){
       const g = d2[2].toLowerCase();
-      if (g === 'mg' || g === 'g') continue;
+      if (!/^[mu]|^r|^c[g]?$/.test(g) || g === 'mg' || g === 'ml' || g === 'mi' || g === 'cc' || g === 'g') continue;
       const v = +d2[1];
       if (v > 0 && !out.doses.includes(v)) out.doses.push(v);
     }
