@@ -6231,7 +6231,8 @@ function finishScan(text, found, rows){
   applyFilter();
   const msgs = [];
   if (SCAN.dead && SCAN.dead.length){
-    const nm = SCAN.dead.map(id => { const d = ALL.find(x => x.id === id); return d ? d.ko : id; });
+    // 같은 약이 카드·약전 두 id 로 잡히면 이름이 두 번 나온다 → 이름 기준으로 합친다
+    const nm = [...new Set(SCAN.dead.map(id => { const d = ALL.find(x => x.id === id); return d ? d.ko : id; }))];
     msgs.push('처방 중단(DC) ' + nm.length + '종은 빼고 담았어요 — ' + nm.join('·') +
               '<br>실제로는 살아있는 처방이면 위의 <b>DC 되살리기</b>를 누르세요');
   }
