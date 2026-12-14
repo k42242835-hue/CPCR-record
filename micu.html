@@ -721,7 +721,7 @@
   📷 사진 스캔 · Ctrl+V · 끌어다 놓기 — 사진은 브라우저 밖으로 나가지 않아요<br>
   출처 · 지속주입 고위험의약품 표준처방 (2026.12) · 전자의약품집 약전 (2026.09/2026.01 판) · 표준 참고용<br>
   계산은 입력 체중 기준 · 화면 값은 참고용, 처방·병원 프로토콜 우선<br>
-  <span style="opacity:.72">ver 2026-12-14 · micu-v14 · 처방화면을 넓게 찍으면 왼쪽 위 환자상세(성별·신장·체중)를 읽어 자동 입력(BMI=체중/키²로 검증) · 처방 계산속도가 MBW 로 계산돼 있으면 용량↔속도도 MBW 기준으로 맞춤(상단 MBW 칩, 직접 고치면 해제) · 표만 찍은 사진은 체중·키·성별 그대로 · 코티솔루 원내코드 XV-HCS100 추가 · 투여 간격(Q24H·Q12H…)을 속도로 읽지 않기 · TPN·수액은 처방명의 제품 용량으로 믹스 선택([500ml] → 500mL/500ml) · 오른쪽 Graph 까지 찍힌 사진도 구분 열 DC 제외 · TPN 블록 안 Humulin R 첨가제는 단독 인슐린을 덮지 않기 · 세로로 누운 사진은 돌려서 다시 읽기</span>
+  <span style="opacity:.72">ver 2026-12-14 · micu-v14 · 처방화면을 넓게 찍으면 왼쪽 위 환자상세(성별·신장·체중)를 읽어 자동 입력(BMI=체중/키²로 검증) · 처방 계산속도가 MBW 로 계산돼 있으면 용량↔속도도 MBW 기준으로 맞춤(상단 MBW 칩, 직접 고치면 해제) · 표만 찍은 사진은 체중·키·성별 그대로 · 코티솔루 원내코드 추가 · 투여 간격(Q24H·Q12H…)을 속도로 읽지 않기 · TPN·수액은 처방명의 제품 용량으로 믹스 선택([500ml] → 500mL/500ml) · 오른쪽 Graph 까지 찍힌 사진도 구분 열 DC 제외 · TPN 블록 안 Humulin R 첨가제는 단독 인슐린을 덮지 않기 · 세로로 누운 사진은 돌려서 다시 읽기</span>
 </footer>
 
 <script>
@@ -5258,6 +5258,20 @@ function pickConc(d, mix){
   return null;          // 너무 동떨어진 값 — 읽기 오류로 보고 프리셋은 건드리지 않는다
 }
 
+/* 표 전체 OCR 이 읽은 줄(y 위치·글자) — 이름 열 크롭이 잘라 버린 글자(제품 용량 `(1090ml)` 등)를
+   같은 행의 다른 열에서 되살린다 (2026-12-14 32339 Winuf A plus 1,090 ml). */
+function lineTextsOf(lines){
+  return (lines || []).map(l => ({y: (l.bbox.y0 + l.bbox.y1) / 2, text: String(l.text || '')}))
+                     .filter(x => x.text);
+}
+function fullLineTextAt(y0, y1){
+  const ls = SCAN.lineTexts || [];
+  if (!ls.length) return '';
+  let a = y0, b = y1;
+  if (!(b > a)){ a = y0 - 16; b = y0 + 16; }
+  return ls.filter(l => l.y >= a - 6 && l.y <= b + 6).map(l => l.text).join(' ');
+}
+
 /* 이름·코드에 찍힌 제품 용량으로 믹스 프리셋을 고른다.
    TPN·원액 수액은 투여량 칸에 '1 BAG' 만 찍혀 수액량이 비어 있는 행이 많다 → 기본값(250 ml)으로
    남았다 (2026-12-14 프라바솔, 처방은 [500ml] · 코드 XB-10FRV500 인데 250mL/250ml 가 선택됨).
@@ -5611,7 +5625,8 @@ function parseRxRows(lines, nameRows){
       if (!live.has(id)) return;
       // 읽은 믹스가 반쪽(약물량만)이면 행 글자에서 되살린 믹스를 쓴다
       const mUse = (r.mix && r.mix.amt && r.mix.vol) ? r.mix : (mixFromText(r.text) || r.mix || null);
-      out.push({id, ph:r.ph, dose:r.dose, unit:r.unit, mix:mUse, text:r.text || ''});
+      out.push({id, ph:r.ph, dose:r.dose, unit:r.unit, mix:mUse, text:r.text || '',
+                y:r.y, y0:r.y0, y1:r.y1});      // y·y0·y1 : 같은 행의 다른 열 글자를 되살릴 때 쓴다
       const dd = ALL.find(x => x.id === id);
       // 숫자 열 재인식은 지속주입 계산 카드만 (일반 IV·검색 DB 항목은 속도 입력이 없다)
       if (dd && !dd.kind && dd.concs) SCAN.rowBands.push({id, cy: r.y / H, y0: r.y0 / H, y1: r.y1 / H});
@@ -5771,7 +5786,7 @@ function applyScanRates(rows){
     // ①' 믹스를 못 읽었어도 처방명·코드에 제품 용량이 찍혀 있으면 그 용량 프리셋을 고른다
     //    (프라바솔 [500ml] · XB-10FRV500 → 250 ml 기본값이 아니라 500 ml 프리셋)
     if (!mixPick){
-      const nv = pickVolFromName(d, r.text);
+      const nv = pickVolFromName(d, r.text) || pickVolFromName(d, fullLineTextAt(r.y0, r.y1));
       if (nv){
         if (nv.ci !== s.ci){ s.ci = nv.ci; syncConcChips(d); ciTouched = true; }
         SCAN.mix[d.id] = {nameVol: nv.vol, ci: s.ci, inferred: true, exact: false, custom: false};
@@ -6219,6 +6234,7 @@ async function scanFile(file, rotQ){
       }
     }
     SCAN.words = r1.words || [];
+    SCAN.lineTexts = lineTextsOf(lines);       // 이름 열 크롭이 자른 글자를 같은 행에서 되살릴 때 쓴다
     SCAN.nameRows = nmRows;
     // 이름 열에서 읽은 줄은 표 전체 OCR 이 깨져도 이름 근거로 쓴다 (2026-12-10 32055)
     SCAN.nameText = nm.text + '\n' + nmRows.map(r => r.text).join('\n');
@@ -6231,6 +6247,7 @@ async function scanFile(file, rotQ){
         text = r2.text; lines = r2.lines; found = found2;
         setRowCols(r2.words, prep.w);
         if (r2.words && r2.words.length) SCAN.words = r2.words;
+        if (r2.lines && r2.lines.length) SCAN.lineTexts = lineTextsOf(r2.lines);
         found = matchDrugs(text + '\n' + (SCAN.nameText || ''));
       }
     }
@@ -6249,6 +6266,7 @@ async function scanFile(file, rotQ){
           nmRows = softRows;
           if (r4.words && r4.words.length){
             SCAN.words = r4.words;
+            if (r4.lines && r4.lines.length) SCAN.lineTexts = lineTextsOf(r4.lines);
             setRowCols(r4.words, prep.w);       // 열 위치는 글자 품질이 좋은 쪽에서 잡는다
           }
           found = matchDrugs(text + '\n' + softRows.map(r => r.text).join('\n'));
