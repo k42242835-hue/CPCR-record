@@ -717,7 +717,7 @@
   📷 사진 스캔 · Ctrl+V · 끌어다 놓기 — 사진은 브라우저 밖으로 나가지 않아요<br>
   출처 · 지속주입 고위험의약품 표준처방 (2026.12) · 전자의약품집 약전 (2026.09/2026.01 판) · 표준 참고용<br>
   계산은 입력 체중 기준 · 화면 값은 참고용, 처방·병원 프로토콜 우선<br>
-  <span style="opacity:.72">ver 2026-12-12 · micu-v12 · 📋 요약 보기 약명은 병원 처방명 그대로(대소문자 유지) · 한 줄 요약은 효능 / 주의 두 토막 · 카드 상단 ! 버튼 → 효능·적응증 · 부작용·금기 · 간호·투약 포인트 상세 · 단계별 용량표는 실무 세밀 단위 하나로 · 용량 − / + · 속도 − / +</span>
+  <span style="opacity:.72">ver 2026-12-14 · micu-v13 · 투여 간격(Q24H·Q12H…)을 속도로 읽지 않기 · TPN·수액은 처방명의 제품 용량으로 믹스 선택([500ml] → 500mL/500ml) · 오른쪽 Graph 까지 찍힌 사진도 구분 열 DC 제외 · TPN 블록 안 Humulin R 첨가제는 단독 인슐린을 덮지 않기 · 계산속도(PH)와 어긋난 용량은 PH 기준으로 바로잡기 · 세로로 누운 사진은 돌려서 다시 읽기</span>
 </footer>
 
 <script>
@@ -4887,12 +4887,19 @@ const NUM_UNIT = {mc:'mcg', cg:'mcg', ug:'mcg', μg:'mcg', mcg:'mcg', mg:'mg', g
                   bag:'bag', via:'via', va:'via', vial:'via',
                   btl:'btl', bt:'btl', amp:'amp'};
 function cleanOcrNum(s){ return String(s || '').replace(/[,:]/g, '.').replace(/[|■□]/g, ' ').replace(/\s+/g, ' '); }
+/* 투여 간격 표기(Q24H · Q12H · Q8H · Q6H · Q4H · Q2H · Q1H …)는 속도·용량·계산속도가 아니다.
+   속도·계산속도 칸이 비어 있는 행은 간격 열 글자가 숫자 크롭에 섞여 들어와
+   'Q24H' 의 24 가 용량(그리고 거기서 역산한 속도 24 mL/hr)으로 잡힌다 (2026-12-14 프라바솔).
+   OCR 이 'O24H'·'024H'·'Q24N' 처럼 앞뒤 글자를 바꿔 읽는 것까지 함께 지운다. */
+const INTERVAL_RE = /(?:\b[QO0]\s*\d{1,2}\s*[HhNn][I1lL]?\b[.'’]?)|(?:\b\d{1,2}\s*[Hh]\s*(?:마다|간격))|(?:\d\s*일(?:\s*\d\s*회)?)/gi;
 /* 한 크롭에서 숫자 후보(용량) · 계산속도 · 믹스(약물량+수액량) 뽑기 */
 function parseCrop(txt, want){                                       // want : 'rate' | 'mix'
   let s = cleanOcrNum(txt);
   // 처방명에 붙은 '[10mg]'·'(200ml)' 같은 표기 수치는 투여량이 아니다 → 그 짧은 토막만 지운다
   s = String(s || '').replace(/[\[\(]\s*\d+(?:\.\d+)?\s*(?:mg|mcg|g|iu|ml|mi|cc|bag|via|btl)[^\]\)]{0,6}[\]\)]/gi, ' ')
                         .replace(/\s+/g, ' ').trim();
+  // 간격 토큰을 지운 뒤 남은 글자가 없으면 이 크롭은 숫자가 없는 칸이다 (빈 속도·계산속도 칸)
+  s = String(s || '').replace(INTERVAL_RE, ' ').replace(/\s+/g, ' ').trim();
   const out = {doses: [], phs: [], mix: null, raw: s};
   if (!s) return out;
   const phAt = [];
@@ -4929,7 +4936,11 @@ function parseCrop(txt, want){                                       // want : '
   }
   if (!out.phs.length){
     const bare = [...s.matchAll(/(\d+(?:\.\d+)?)/g)];
-    bare.forEach(b => {
+    // 글자 쓰레기 사이에 숫자 한둘만 남은 크롭은 모아레·격자 조각이다 — 그 숫자를 용량으로 믿지 않는다
+    //   ('mr mmm mm 4 r .' 같은 모아레 사진 크롭이 용량 4 를 만들어 내던 문제)
+    const letters = (s.match(/[A-Za-z]/g) || []).length;
+    const noisy = letters >= 4 && letters >= bare.length * 2;
+    if (!noisy) bare.forEach(b => {
       const v = +b[1];
       if (v > 0 && !out.doses.includes(v)) out.doses.push(v);
     });
@@ -5227,6 +5238,36 @@ function pickConc(d, mix){
   return null;          // 너무 동떨어진 값 — 읽기 오류로 보고 프리셋은 건드리지 않는다
 }
 
+/* 이름·코드에 찍힌 제품 용량으로 믹스 프리셋을 고른다.
+   TPN·원액 수액은 투여량 칸에 '1 BAG' 만 찍혀 수액량이 비어 있는 행이 많다 → 기본값(250 ml)으로
+   남았다 (2026-12-14 프라바솔, 처방은 [500ml] · 코드 XB-10FRV500 인데 250mL/250ml 가 선택됨).
+   용량으로 파는 제품(bu 'mL', 프리셋 2개 이상)만 본다. */
+function pickVolFromName(d, text){
+  if (!d || !d.concs || d.concs.length < 2) return null;
+  if (String(d.bu || '').toLowerCase() !== 'ml') return null;
+  const s = String(text || '').replace(/(\d),(\d{3})(?!\d)/g, '$1$2');    // '1,090ml' · '1,090 ml'
+  const vols = [];
+  const re = /(\d{2,4})\s*(?:ml|mL|mil|mi|m1|rnl)\b/g;
+  let m;
+  while ((m = re.exec(s))){ const v = +m[1]; if (v >= 20 && v <= 3000) vols.push(v); }
+  // 숫자를 글자로 잘못 읽힌 경우('S00mil' · 'SOO mi' · '[SO0ml]')도 살린다 — 제품 이름·코드에 붙은 토막만 본다
+  const FIX = {O: '0', Q: '0', D: '0', I: '1', L: '1', Z: '2', S: '5', B: '8', G: '6', T: '7'};
+  const re2 = /([A-Za-z0-9]{1,6})\s*(?:ml|mL|mil|mi|m1|rnl)\b/g;
+  while ((m = re2.exec(s))){
+    const tok = m[1].toUpperCase().replace(/[OQDILZSBGT]/g, ch => FIX[ch]);
+    const dm = tok.match(/(\d{2,4})/);
+    if (!dm) continue;
+    const v = +dm[1];
+    if (v >= 20 && v <= 3000 && vols.indexOf(v) < 0) vols.push(v);
+  }
+  // 이름 줄 앞쪽(처방명·코드)에 적힌 값부터 본다 — 수액 줄의 다른 숫자보다 제품 용량이 먼저다
+  for (const v of vols){
+    const i = d.concs.findIndex(c => +c.v > 0 && Math.abs(+c.v - v) / Math.max(+c.v, v) <= 0.02);
+    if (i >= 0) return {ci: i, vol: v};
+  }
+  return null;
+}
+
 /* ── 구분 열 'DC'(처방 중단) 행 찾기 ──────────────────────────────
    처방화면 왼쪽 '구분' 열에 빨간 글씨로 DC 가 찍힌 행은 중단된 처방이다.
    그 글자는 작아서 OCR 이 자주 놓친다 → 색을 직접 본다.
@@ -5296,7 +5337,9 @@ function detectDcBands(file, tw, th){
           // ③ 글자 크기 범위 밖(모아레 덩어리·표 테두리)은 버린다
           if (n < 45 || bw < 7 || bw > wMax || bh < 6 || bh > hMax) continue;
           if (n / (bw * bh) < 0.3) continue;
-          // ④ 핵심 색 : 어두운 1/3(글씨 심) 과 밝은 1/2(바탕)
+          // ④ 핵심 색 : 어두운 1/3(글씨 심) 과 밝은 1/2(바탕) — 여기서는 아주 느슨하게만 거른다.
+          //    'DC' 두 글자는 한쪽 획이 옅게 찍혀 한 글자만으로는 색 문턱을 못 넘기도 한다(2026-12-14 32338:
+          //    'D' gRat 0.351 · 'C' 0.412). 진짜 판정은 두 글자를 합친 뒤(⑤')에 한다.
           const lum = new Float32Array(n);
           for (let k = 0; k < n; k++){
             const i = members[k] * 4;
@@ -5315,29 +5358,33 @@ function detectDcBands(file, tw, th){
           }
           cr /= kc; cg /= kc; bg /= kb;
           const gRat = bg > 1 ? cg / bg : 1, rg = cr - cg;
-          // 색 문턱은 여유를 조금 둔다 : 32080 노르핀 rg 42.8 · 32055 두보타민 gRat 0.713 이 기준선에 붙어 있었다.
-          //   동그란 '!' 아이콘(폭≈높이 · rg 60~95 · gRat 0.22~0.36)과 모아레(gRat 0.74↑)는 아래 모양 단계에서 걸러진다.
-          if (gRat < 0.40 || gRat > 0.73 || rg < 20 || rg > 52 || cg < 40) continue;
-          blobs.push({x0: bx1, x1: bx2, y0: by1, y1: by2, n, rg, gRat});
+          // 분명한 '!'(순수 진발강 · gRat 0.2 안팎)와 모아레(gRat 0.8↑)만 먼저 버린다
+          if (gRat < 0.25 || gRat > 0.82 || rg < 12 || rg > 60) continue;
+          blobs.push({x0: bx1, x1: bx2, y0: by1, y1: by2, n, rg, gRat, cg});
         }
         if (!blobs.length) return res([]);
         // ⑤ 모양 : 'DC' 는 두 글자가 가로로 붙어 폭 ≥ 높이×1.15, '!' 는 동그란 점(폭≈높이).
-        //    두 글자가 떨어져 읽힌 경우를 위해 같은 높이에서 가로로 붙은 덩어리를 먼저 합친다.
+        //    두 글자가 떨어져 읽힌 경우를 위해 같은 높이에서 가로로 붙은 덩어리를 먼저 합치고,
+        //    합친 덩어리의 색(두 글자 전체의 심·바탕)으로 판정한다 — 한 글자만 옅어도 통과한다.
         blobs.sort((a, b) => (a.y0 - b.y0) || (a.x0 - b.x0));
         const grp = [];
         blobs.forEach(b => {
           const g = grp.find(t => Math.abs(t.y1 - b.y1) <= 3 && Math.abs(t.y0 - b.y0) <= 3 &&
                                   b.x0 - t.x1 > 0 && b.x0 - t.x1 <= Math.max(4, Math.round(W * 0.004)));
           if (g){ g.x1 = Math.max(g.x1, b.x1); g.y0 = Math.min(g.y0, b.y0); g.y1 = Math.max(g.y1, b.y1);
-                  g.n += b.n; g.rg = (g.rg + b.rg) / 2; g.gRat = (g.gRat + b.gRat) / 2; }
-          else grp.push(Object.assign({}, b));
+                  g.sn += b.n; g.srg += b.rg * b.n; g.sgr += b.gRat * b.n; g.scg += b.cg * b.n; g.n += b.n; }
+          else grp.push({x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, n: b.n,
+                         sn: b.n, srg: b.rg * b.n, sgr: b.gRat * b.n, scg: b.cg * b.n});
         });
         const picks = [];
         grp.forEach(g => {
           const bw = g.x1 - g.x0 + 1, bh = g.y1 - g.y0 + 1;
           if (bw > wMax * 1.9 || bh < 6 || bh > hMax) return;
           if (bw / bh < 1.15) return;                 // 동그란 '!' 아이콘·한 글자 조각은 버린다
-          picks.push({x: (x0 + (g.x0 + g.x1) / 2) / W, y: (g.y0 + g.y1) / 2 / H, rg: g.rg, gRat: g.gRat});
+          const rg = g.srg / g.sn, gRat = g.sgr / g.sn, cg = g.scg / g.sn;
+          // 'DC' 글씨 색 범위 — 두 글자를 합치면 아래쪽이 0.33 까지 내려간다 (32080 0.713 · 32338 0.374)
+          if (gRat < 0.33 || gRat > 0.73 || rg < 20 || rg > 52 || cg < 40) return;
+          picks.push({x: (x0 + (g.x0 + g.x1) / 2) / W, y: (g.y0 + g.y1) / 2 / H, rg, gRat});
         });
         if (!picks.length) return res([]);
         // ⑥ 같은 x 열(구분 열)에 모인 것만 — '!' 열은 모양 단계에서 이미 빠진다
@@ -5479,6 +5526,31 @@ function parseRxRows(lines, nameRows){
       if (r.doses.length) r.dose = r.doses[0];
     });
   }catch(e){}
+
+  /* TPN 블록(중심정맥 TPN 제품 + Tamipool·Furtman 같은 첨가 키트) 안에 함께 적힌 Humulin R 은
+     TPN 백에 섞는 첨가제다. 그 행에 찍힌 '40 cc/hr' 는 TPN 펌프 속도이지 인슐린 지속주입 속도가 아니다
+     (2026-12-14 32338: Smof Kabiven 행의 40 cc/hr 가 위의 단독 인슐린 행(1 iu/hr·1 PH)을 덮어씀) */
+  const TPN_IDS = ['smof', 'winuf', 'ntense', 'combiflex', 'indtpn', 'smoflip'];
+  const TPN_TX = /tamipool|furtman|kabiven|winuf|ntense|combiflex|individualized\s*tpn/i;
+  rows.forEach(r => { r.tpn = r.ids.some(id => TPN_IDS.indexOf(id) >= 0) || TPN_TX.test(String(r.text || '')); });
+  let tpnIns = false;
+  const diluentNear = y => (lines || []).some(l => {
+    const cy = (l.bbox.y0 + l.bbox.y1) / 2;
+    if (cy < y - rowH * 0.6 || cy > y + gap * 1.2 + rowH * 0.6) return false;
+    return /saline|dextrose|d5w|5dw/i.test(String(l.text || ''));
+  });
+  rows.forEach(r => {
+    if (r.ids.indexOf('ins') < 0 || r.tpn) return;
+    if (/iu\s*\/\s*(?:hr|h)\b/i.test(String(r.text || ''))) return;      // 자기 속도가 iu/hr 로 찍힌 행 = 단독 처방
+    // 믹스(50iu/50ml · 50iu/500ml)나 아래 수액 줄(NS 50 ml)이 있으면 단독 인슐린 처방이다
+    if (mixFromText(r.text) || diluentNear(r.y)) return;
+    const near = rows.some(o => o !== r && o.tpn && Math.abs(o.y - r.y) <= Math.max(gap * 1.9, rowH * 3));
+    if (!near) return;
+    r.ids = r.ids.filter(id => id !== 'ins');
+    r.ttnIns = true; tpnIns = true;
+  });
+  if (tpnIns) SCAN.ttnIns = true;
+  rows = rows.filter(r => r.ids.length);
 
   // 같은 약이 두 행에 남았으면 하나만 — DC 표시가 있거나 읽은 값이 많은 행을 남긴다
   const byId = {};
@@ -5675,6 +5747,16 @@ function applyScanRates(rows){
       SCAN.mix[d.id] = {mix: r.mix, ci: s.ci, exact: !!mixPick.exact, custom: !!mixPick.custom, mismatch: false};
       nMix++;
     }
+    // ①' 믹스를 못 읽었어도 처방명·코드에 제품 용량이 찍혀 있으면 그 용량 프리셋을 고른다
+    //    (프라바솔 [500ml] · XB-10FRV500 → 250 ml 기본값이 아니라 500 ml 프리셋)
+    if (!mixPick){
+      const nv = pickVolFromName(d, r.text);
+      if (nv){
+        if (nv.ci !== s.ci){ s.ci = nv.ci; syncConcChips(d); }
+        SCAN.mix[d.id] = {nameVol: nv.vol, ci: s.ci, inferred: true, exact: false, custom: false};
+        nMix++;
+      }
+    }
     let rng = d.concs[s.ci].rng || d.rng;
     let cm = concML(d, s.ci);
 
@@ -5766,6 +5848,15 @@ function applyScanRates(rows){
       if (dose !== null) ph = rateFor(dose, rng, cm, wtSel);
     }
     if (ph === null || !isFinite(ph) || ph <= 0) return;
+    /* 스캔이 읽은 용량 한 글자가 계산속도(PH)와 어긴다면 PH 를 믿는다.
+       펌프에 넣는 값은 PH 이고 용량은 거기서 나온 값이다. 처방 체중을 되짚었을 때만(Wref),
+       그 체중으로 계산한 용량과 10% 넘게 차이날 때 바꾼다.
+       (2026-12-14 도부타민 5 mcg/kg/min 이 '4' 로 한 번 읽히고 PH 11.75 는 맞은 경우) */
+    if (Wref && dose !== null && dose > 0){
+      const dz = doseFor(ph, rng, cm, wtSel);
+      if (dz !== null && isFinite(dz) && dz > 0 &&
+          Math.abs(dz - dose) / Math.max(dz, dose) > 0.10) dose = dz;
+    }
 
     const v = nr(ph);
     s.rate = v; R.rate.value = v;
@@ -5791,8 +5882,41 @@ function applyScanRates(rows){
   return nRate;
 }
 
+/* 사진을 돌려 새 파일로 — 세로로 눕혀 찍힌 사진(EXIF 방향이 지워진 사본·스크린샷)을 바로 세운다 */
+async function rotateImageFile(file, deg){
+  try{
+    const bmp = await loadBitmap(file);
+    const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight;
+    if (!w || !h) return null;
+    const swap = (deg % 180) !== 0;
+    const c = document.createElement('canvas');
+    c.width = swap ? h : w; c.height = swap ? w : h;
+    const x = c.getContext('2d');
+    x.translate(c.width / 2, c.height / 2);
+    x.rotate(deg * Math.PI / 180);
+    x.drawImage(bmp, -w / 2, -h / 2);
+    const blob = await new Promise(r => { try{ c.toBlob(r, 'image/jpeg', 0.95); }catch(e){ r(null); } });
+    if (!blob) return null;
+    try { return new File([blob], 'rot' + deg + '.jpg', {type: 'image/jpeg'}); }
+    catch(e){ blob.name = 'rot' + deg + '.jpg'; return blob; }
+  }catch(e){ return null; }
+}
+
+/* 돌린 사본에서 약 이름이 읽히는지 빠르게 확인 (표 전체 OCR 한 번) */
+async function probeRotated(file, deg){
+  try{
+    const rf = await rotateImageFile(file, deg);
+    if (!rf) return {ok: false};
+    const prep = await prepImage(rf);
+    await loadTesseract();
+    const r = await recognize(prep.url, 'eng');
+    const n = (r.lines || []).filter(l => matchDrugs(String(l.text || '')).length).length;
+    return {ok: n >= 2, n, file: rf};
+  }catch(e){ return {ok: false}; }
+}
+
 /* ── 스캔 실행 ── */
-async function scanFile(file){
+async function scanFile(file, rotQ){
   if (!file || SCAN.running) return;
   if (!/^image\//i.test(file.type || '') && !/\.(png|jpe?g|webp|bmp|gif)$/i.test(file.name || '')){
     SCAN.raw = '';
@@ -5811,6 +5935,7 @@ async function scanFile(file){
   SCAN.counts = null;
   SCAN.rxWeight = null;
   SCAN.cand = {};
+  SCAN.ttnIns = false;
   ALL.forEach(d => { if (!d.kind) paintMixBadge(d); });
   setScanBusy(true);
   SCAN.raw = '';
@@ -5956,19 +6081,30 @@ async function scanFile(file){
        (2026-12-10 32080: 노르핀 DC 의 붉은 정도 rg 42.8 이 기준 45 에 닿아 있어 기기에 따라 빠졌다).
        → 글자 증거를 늘 함께 모아 두고, 두 결과를 합쳐 쓴다. */
     const dcYs = [];
+    const dcAlt = [];
     try{
       const base = prep.urlSoft || prep.url;
-      const dcStrip = await readNameTiled(base, prep.w, prep.h, 0.075, 0.128, 0.08, 0.96, 8, false);
-      dcStrip.lines.forEach(l => {
-        const t = String(l.text || '').replace(/[^A-Za-z]/g, '').toUpperCase();
-        const toks = String(l.text || '').split(/\s+/)
-          .map(w => w.replace(/[^A-Za-z]/g, '').toUpperCase());
-        if (t === 'DC' || t === 'OC' || toks.indexOf('DC') >= 0 || toks.indexOf('OC') >= 0) dcYs.push(l.y);
-      });
+      const dcRead = async (a, b, out) => {
+        const dcStrip = await readNameTiled(base, prep.w, prep.h, a, b, 0.08, 0.96, 8, false);
+        dcStrip.lines.forEach(l => {
+          const t = String(l.text || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+          const toks = String(l.text || '').split(/\s+/)
+            .map(w => w.replace(/[^A-Za-z]/g, '').toUpperCase());
+          if (t === 'DC' || t === 'OC' || toks.indexOf('DC') >= 0 || toks.indexOf('OC') >= 0) out.push(l.y);
+        });
+      };
+      await dcRead(0.075, 0.140, dcYs);
+      /* 사진에 오른쪽 종합그래프(Graph) 표까지 함께 찍히면 표 전체가 전체 폭에서 차지하는 자리가 달라져
+         구분 열이 오른쪽으로 밀린다 (2026-12-14 32338: DC 가 x 0.125~0.138).
+         글자로 못 찾았을 때만 한 칸 옆도 읽되, 이 띠는 약제코드도 함께 물어 엉뚱한 'DC' 가 생기므로
+         색(붉은 DC 글씨)이 같은 행을 가리킬 때만 믿는다. */
+      if (!dcYs.length) await dcRead(0.105, 0.178, dcAlt);
     }catch(e){}
     SCAN.dcOcrN = dcYs.slice();
     const dcColor = await detectDcBands(file, prep.w, prep.h);
     SCAN.dcColorN = (dcColor || []).slice();
+    dcAlt.forEach(y => { if ((dcColor || []).some(c => Math.abs(c - y) <= 0.012)) dcYs.push(y); });
+    SCAN.dcAltN = dcAlt.slice();
     (dcColor || []).forEach(y => dcYs.push(y));
     // 색과 글자가 같은 행을 가리키면 하나로 (0.008 ≈ 0.1행)
     if (nmRows.length){
@@ -5999,6 +6135,21 @@ async function scanFile(file){
       let nums = {};
       try { nums = await readRowNumbers(url, prep.w, prep.h); } catch(e){ nums = {}; }
       rows = mergeRowNums(rows, nums);
+    }
+    /* 사진을 90° 눕혀 찍으면 표 글자가 세로로 서서 글자를 하나도 못 읽는다.
+       EXIF 방향 정보가 지워진 사본(공유·스크린샷)은 이렇게 온다.
+       이름 줄을 하나도 못 읽었을 때만, 돌린 사본에서 약 이름이 읽히는지 먼저 확인하고
+       그 때만 돌린 사본으로 처음부터 다시 읽는다 (보통 사진은 이 길로 오지 않는다). */
+    if (!(nmRows && nmRows.length) || (nmRows.filter(r => /[A-Za-z]{4,}/.test(String(r.text || ''))).length < 2)){
+      if (rotQ === undefined) rotQ = [90, 270];
+      for (const deg of rotQ){
+        const probe = await probeRotated(file, deg);
+        if (!probe.ok) continue;
+        SCAN.rotUsed = deg;
+        SCAN.running = false;
+        setScanBar(0.5, '사진을 세워 다시 읽는 중');
+        return await scanFile(probe.file, []);
+      }
     }
     finishScan(text, found, rows);
   }catch(err){
@@ -6033,6 +6184,8 @@ function finishScan(text, found, rows){
       return;
     }
   }
+  // TPN 블록 안의 인슐린 첨가제만 읽혔고 단독 인슐린 행은 못 읽었으면, 빈 인슐린 카드를 따로 만들지 않는다
+  if (SCAN.ttnIns && !(rows || []).some(r => r.id === 'ins')) found = found.filter(d => d.id !== 'ins');
   SCAN.raw = text || '';
   if (!found.length){
     showScan({state:'done', title:'약물 이름을 찾지 못했어요',
