@@ -5725,6 +5725,7 @@ function applyScanRates(rows){
     if (done.has(d.id)) return;
     const s = st[d.id], R = refs[d.id];
     if (!s || !R || !R.rate || !d.concs) return;
+    let ciTouched = false;                    // 농도 칸을 바꿈 → 속도를 못 채워도 카드 글자는 다시 그린다
 
     // ① 믹스 → 농도 프리셋 (읽혔을 때만)
     let mixPick = null;
@@ -5743,7 +5744,7 @@ function applyScanRates(rows){
       }
     }
     if (mixPick){
-      if (mixPick.ci !== s.ci){ s.ci = mixPick.ci; syncConcChips(d); }
+      if (mixPick.ci !== s.ci){ s.ci = mixPick.ci; syncConcChips(d); ciTouched = true; }
       SCAN.mix[d.id] = {mix: r.mix, ci: s.ci, exact: !!mixPick.exact, custom: !!mixPick.custom, mismatch: false};
       nMix++;
     }
@@ -5752,7 +5753,7 @@ function applyScanRates(rows){
     if (!mixPick){
       const nv = pickVolFromName(d, r.text);
       if (nv){
-        if (nv.ci !== s.ci){ s.ci = nv.ci; syncConcChips(d); }
+        if (nv.ci !== s.ci){ s.ci = nv.ci; syncConcChips(d); ciTouched = true; }
         SCAN.mix[d.id] = {nameVol: nv.vol, ci: s.ci, inferred: true, exact: false, custom: false};
         nMix++;
       }
@@ -5847,7 +5848,10 @@ function applyScanRates(rows){
       });
       if (dose !== null) ph = rateFor(dose, rng, cm, wtSel);
     }
-    if (ph === null || !isFinite(ph) || ph <= 0) return;
+    if (ph === null || !isFinite(ph) || ph <= 0){
+      if (ciTouched) render(d);             // 속도 칸이 비어 있는 처방 — 농도·믹스만 바뀌어도 화면을 맞춰 준다 (프라바솔 500 ml)
+      return;
+    }
     /* 스캔이 읽은 용량 한 글자가 계산속도(PH)와 어긴다면 PH 를 믿는다.
        펌프에 넣는 값은 PH 이고 용량은 거기서 나온 값이다. 처방 체중을 되짚었을 때만(Wref),
        그 체중으로 계산한 용량과 10% 넘게 차이날 때 바꾼다.
